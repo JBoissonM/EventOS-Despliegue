@@ -781,44 +781,29 @@ export function AdministracionEvento() {
                       </span>
                     </div>
                     <div className="flex min-w-0 flex-col gap-2">
+                      <span className="font-bold">Cupo máximo</span>
+                      <span>
+                        {subevento.cupoEfectivo ??
+                          subevento.recinto?.aforo ??
+                          datosEvento.cupoMaximo}
+                      </span>
+                    </div>
+                    <div className="flex min-w-0 flex-col gap-2">
                       <span className="font-bold">Inscritos</span>
                       <span>
                         {subevento.inscritosCount ?? subevento.boletosEmitidos}
                       </span>
                     </div>
-                  )}
-                  <div className="flex min-w-0 flex-col gap-2">
-                    <span className="font-bold">Cupo máximo</span>
-                    <span>
-                      {subevento.cupoEfectivo ??
-                        subevento.recinto?.aforo ??
-                        datosEvento.cupoMaximo}
-                    </span>
-                  </div>
-                  <div className="flex min-w-0 flex-col gap-2">
-                    <span className="font-bold">Inscritos</span>
-                    <span>
-                      {subevento.inscritosCount ?? subevento.boletosEmitidos}
-                    </span>
-                  </div>
-                  <div className="flex min-w-0 flex-col gap-2">
-                    <span className="font-bold">Ingresados</span>
-                    <span>
-                      {subevento.ingresadosCount !== null &&
-                      subevento.ingresadosCount !== undefined
-                        ? subevento.ingresadosCount
-                        : esModalidadConQr(subevento.idModalidadAcceso)
-                          ? 0
-                          : "No aplica (sin QR)"}
-                    </span>
-                  </div>
-
-                  {!idSubEvento && (
-                    <div className="flex min-w-0 flex-col gap-2 sm:col-span-2">
-                      <span className="font-bold">Beneficio politécnico</span>
-                      <p className="mt-2 break-words">
-                        {datosEvento.justificacion || "No especificado"}
-                      </p>
+                    <div className="flex min-w-0 flex-col gap-2">
+                      <span className="font-bold">Ingresados</span>
+                      <span>
+                        {subevento.ingresadosCount !== null &&
+                        subevento.ingresadosCount !== undefined
+                          ? subevento.ingresadosCount
+                          : esModalidadConQr(subevento.idModalidadAcceso)
+                            ? 0
+                            : "No aplica (sin QR)"}
+                      </span>
                     </div>
 
                     {!idSubEvento && (
