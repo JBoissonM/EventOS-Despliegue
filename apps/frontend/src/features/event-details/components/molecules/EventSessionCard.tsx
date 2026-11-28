@@ -21,15 +21,15 @@ interface EventSessionCardProps {
 }
 
 export function EventSessionCard({
-                                   activity,
-                                   detailsPath,
-                                   detailsLabel = "Ver detalles",
-                                   actionLabel,
-                                   actionVariant = "danger",
-                                   onAction,
-                                   catalogReturnTo,
-                                   onOpenDetails,
-                                 }: EventSessionCardProps) {
+  activity,
+  detailsPath,
+  detailsLabel = "Ver detalles",
+  actionLabel,
+  actionVariant = "danger",
+  onAction,
+  catalogReturnTo,
+  onOpenDetails,
+}: EventSessionCardProps) {
   const { availability, isLoading, error } = useReservationAvailability(
     activity.idSubEvento,
   );
@@ -43,9 +43,10 @@ export function EventSessionCard({
       ? availability.cupoEfectivo
       : (activity.cupoEfectivo ?? activity.recinto?.aforo ?? "?");
   return (
-    <article className="grid w-full grid-cols-1 items-center gap-6 rounded-md bg-eventos-primary-light px-5 py-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_auto]">
+    /* rounded-md bg-white shadow-sm border border-gray-200 */
+    <article className="grid w-full grid-cols-1 items-center gap-6 rounded-md bg-eventos-primary-light px-5 py-6 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.25fr)_auto]">
       <div className="min-w-0 text-center">
-        <h3 className="font-merriweather text-lg font-semibold text-eventos-ink">
+        <h3 className="mx-auto max-w-sm font-merriweather text-md font-semibold text-eventos-ink">
           {activity.nombre}
         </h3>
         <p className="mt-2 text-sm font-medium text-eventos-secondary">
@@ -68,9 +69,9 @@ export function EventSessionCard({
             state={
               catalogReturnTo || onOpenDetails
                 ? {
-                  ...(catalogReturnTo ? { catalogReturnTo } : {}),
-                  ...(onOpenDetails ? { restoreEventScroll: true } : {}),
-                }
+                    ...(catalogReturnTo ? { catalogReturnTo } : {}),
+                    ...(onOpenDetails ? { restoreEventScroll: true } : {}),
+                  }
                 : undefined
             }
             className="whitespace-nowrap rounded-md bg-eventos-primary px-5 py-3 text-sm font-semibold text-eventos-on-primary hover:bg-eventos-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary"
