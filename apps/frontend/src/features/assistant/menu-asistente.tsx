@@ -13,48 +13,10 @@ import { PageContainer } from "../../components/templates/PageContainer";
 import { ArrowRight } from "lucide-react";
 import { PageForwardLink } from "../../components/molecules/PageForwardLink";
 
-export function puedeCancelarAsistencia(
-  ticket: { dateIso?: string; startTime: string },
-  ahora: number,
-): boolean {
-  const fecha = ticket.dateIso?.slice(0, 10) ?? "";
-  const horaInicio = ticket.startTime.slice(0, 5);
+import { useCancellationClock } from "../tickets/hooks/useCancellationClock";
+import { puedeCancelarAsistencia } from "../tickets/utils/puedeCancelarAsistencia";
 
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(fecha) ||
-    !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(horaInicio) ||
-    !Number.isFinite(ahora)
-  ) {
-    return false;
-  }
-
-  const fechaUtc = new Date(`${fecha}T00:00:00Z`);
-
-  if (
-    Number.isNaN(fechaUtc.getTime()) ||
-    fechaUtc.toISOString().slice(0, 10) !== fecha
-  ) {
-    return false;
-  }
-
-  const partes = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Mexico_City",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(ahora));
-
-  const parte = (tipo: string) =>
-    partes.find((item) => item.type === tipo)?.value ?? "";
-
-  const inicio = `${fecha}T${horaInicio}`;
-  const actual = `${parte("year")}-${parte("month")}-${parte("day")}T${parte("hour")}:${parte("minute")}`;
-
-  return inicio > actual;
-}
+export { puedeCancelarAsistencia } from "../tickets/utils/puedeCancelarAsistencia";
 
 export function MenuAsistente() {
   const navigate = useNavigate();
@@ -68,45 +30,7 @@ export function MenuAsistente() {
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const [clockNow, setClockNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    let timeoutId: number | undefined;
-
-    const updateClock = () => {
-      const now = Date.now();
-
-      setClockNow(now);
-
-      if (timeoutId !== undefined) {
-        window.clearTimeout(timeoutId);
-      }
-
-      const delay = 60000 - (now % 60000) + 50;
-
-      timeoutId = window.setTimeout(updateClock, delay);
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        updateClock();
-      }
-    };
-
-    updateClock();
-
-    window.addEventListener("focus", updateClock);
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
-    return () => {
-      if (timeoutId !== undefined) {
-        window.clearTimeout(timeoutId);
-      }
-
-      window.removeEventListener("focus", updateClock);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    };
-  }, []);
+  const [clockNow, setClockNow] = useCancellationClock();
 
   const eventosProximos = useMemo(() => {
     const partes = new Intl.DateTimeFormat("en-US", {

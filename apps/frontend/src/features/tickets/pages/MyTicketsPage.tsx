@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { ConfirmationDialog } from "../../../components/organisms/ConfirmationDialog/ConfirmationDialog";
 import { ApiError } from "../../../lib/apiClient";
@@ -12,6 +12,8 @@ import { DateRangeFields } from "../../../components/molecules/DateRangeFields";
 import { ClearFiltersButton } from "../../../components/molecules/ClearFiltersButton";
 import { FeedbackNotice } from "../../../components/molecules/FeedbackNotice";
 import { PageState } from "../../../components/organisms/PageState/PageState";
+import { useCancellationClock } from "../hooks/useCancellationClock";
+import { puedeCancelarAsistencia } from "../utils/puedeCancelarAsistencia";
 import {
   calcularClaveOrdenProximo,
   compararClavesOrdenProximo,
@@ -40,7 +42,12 @@ const statuses: { value: TicketStatus; label: string }[] = [
 
 const selectStyle = "min-h-11 w-full min-w-0 rounded-lg border border-eventos-panel-border bg-eventos-surface px-3 py-2 text-sm text-eventos-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary";
 
+function canCancelTicket(ticket: TicketItem, now: number): boolean {
+  return ticket.status === "active" && puedeCancelarAsistencia(ticket, now);
+}
+
 export function MyTicketsPage({ tickets, onCancelTicket, onViewQr }: MyTicketsPageProps) {
+  const [clockNow, setClockNow] = useCancellationClock();
   const [search, setSearch] = useState("");
   const [period, setPeriod] = useState("");
   const [rangeStart, setRangeStart] = useState("");
@@ -110,6 +117,20 @@ export function MyTicketsPage({ tickets, onCancelTicket, onViewQr }: MyTicketsPa
   const selectedTicket = tickets.find((ticket) => ticket.id === selectedTicketId);
   const hasFilters = Boolean(search || period || venue || status);
 
+  useEffect(() => {
+    if (selectedTicketId === null || isCancelling) return;
+
+    if (!selectedTicket || !canCancelTicket(selectedTicket, Date.now())) {
+      setSelectedTicketId(null);
+      setSuccessMessage(null);
+      setCancelError(
+        selectedTicket?.status === "active"
+          ? "El plazo de cancelación de esta actividad ha finalizado."
+          : "Esta asistencia ya no puede cancelarse.",
+      );
+    }
+  }, [selectedTicket, selectedTicketId, isCancelling, clockNow]);
+
   const clearFilters = () => {
     setSearch("");
     setPeriod("");
@@ -120,7 +141,19 @@ export function MyTicketsPage({ tickets, onCancelTicket, onViewQr }: MyTicketsPa
   };
 
   const confirmCancel = async () => {
-    if (!selectedTicket || selectedTicket.status !== "active" || isCancelling) return;
+    if (!selectedTicket || isCancelling) return;
+
+    if (!canCancelTicket(selectedTicket, Date.now())) {
+      setSelectedTicketId(null);
+      setSuccessMessage(null);
+      setCancelError(
+        selectedTicket.status === "active"
+          ? "El plazo de cancelación de esta actividad ha finalizado."
+          : "Esta asistencia ya no puede cancelarse.",
+      );
+      setClockNow(Date.now());
+      return;
+    }
     setIsCancelling(true);
     setCancelError(null);
     setSuccessMessage(null);
@@ -131,6 +164,10 @@ export function MyTicketsPage({ tickets, onCancelTicket, onViewQr }: MyTicketsPa
     } catch (cause: unknown) {
       setCancelError(cause instanceof ApiError ? cause.message : "No fue posible cancelar tu asistencia. Intenta nuevamente.");
       setSelectedTicketId(null);
+
+      if (cause instanceof ApiError && cause.status === 409) {
+        setClockNow(Date.now());
+      }
     } finally {
       setIsCancelling(false);
     }
@@ -237,7 +274,14 @@ export function MyTicketsPage({ tickets, onCancelTicket, onViewQr }: MyTicketsPa
                   {...ticket}
                   onViewQr={ticket.status === "active" && canViewQr ? () => onViewQr(ticket.id) : undefined}
                   onViewDetails={ticket.status !== "active" && canViewQr ? () => onViewQr(ticket.id) : undefined}
-                  onCancel={ticket.status === "active" ? () => {
+                  onCancel={canCancelTicket(ticket, clockNow) ? () => {
+                    if (!canCancelTicket(ticket, Date.now())) {
+                      setClockNow(Date.now());
+                      setSuccessMessage(null);
+                      setCancelError("El plazo de cancelación de esta actividad ha finalizado.");
+                      return;
+                    }
+
                     setCancelError(null);
                     setSuccessMessage(null);
                     setSelectedTicketId(ticket.id);
