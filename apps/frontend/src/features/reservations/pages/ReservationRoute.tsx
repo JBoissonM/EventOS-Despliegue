@@ -49,7 +49,7 @@ export function ReservationRoute() {
   } = useSubEventDetails(eventId, activityId);
 
   const returnPathState = (location.state as { returnPath?: string } | null)?.returnPath;
-  const isSingleActivityEvent = event?.subEventos?.length === 1;
+  const isSingleActivityEvent = event?.actividades?.length === 1;
   const isFromEvent = returnPathState === `/eventos/${eventId}` || (!returnPathState && isSingleActivityEvent);
 
   const backPath = isFromEvent ? `/eventos/${eventId}` : detailPath;
