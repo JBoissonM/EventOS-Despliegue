@@ -13,7 +13,9 @@ import {
   type FilterOption,
 } from "../../components/molecules/FilterDropdown";
 import { DateRangeFields } from "../../components/molecules/DateRangeFields";
+import { ClearFiltersButton } from "../../components/molecules/ClearFiltersButton";
 import { obtenerAhoraCdmx } from "../../utils/fechaHorario";
+import { CalendarX2 } from "lucide-react";
 
 type SolicitudTabla = {
   idEvento: number;
@@ -241,6 +243,23 @@ export function ListadoSolicitudes() {
   const [filtroFecha, setFiltroFecha] = useState<DateFilter>("todas");
   const [rangeStart, setRangeStart] = useState("");
   const [rangeEnd, setRangeEnd] = useState("");
+
+  const hasFilters =
+    busqueda.trim() !== "" ||
+    filtroPrioridad !== "" ||
+    filtroTipo !== "" ||
+    filtroFecha !== "todas" ||
+    rangeStart !== "" ||
+    rangeEnd !== "";
+
+  const resetFilters = () => {
+    setBusqueda("");
+    setFiltroPrioridad("");
+    setFiltroTipo("");
+    setFiltroFecha("todas");
+    setRangeStart("");
+    setRangeEnd("");
+  };
   const busquedaNormalizada = normalizarTexto(busqueda.trim());
   const ahoraCdmx = obtenerAhoraCdmx();
 
@@ -496,31 +515,29 @@ export function ListadoSolicitudes() {
           className="mb-3"
         />
       )}
+      {hasFilters && (
+        <div className="flex justify-end">
+          <ClearFiltersButton onClick={resetFilters} />
+        </div>
+      )}
       {cargando && <p role="status">Cargando solicitudes...</p>}
       {error && <p role="alert">{error}</p>}
       {!cargando && !error && solicitudes.length === 0 && (
-        <div
-          id="contenederIcono"
-          className="flex min-h-[50vh] flex-col items-center justify-center text-center space-y-2"
-        >
-          <Calendar></Calendar>
-          <p className="merriweather text-[24px] font-semibold">
-            Sin solicitudes pendientes.
+        <div className="flex flex-col items-center justify-center gap-4 rounded-lg px-6 py-10 text-center">
+          <CalendarX2 size={36} className="text-eventos-muted-text" />
+          <p className="text-lg font-semibold text-eventos-ink">
+            Sin solicitudes pendientes
           </p>
-          <p></p>
         </div>
       )}
       {!cargando &&
         !error &&
         solicitudes.length > 0 &&
         solicitudesFiltradas.length === 0 && (
-          <div
-            id="contenedorSinResultados"
-            className="flex min-h-[30vh] flex-col items-center justify-center text-center space-y-2"
-          >
-            <Calendar size={40} className="text-gray-400" />
-            <p className="font-merriweather text-lg font-semibold text-gray-700">
-              No se encontraron cioncidencias
+          <div className="flex flex-col items-center justify-center gap-4 rounded-lg px-6 py-10 text-center">
+            <CalendarX2 size={36} className="text-eventos-muted-text" />
+            <p className="text-lg font-semibold text-eventos-ink">
+              No encontramos solicitudes con esos filtros
             </p>
           </div>
         )}

@@ -15,8 +15,11 @@ import {
   type FilterOption,
 } from "../../components/molecules/FilterDropdown";
 import { DateRangeFields } from "../../components/molecules/DateRangeFields";
+import { ClearFiltersButton } from "../../components/molecules/ClearFiltersButton";
 import { obtenerAhoraCdmx } from "../../utils/fechaHorario";
 import Badge from "../../components/atoms/Badge/Badge";
+import { AlcanceEvento } from "@eventos/shared";
+import { CalendarX2 } from "lucide-react";
 
 type SolicitudesAprobadas = {
   idEvento: number;
@@ -32,6 +35,12 @@ const dateOptions: FilterOption[] = [
   { value: "mes_actual", label: "Este mes" },
   { value: "mes_siguiente", label: "Próximo mes" },
   { value: "personalizado", label: "Rango personalizado" },
+];
+
+const alcanceOptions: FilterOption[] = [
+  { value: String(AlcanceEvento.PUBLICO), label: "Público" },
+  { value: String(AlcanceEvento.INTERNO), label: "Interno" },
+  { value: String(AlcanceEvento.PRIVADO), label: "Privado" },
 ];
 
 export type DateFilter =
@@ -222,8 +231,24 @@ export function SolicitudesAprobadas() {
   const [busqueda, setBusqueda] = useState("");
   const navigate = useNavigate();
   const [filtroFecha, setFiltroFecha] = useState<DateFilter>("todas");
+  const [filtroAlcance, setFiltroAlcance] = useState("");
   const [rangeStart, setRangeStart] = useState("");
   const [rangeEnd, setRangeEnd] = useState("");
+
+  const hasFilters =
+    busqueda.trim() !== "" ||
+    filtroFecha !== "todas" ||
+    filtroAlcance !== "" ||
+    rangeStart !== "" ||
+    rangeEnd !== "";
+
+  const resetFilters = () => {
+    setBusqueda("");
+    setFiltroFecha("todas");
+    setFiltroAlcance("");
+    setRangeStart("");
+    setRangeEnd("");
+  };
   const busquedaNormalizada = normalizarTexto(busqueda.trim());
   const ahoraCdmx = obtenerAhoraCdmx();
 
@@ -234,6 +259,9 @@ export function SolicitudesAprobadas() {
         solicitud.nombreSolicitante,
       ].some((texto) => normalizarTexto(texto).includes(busquedaNormalizada));
       if (!coincideBusqueda) return false;
+    }
+    if (filtroAlcance && solicitud.idAlcance !== Number(filtroAlcance)) {
+      return false;
     }
     if (
       !coincideFiltroFecha(
@@ -457,6 +485,15 @@ export function SolicitudesAprobadas() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="min-w-0">
                 <FilterDropdown
+                  label="Alcance"
+                  allLabel="Todos los alcances"
+                  value={filtroAlcance}
+                  options={alcanceOptions}
+                  onChange={setFiltroAlcance}
+                />
+              </div>
+              <div className="min-w-0">
+                <FilterDropdown
                   label="Fecha"
                   allLabel="Todas las fechas"
                   allValue="todas"
@@ -477,63 +514,30 @@ export function SolicitudesAprobadas() {
             className="mb-3"
           />
         )}
+        {hasFilters && (
+          <div className="flex justify-end">
+            <ClearFiltersButton onClick={resetFilters} />
+          </div>
+        )}
         {cargando && <p role="status">Cargando solicitudes...</p>}
         {error && <p role="alert">{error}</p>}
         {!cargando && !error && solicitudes.length === 0 && (
-          <div
-            id="contenederIcono"
-            className="flex min-h-[50vh] flex-col items-center justify-center text-center space-y-2"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="60"
-              height="60"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              className="lucide lucide-calendar preview-icon"
-            >
-              <path d="M8 2v3" />
-              <path d="M16 2v3" />
-              <rect x="3" y="3" width="18" height="18" rx="2" />
-              <path d="M3 9h18" />
-            </svg>
-            <p className="merriweather text-[24px] font-semibold">
-              Sin eventos aprobados
+          <div className="flex flex-col items-center justify-center gap-4 rounded-lg px-6 py-10 text-center">
+            <CalendarX2 size={36} className="text-eventos-muted-text" />
+            <p className="text-lg font-semibold text-eventos-ink">
+              Sin solicitudes aprobadas
             </p>
-            <p></p>
           </div>
         )}
         {!cargando &&
           !error &&
           solicitudes.length > 0 &&
           solicitudesFiltradas.length === 0 && (
-            <div
-              id="contenederIcono"
-              className="flex min-h-[50vh] flex-col items-center justify-center text-center space-y-2"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="60"
-                height="60"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                className="lucide lucide-x preview-icon"
-              >
-                <path d="M18 6 6 18" />
-                <path d="m6 6 12 12" />
-              </svg>
-              <p className="merriweather text-[24px] font-semibold">
-                Parece que no hay coincidencias
+            <div className="flex flex-col items-center justify-center gap-4 rounded-lg px-6 py-10 text-center">
+              <CalendarX2 size={36} className="text-eventos-muted-text" />
+              <p className="text-lg font-semibold text-eventos-ink">
+                No encontramos solicitudes con esos filtros
               </p>
-              <p></p>
             </div>
           )}
         {!cargando && !error && solicitudesFiltradas.length > 0 && (
