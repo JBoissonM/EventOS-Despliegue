@@ -17,7 +17,6 @@ import {
   ACTIVE_USER_TOKENS,
   RolesGuard,
   TOKEN_BLACKLIST,
-  permiteMultiplesSesiones,
 } from '../../auth/roles.guard';
 import { Roles } from '../../../common/decorators/roles.decorator';
 import { TipoCuentaUsuario } from '@eventos/shared';
@@ -50,14 +49,17 @@ export class EventosController {
       });
 
       const idUsuario = Number(payload?.sub ?? payload?.idUsuario);
-      if (!permiteMultiplesSesiones(payload?.tipoCuenta)) {
-        const tokenActivo = ACTIVE_USER_TOKENS.get(idUsuario);
-        if (idUsuario && tokenActivo && tokenActivo !== token) {
-          TOKEN_BLACKLIST.add(token);
-          throw new ForbiddenException(
-            'Tu sesión fue cerrada porque se inició sesión en otra ventana o dispositivo (HTTP 403).',
-          );
-        }
+      const tokensActivos = ACTIVE_USER_TOKENS.get(idUsuario);
+      if (
+        idUsuario &&
+        tokensActivos &&
+        tokensActivos.length > 0 &&
+        !tokensActivos.includes(token)
+      ) {
+        TOKEN_BLACKLIST.add(token);
+        throw new ForbiddenException(
+          'Tu sesión fue cerrada porque se inició sesión en otra ventana o dispositivo (HTTP 403).',
+        );
       }
 
       return payload;

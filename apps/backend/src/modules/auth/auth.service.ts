@@ -20,7 +20,8 @@ import { JwtService } from '@nestjs/jwt';
 import {
   ACTIVE_USER_TOKENS,
   TOKEN_BLACKLIST,
-  permiteMultiplesSesiones,
+  obtenerLimiteSesiones,
+  esTokenExpirado,
 } from './roles.guard';
 import { ActivarCuentaLogisticaDto } from './dto/activarCuentaLogistica.dto';
 import { SolicitarRecuperacionDto } from './dto/solicitarRecuperacion.dto';
@@ -52,16 +53,22 @@ export class AuthService {
     nuevoToken: string,
     tipoCuenta?: TipoCuentaUsuario,
   ): void {
-    if (permiteMultiplesSesiones(tipoCuenta)) {
-      ACTIVE_USER_TOKENS.delete(idUsuario);
-      return;
+    const limiteSesiones = obtenerLimiteSesiones(tipoCuenta);
+    const existentes = ACTIVE_USER_TOKENS.get(idUsuario) ?? [];
+    const vigentes = existentes.filter(
+      (t) =>
+        t !== nuevoToken && !TOKEN_BLACKLIST.has(t) && !esTokenExpirado(t),
+    );
+    vigentes.push(nuevoToken);
+
+    while (vigentes.length > limiteSesiones) {
+      const tokenAnterior = vigentes.shift();
+      if (tokenAnterior) {
+        TOKEN_BLACKLIST.add(tokenAnterior);
+      }
     }
 
-    const tokenAnterior = ACTIVE_USER_TOKENS.get(idUsuario);
-    if (tokenAnterior && tokenAnterior !== nuevoToken) {
-      TOKEN_BLACKLIST.add(tokenAnterior);
-    }
-    ACTIVE_USER_TOKENS.set(idUsuario, nuevoToken);
+    ACTIVE_USER_TOKENS.set(idUsuario, vigentes);
   }
 
   private async decodificarTokenInvitacion(tokenRaw?: string): Promise<{
@@ -782,8 +789,16 @@ export class AuthService {
         idUsuario?: number;
       } | null;
       const idUsuario = Number(decoded?.sub ?? decoded?.idUsuario);
-      if (idUsuario && ACTIVE_USER_TOKENS.get(idUsuario) === token) {
-        ACTIVE_USER_TOKENS.delete(idUsuario);
+      if (idUsuario) {
+        const tokensActivos = ACTIVE_USER_TOKENS.get(idUsuario);
+        if (tokensActivos) {
+          const restantes = tokensActivos.filter((t) => t !== token);
+          if (restantes.length > 0) {
+            ACTIVE_USER_TOKENS.set(idUsuario, restantes);
+          } else {
+            ACTIVE_USER_TOKENS.delete(idUsuario);
+          }
+        }
       }
     }
     return {
