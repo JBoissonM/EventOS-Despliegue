@@ -17,7 +17,12 @@ import {
   EstadoEvento,
 } from '@eventos/shared';
 import { JwtService } from '@nestjs/jwt';
-import { ACTIVE_USER_TOKENS, TOKEN_BLACKLIST } from './roles.guard';
+import {
+  ACTIVE_USER_TOKENS,
+  TOKEN_BLACKLIST,
+  obtenerLimiteSesiones,
+  esTokenExpirado,
+} from './roles.guard';
 import { ActivarCuentaLogisticaDto } from './dto/activarCuentaLogistica.dto';
 import { SolicitarRecuperacionDto } from './dto/solicitarRecuperacion.dto';
 import { RestablecerContrasenaDto } from './dto/restablecerContrasena.dto';
@@ -43,12 +48,27 @@ export class AuthService {
     private readonly mailService: MailService,
   ) {}
 
-  private registrarSesionUnica(idUsuario: number, nuevoToken: string): void {
-    const tokenAnterior = ACTIVE_USER_TOKENS.get(idUsuario);
-    if (tokenAnterior && tokenAnterior !== nuevoToken) {
-      TOKEN_BLACKLIST.add(tokenAnterior);
+  private registrarSesionUnica(
+    idUsuario: number,
+    nuevoToken: string,
+    tipoCuenta?: TipoCuentaUsuario,
+  ): void {
+    const limiteSesiones = obtenerLimiteSesiones(tipoCuenta);
+    const existentes = ACTIVE_USER_TOKENS.get(idUsuario) ?? [];
+    const vigentes = existentes.filter(
+      (t) =>
+        t !== nuevoToken && !TOKEN_BLACKLIST.has(t) && !esTokenExpirado(t),
+    );
+    vigentes.push(nuevoToken);
+
+    while (vigentes.length > limiteSesiones) {
+      const tokenAnterior = vigentes.shift();
+      if (tokenAnterior) {
+        TOKEN_BLACKLIST.add(tokenAnterior);
+      }
     }
-    ACTIVE_USER_TOKENS.set(idUsuario, nuevoToken);
+
+    ACTIVE_USER_TOKENS.set(idUsuario, vigentes);
   }
 
   private async decodificarTokenInvitacion(tokenRaw?: string): Promise<{
@@ -708,7 +728,7 @@ export class AuthService {
     }
 
     const esPasswordValido = await bcrypt.compare(
-      dto.contrasena,
+      contrasenaInput,
       usuario.contrasena,
     );
 
@@ -751,7 +771,7 @@ export class AuthService {
     };
 
     const accessToken = this.jwtService.sign(payload);
-    this.registrarSesionUnica(usuario.idUsuario, accessToken);
+    this.registrarSesionUnica(usuario.idUsuario, accessToken, usuario.tipoCuenta);
 
     const { contrasena: _contrasena, ...datosUsuario } = usuario;
     return {
@@ -769,8 +789,16 @@ export class AuthService {
         idUsuario?: number;
       } | null;
       const idUsuario = Number(decoded?.sub ?? decoded?.idUsuario);
-      if (idUsuario && ACTIVE_USER_TOKENS.get(idUsuario) === token) {
-        ACTIVE_USER_TOKENS.delete(idUsuario);
+      if (idUsuario) {
+        const tokensActivos = ACTIVE_USER_TOKENS.get(idUsuario);
+        if (tokensActivos) {
+          const restantes = tokensActivos.filter((t) => t !== token);
+          if (restantes.length > 0) {
+            ACTIVE_USER_TOKENS.set(idUsuario, restantes);
+          } else {
+            ACTIVE_USER_TOKENS.delete(idUsuario);
+          }
+        }
       }
     }
     return {
@@ -1129,7 +1157,7 @@ export class AuthService {
       jti: randomUUID(),
     };
     const accessToken = this.jwtService.sign(sessionPayload);
-    this.registrarSesionUnica(usuario.idUsuario, accessToken);
+    this.registrarSesionUnica(usuario.idUsuario, accessToken, usuario.tipoCuenta);
 
     const { contrasena: _contrasena, ...datosUsuario } = usuario;
     return {

@@ -49,8 +49,13 @@ export class EventosController {
       });
 
       const idUsuario = Number(payload?.sub ?? payload?.idUsuario);
-      const tokenActivo = ACTIVE_USER_TOKENS.get(idUsuario);
-      if (idUsuario && tokenActivo && tokenActivo !== token) {
+      const tokensActivos = ACTIVE_USER_TOKENS.get(idUsuario);
+      if (
+        idUsuario &&
+        tokensActivos &&
+        tokensActivos.length > 0 &&
+        !tokensActivos.includes(token)
+      ) {
         TOKEN_BLACKLIST.add(token);
         throw new ForbiddenException(
           'Tu sesión fue cerrada porque se inició sesión en otra ventana o dispositivo (HTTP 403).',

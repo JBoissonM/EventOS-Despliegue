@@ -6,12 +6,43 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
+import { TipoCuentaUsuario } from '@eventos/shared';
 
 // Lista negra en memoria para invalidar tokens al cerrar sesión o abrir una nueva
 export const TOKEN_BLACKLIST = new Set<string>();
 
-// Registro de sesión única activa por usuario (idUsuario -> token vigente)
-export const ACTIVE_USER_TOKENS = new Map<number, string>();
+// Registro de sesiones activas por usuario (idUsuario -> tokens vigentes)
+export const ACTIVE_USER_TOKENS = new Map<number, string[]>();
+
+export const MAX_SESIONES_SUBDIRECCION = 40;
+
+export function permiteMultiplesSesiones(tipoCuenta?: string): boolean {
+  if (!tipoCuenta) return false;
+  if (tipoCuenta === TipoCuentaUsuario.SUBDIRECCION) return true;
+  const normalizado = tipoCuenta
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  return normalizado === 'subdireccion';
+}
+
+export function obtenerLimiteSesiones(tipoCuenta?: string): number {
+  return permiteMultiplesSesiones(tipoCuenta) ? MAX_SESIONES_SUBDIRECCION : 1;
+}
+
+export function esTokenExpirado(token: string): boolean {
+  try {
+    const partes = token.split('.');
+    if (partes.length !== 3) return true;
+    const base64 = partes[1].replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(
+      Buffer.from(base64, 'base64').toString('utf8'),
+    ) as { exp?: number };
+    return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now();
+  } catch {
+    return false;
+  }
+}
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -48,8 +79,13 @@ export class RolesGuard implements CanActivate {
       });
 
       const idUsuario = Number(payload?.sub ?? payload?.idUsuario);
-      const tokenActivo = ACTIVE_USER_TOKENS.get(idUsuario);
-      if (idUsuario && tokenActivo && tokenActivo !== token) {
+      const tokensActivos = ACTIVE_USER_TOKENS.get(idUsuario);
+      if (
+        idUsuario &&
+        tokensActivos &&
+        tokensActivos.length > 0 &&
+        !tokensActivos.includes(token)
+      ) {
         TOKEN_BLACKLIST.add(token);
         throw new ForbiddenException(
           'Tu sesión fue cerrada porque se inició sesión en otra ventana o dispositivo (HTTP 403).',
