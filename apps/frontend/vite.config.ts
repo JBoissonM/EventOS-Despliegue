@@ -13,7 +13,7 @@ const securityHeaders = {
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https: http://localhost:3000",
     "connect-src 'self' ws://localhost:5173 http://localhost:3000 https://www.google.com https://www.gstatic.com",
-    "frame-src 'self' https://www.google.com https://recaptcha.net",
+    "frame-src 'self' blob: https://www.google.com https://recaptcha.net",
     "frame-ancestors 'self'",
     "object-src 'none'",
     "base-uri 'self'",
