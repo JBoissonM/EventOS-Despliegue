@@ -27,14 +27,12 @@ export function ModalSubevento({
 }: ModalSubeventoProps) {
   const [guardarIntentado, setGuardarIntentado] = useState(false);
 
-  // Reiniciar estado de intento al abrir o cerrar el modal
   useEffect(() => {
     if (mostrar) {
       setGuardarIntentado(false);
     }
   }, [mostrar]);
 
-  // Solo mostrar error de vacío si el usuario ya intentó guardar dentro del modal
   const errorNombre = (() => {
     if (!nombre.trim()) {
       return guardarIntentado
@@ -101,9 +99,7 @@ export function ModalSubevento({
           label="Nombre del subevento"
           errorMessage={errorNombre}
         >
-          <span className="text-xs text-gray-700">
-            Máximo 150 caracteres
-          </span>
+          <span className="text-xs text-gray-700">Máximo 150 caracteres</span>
           <Input
             id="campoNombreSubevento"
             type="text"
@@ -128,7 +124,10 @@ export function ModalSubevento({
             onChange={(e) => cambiarDescripcion(e.target.value)}
           />
         </FormField>
-        <Button text="Guardar" className="justify-self-end" onClick={guardar} />
+        <div id="contenedorBotones" className="inline-flex gap-3 justify-end">
+          <Button text="Volver" variant="secondary" onClick={cerrar} />
+          <Button text="Guardar" onClick={guardar} />
+        </div>
       </div>
     </Modal>
   );

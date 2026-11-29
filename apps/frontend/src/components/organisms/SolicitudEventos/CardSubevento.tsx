@@ -1,5 +1,4 @@
 import {
-  ModalidadAcceso,
   esLaboratorioRecinto,
   ETIQUETAS_MODALIDAD,
   obtenerModalidadesPermitidasPorRecinto,
@@ -16,41 +15,33 @@ import type {
   SubeventoFormData,
   ErroresSubevento,
 } from "../../../features/events/SolicitudEventos";
-import Input from "../../atoms/Input/Input";
 import { DateInput } from "../../atoms/DateInput/DateInput";
 import Button from "../../atoms/Button/Button";
 import { SpaceRequerimentsDialog } from "../../organisms/SpaceRequirementsDialog/SpaceRequerimentsDialog";
 import { useEffect, useRef, useState } from "react";
 import { ModalSubevento } from "../ModalSubevento/ModalSubevento";
 import { apiRequest } from "../../../lib/apiClient";
+import type { Ref } from "react";
 
-interface CardSubeventoBaseProps {
+interface CardSubeventoProps {
   subevento: SubeventoFormData;
   index: number;
   otrosSubeventos?: SubeventoFormData[];
   fechaInicioEvento?: string;
   isDeleting?: boolean;
-  nombreRecinto?: string;
+  mostrarLaboratorios?: boolean;
+  errors: ErroresSubevento;
+  touched: CamposSubeventoTocados;
+  updateSubevento: (
+    index: number,
+    field: CampoSubevento,
+    value: string,
+  ) => void;
+  markSubeventoTouched: (index: number, field: CampoSubevento) => void;
+  onRemove: () => void;
+  canRemove: boolean;
+  canEdit: boolean;
 }
-
-type CardSubeventoProps = CardSubeventoBaseProps &
-  (
-    | { readOnly: true }
-    | {
-        readOnly?: false;
-        errors: ErroresSubevento;
-        touched: CamposSubeventoTocados;
-        updateSubevento: (
-          index: number,
-          field: CampoSubevento,
-          value: string,
-        ) => void;
-        markSubeventoTouched: (index: number, field: CampoSubevento) => void;
-        onRemove: () => void;
-        canRemove: boolean;
-        canEdit: boolean;
-      }
-  );
 
 interface EspacioInfo {
   idRecinto: number;
@@ -204,10 +195,8 @@ function sumarDias(fechaStr: string, dias: number): string {
 }
 
 export function CardSubevento(props: CardSubeventoProps) {
-  const readOnly = props.readOnly === true;
-  const errors = readOnly ? {} : props.errors;
-  const touched = readOnly ? {} : props.touched;
-  const { subevento, index } = props;
+  const mostrarLaboratorios = props.mostrarLaboratorios;
+  const { errors, touched, subevento, index } = props;
   const otrosSubeventos = (props.otrosSubeventos ?? []).filter(
     (otro) =>
       otro.fecha === subevento.fecha &&
@@ -230,10 +219,50 @@ export function CardSubevento(props: CardSubeventoProps) {
   horaFinRef.current = subevento.horaFin;
   const otrosSubeventosRef = useRef(otrosSubeventos);
   otrosSubeventosRef.current = otrosSubeventos;
-  const updateSubeventoRef = useRef(
-    readOnly ? undefined : props.updateSubevento,
-  );
-  updateSubeventoRef.current = readOnly ? undefined : props.updateSubevento;
+  const updateSubeventoRef = useRef(props.updateSubevento);
+  updateSubeventoRef.current = props.updateSubevento;
+
+  const espacioSelectRef = useRef<HTMLSelectElement>(null);
+  const horaInicioSelectRef = useRef<HTMLSelectElement>(null);
+  const horaFinSelectRef = useRef<HTMLSelectElement>(null);
+  const modalidadSelectRef = useRef<HTMLSelectElement>(null);
+  const navegacionFlechas = useRef(false);
+
+  const enfocarSiguiente = (
+    ref: React.RefObject<HTMLSelectElement | null>,
+  ) => {
+    requestAnimationFrame(() => {
+      const el = ref.current;
+      if (el && !el.disabled) {
+        el.focus();
+      }
+    });
+  };
+
+  const manejarTecladoSelect = (
+    e: React.KeyboardEvent<HTMLSelectElement>,
+    siguienteRef: React.RefObject<HTMLSelectElement | null>,
+  ) => {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      navegacionFlechas.current = true;
+      return;
+    }
+    navegacionFlechas.current = false;
+    if (e.key === "Enter" && e.currentTarget.value) {
+      enfocarSiguiente(siguienteRef);
+    }
+  };
+
+  const manejarCambioConAutoFoco = (
+    campo: CampoSubevento,
+    valor: string,
+    siguienteRef: React.RefObject<HTMLSelectElement | null>,
+  ) => {
+    props.updateSubevento(index, campo, valor);
+    if (!navegacionFlechas.current && valor) {
+      enfocarSiguiente(siguienteRef);
+    }
+  };
 
   useEffect(() => {
     let activo = true;
@@ -254,7 +283,7 @@ export function CardSubevento(props: CardSubeventoProps) {
   }, []);
 
   useEffect(() => {
-    if (readOnly || !subevento.idRecinto || !subevento.fecha) {
+    if (!subevento.idRecinto || !subevento.fecha) {
       setAgendaOcupada([]);
       setCargandoAgenda(false);
       setErrorAgenda(false);
@@ -332,7 +361,7 @@ export function CardSubevento(props: CardSubeventoProps) {
 
     void cargarAgenda();
     return () => controller.abort();
-  }, [index, readOnly, subevento.fecha, subevento.idRecinto]);
+  }, [index, subevento.fecha, subevento.idRecinto]);
 
   const opcionesRecintos = espacios.map((recinto) => ({
     value: String(recinto.idRecinto),
@@ -344,7 +373,6 @@ export function CardSubevento(props: CardSubeventoProps) {
   );
 
   const { fechaHoy } = obtenerFechaHoraActualCdmx();
-  // Bloquear el día de hoy: la fecha mínima para solicitar es a partir de mañana
   const fechaMinima = sumarDias(fechaHoy, 1);
 
   const bloquesOcupados: HorarioOcupadoAgenda[] = [
@@ -389,11 +417,12 @@ export function CardSubevento(props: CardSubeventoProps) {
   }
   /* rounded-md bg-white border border-gray-200 shadow-md
    */ return (
-    <div className="grid min-w-0 grid-cols-1 gap-4 bg-eventos-primary-light p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-3 lg:px-10 lg:py-8">
+    <div
+      className={`grid min-w-0 grid-cols-1 gap-4 bg-eventos-primary-light rounded-md p-4 ${mostrarLaboratorios || props.canEdit || props.canRemove ? "sm:grid-cols-3 lg:grid-rows-[auto_115px_100px]" : "sm:grid-cols-2"} sm:grid-cols-3 sm:p-6 lg:px-10 lg:py-8`}
+    >
       <FormField
         label="Fecha"
         htmlFor={`selectFecha-${index}`}
-        readOnly={readOnly}
         required
         tooltip={TOOLTIP_FECHA_ANTICIPACION}
         mensajeAyuda={
@@ -410,25 +439,21 @@ export function CardSubevento(props: CardSubeventoProps) {
           min={minFecha}
           max={maxFecha}
           value={subevento.fecha}
-          disabled={readOnly || (index > 0 && !fechaInicio)}
+          disabled={index > 0 && !fechaInicio}
           hasError={Boolean(touched.fecha && errors.fecha)}
           onValueChange={(fecha) => {
-            if (!readOnly) {
-              props.updateSubevento(index, "fecha", fecha);
+            props.updateSubevento(index, "fecha", fecha);
+            if (fecha) {
+              enfocarSiguiente(espacioSelectRef);
             }
           }}
-          onBlur={
-            readOnly
-              ? undefined
-              : () => props.markSubeventoTouched(index, "fecha")
-          }
+          onBlur={() => props.markSubeventoTouched(index, "fecha")}
         />
       </FormField>
 
       <FormField
         label="Espacio"
         htmlFor={`selectRecinto-${index}`}
-        readOnly={readOnly}
         required
         tooltipLabel="Información del espacio seleccionado"
         tooltip={
@@ -457,24 +482,26 @@ export function CardSubevento(props: CardSubeventoProps) {
           placeholder="Selecciona un espacio"
           options={opcionesRecintos}
           value={subevento.idRecinto ? String(subevento.idRecinto) : ""}
-          disabled={readOnly}
           hasError={Boolean(touched.idRecinto && errors.idRecinto)}
-          onChange={
-            readOnly
-              ? undefined
-              : (e) => props.updateSubevento(index, "idRecinto", e.target.value)
+          onChange={(e) =>
+            manejarCambioConAutoFoco(
+              "idRecinto",
+              e.target.value,
+              horaInicioSelectRef,
+            )
           }
-          onBlur={
-            readOnly
-              ? undefined
-              : () => props.markSubeventoTouched(index, "idRecinto")
-          }
+          onBlur={() => props.markSubeventoTouched(index, "idRecinto")}
+          ref={espacioSelectRef}
+          onMouseDown={() => {
+            navegacionFlechas.current = false;
+          }}
+          onKeyDown={(e) => manejarTecladoSelect(e, horaInicioSelectRef)}
         />
       </FormField>
+
       <FormField
         label="Hora inicio"
         htmlFor={`selectHoraInicio-${index}`}
-        readOnly={readOnly}
         required
         mensajeAyuda={
           cargandoAgenda
@@ -494,68 +521,27 @@ export function CardSubevento(props: CardSubeventoProps) {
           placeholder="Selecciona la hora de inicio"
           options={horasInicioDisponibles}
           value={subevento.horaInicio}
-          disabled={readOnly || !subevento.fecha || !subevento.idRecinto}
+          disabled={!subevento.fecha || !subevento.idRecinto}
           hasError={Boolean(touched.horaInicio && errors.horaInicio)}
-          onChange={
-            readOnly
-              ? undefined
-              : (e) =>
-                  props.updateSubevento(index, "horaInicio", e.target.value)
+          onChange={(e) =>
+            manejarCambioConAutoFoco(
+              "horaInicio",
+              e.target.value,
+              horaFinSelectRef,
+            )
           }
-          onBlur={
-            readOnly
-              ? undefined
-              : () => props.markSubeventoTouched(index, "horaInicio")
-          }
-        />
-      </FormField>
-
-      <FormField
-        label="Hora Fin"
-        htmlFor={`selectHoraFinal-${index}`}
-        readOnly={readOnly}
-        required
-        mensajeAyuda={
-          !cargandoAgenda &&
-          !errorAgenda &&
-          subevento.fecha &&
-          subevento.idRecinto &&
-          subevento.horaInicio &&
-          horasFinDisponibles.length === 0
-            ? "No hay horarios de finalización disponibles para este inicio."
-            : undefined
-        }
-        errorMessage={touched.horaFin ? errors.horaFin : undefined}
-      >
-        <Select
-          id={`selectHoraFinal-${index}`}
-          placeholder="Selecciona la hora final"
-          options={horasFinDisponibles}
-          value={subevento.horaFin}
-          disabled={
-            readOnly ||
-            !subevento.fecha ||
-            !subevento.idRecinto ||
-            !subevento.horaInicio
-          }
-          hasError={Boolean(touched.horaFin && errors.horaFin)}
-          onChange={
-            readOnly
-              ? undefined
-              : (e) => props.updateSubevento(index, "horaFin", e.target.value)
-          }
-          onBlur={
-            readOnly
-              ? undefined
-              : () => props.markSubeventoTouched(index, "horaFin")
-          }
+          onBlur={() => props.markSubeventoTouched(index, "horaInicio")}
+          ref={horaInicioSelectRef}
+          onMouseDown={() => {
+            navegacionFlechas.current = false;
+          }}
+          onKeyDown={(e) => manejarTecladoSelect(e, horaFinSelectRef)}
         />
       </FormField>
 
       <FormField
         label="Modalidad de acceso"
         htmlFor={`selectBoleto-${index}`}
-        readOnly={readOnly}
         required
         tooltipLabel="Información de modalidad de acceso"
         tooltip={
@@ -602,28 +588,16 @@ export function CardSubevento(props: CardSubeventoProps) {
               : ""
           }
           disabled={
-            !subevento.idRecinto ||
-            esLaboratorioRecinto(subevento.idRecinto) ||
-            readOnly
+            !subevento.idRecinto || esLaboratorioRecinto(subevento.idRecinto)
           }
           hasError={Boolean(
             touched.idModalidadAcceso && errors.idModalidadAcceso,
           )}
-          onChange={
-            readOnly
-              ? undefined
-              : (e) =>
-                  props.updateSubevento(
-                    index,
-                    "idModalidadAcceso",
-                    e.target.value,
-                  )
+          onChange={(e) =>
+            props.updateSubevento(index, "idModalidadAcceso", e.target.value)
           }
-          onBlur={
-            readOnly
-              ? undefined
-              : () => props.markSubeventoTouched(index, "idModalidadAcceso")
-          }
+          onBlur={() => props.markSubeventoTouched(index, "idModalidadAcceso")}
+          ref={modalidadSelectRef}
         />
       </FormField>
 
@@ -633,52 +607,91 @@ export function CardSubevento(props: CardSubeventoProps) {
         aforoRecinto={recintoSeleccionado?.aforo}
         idModalidadAcceso={subevento.idModalidadAcceso}
         value={subevento.cupoMaximo}
-        readOnly={readOnly}
         required
         errorMessage={touched.cupoMaximo ? errors.cupoMaximo : undefined}
         hasError={Boolean(touched.cupoMaximo && errors.cupoMaximo)}
         onChangeValue={(valor) => {
-          if (!readOnly) {
-            props.updateSubevento(index, "cupoMaximo", valor);
-          }
+          props.updateSubevento(index, "cupoMaximo", valor);
         }}
-        onBlur={
-          readOnly
-            ? undefined
-            : () => props.markSubeventoTouched(index, "cupoMaximo")
-        }
+        onBlur={() => props.markSubeventoTouched(index, "cupoMaximo")}
       />
 
       <FormField
-        label={readOnly ? "Espacio" : undefined}
-        htmlFor={readOnly ? `recintoDetalle-${index}` : undefined}
-        readOnly={readOnly}
+        label="Hora Fin"
+        htmlFor={`selectHoraFinal-${index}`}
+        required
+        mensajeAyuda={
+          !cargandoAgenda &&
+          !errorAgenda &&
+          subevento.fecha &&
+          subevento.idRecinto &&
+          subevento.horaInicio &&
+          horasFinDisponibles.length === 0
+            ? "No hay horarios de finalización disponibles para este inicio."
+            : undefined
+        }
+        errorMessage={touched.horaFin ? errors.horaFin : undefined}
       >
-        {readOnly && (
-          <Input
-            id={`recintoDetalle-${index}`}
-            value={
-              props.nombreRecinto ??
-              recintoSeleccionado?.nombre ??
-              "No disponible"
-            }
-            disabled
-          />
-        )}
-        {!readOnly && (
-          <Button
-            text="Ver detalles del laboratorio"
-            type="button"
-            disabled={
-              subevento.idRecinto === RecintoId.SALA_14 ||
-              subevento.idRecinto === RecintoId.AUDITORIO ||
-              !subevento.idRecinto
-            }
-            className="w-full sm:w-auto"
-            onClick={() => setMostrarModalEspacio(true)}
-          />
-        )}
+        <Select
+          id={`selectHoraFinal-${index}`}
+          placeholder="Selecciona la hora final"
+          options={horasFinDisponibles}
+          value={subevento.horaFin}
+          disabled={
+            !subevento.fecha || !subevento.idRecinto || !subevento.horaInicio
+          }
+          hasError={Boolean(touched.horaFin && errors.horaFin)}
+          onChange={(e) =>
+            manejarCambioConAutoFoco(
+              "horaFin",
+              e.target.value,
+              modalidadSelectRef,
+            )
+          }
+          onBlur={() => props.markSubeventoTouched(index, "horaFin")}
+          ref={horaFinSelectRef}
+          onMouseDown={() => {
+            navegacionFlechas.current = false;
+          }}
+          onKeyDown={(e) => manejarTecladoSelect(e, modalidadSelectRef)}
+        />
       </FormField>
+
+      <div className="col-span-full flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          {mostrarLaboratorios && (
+            <Button
+              text="Ver detalles del laboratorio"
+              type="button"
+              variant="primary"
+              className="w-full sm:w-auto whitespace-nowrap"
+              onClick={() => setMostrarModalEspacio(true)}
+            />
+          )}
+          {props.canEdit && (
+            <div id="contenedorBotonesCard">
+              <Button
+                text="Agregar nombre y descripción del subevento"
+                id={`botonVerInformacion-${subevento.id}`}
+                type="button"
+                className="w-full sm:w-auto whitespace-nowrap"
+                onClick={() => setMostrarModalSubevento(true)}
+              />
+            </div>
+          )}
+        </div>
+
+        {props.canRemove && !props.isDeleting && (
+          <Button
+            text="Eliminar fecha"
+            id={`botonEliminarFecha-${subevento.id}`}
+            type="button"
+            variant="danger"
+            className="w-full sm:w-auto whitespace-nowrap sm:ml-auto"
+            onClick={props.onRemove}
+          />
+        )}
+      </div>
 
       <SpaceRequerimentsDialog
         mostrar={mostrarModalEspacio}
@@ -686,48 +699,18 @@ export function CardSubevento(props: CardSubeventoProps) {
         id={subevento.idRecinto}
         cerrar={() => setMostrarModalEspacio(false)}
       />
-      {!readOnly && (
-        <div className="col-span-full flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          {props.canEdit ? (
-            <div id="contenedorBotonesCard">
-              <Button
-                text="Agregar nombre y descripción del subevento"
-                id={`botonVerInformacion-${subevento.id}`}
-                type="button"
-                className="w-full sm:w-auto"
-                onClick={() => setMostrarModalSubevento(true)}
-              />
-            </div>
-          ) : (
-            <div className="hidden sm:block sm:flex-1" aria-hidden="true" />
-          )}
 
-          <ModalSubevento
-            mostrar={mostrarModalSubevento}
-            nombre={subevento.nombre}
-            descripcion={subevento.descripcion}
-            errores={props.errors}
-            cambiarNombre={(valor) =>
-              props.updateSubevento(index, "nombre", valor)
-            }
-            cambiarDescripcion={(valor) =>
-              props.updateSubevento(index, "descripcion", valor)
-            }
-            cerrar={() => setMostrarModalSubevento(false)}
-          />
-
-          {!readOnly && props.canRemove && !props.isDeleting && (
-            <Button
-              text="Eliminar fecha"
-              id={`botonEliminarFecha-${subevento.id}`}
-              type="button"
-              variant="danger"
-              className="w-full sm:w-auto"
-              onClick={props.onRemove}
-            />
-          )}
-        </div>
-      )}
+      <ModalSubevento
+        mostrar={mostrarModalSubevento}
+        nombre={subevento.nombre}
+        descripcion={subevento.descripcion}
+        errores={props.errors}
+        cambiarNombre={(valor) => props.updateSubevento(index, "nombre", valor)}
+        cambiarDescripcion={(valor) =>
+          props.updateSubevento(index, "descripcion", valor)
+        }
+        cerrar={() => setMostrarModalSubevento(false)}
+      />
     </div>
   );
 }

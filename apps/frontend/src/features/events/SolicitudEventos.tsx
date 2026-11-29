@@ -17,7 +17,6 @@ import {
 } from "@eventos/shared";
 import { ModalMotivoUrgente } from "../../components/organisms/ModalMotivoUrgente/ModalMotivoUrgente";
 import { API_BASE_URL, apiRequest } from "../../lib/apiClient";
-
 import { PageHeader } from "../../components/organisms/PageHeader/PageHeader";
 
 export type SubeventoFormData = SubeventoPayload & { id: number };
@@ -56,6 +55,7 @@ export interface PropsValidacionFormulario {
 }
 
 export interface PropsSubeventosFormulario {
+  mostrarLaboratorios: boolean;
   subEventos: SubeventoFormData[];
   erroresSubeventos: ErroresSubevento[];
   subeventoTocado: CamposSubeventoTocados[];
@@ -254,7 +254,10 @@ function validarSubeventos(
           errors.idModalidadAcceso = errorModalidad;
         } else if (permiteCupoConfigurable(subevento.idModalidadAcceso)) {
           const aforoRecinto = aforoPorRecinto[subevento.idRecinto] ?? 0;
-          if (subevento.cupoMaximo === null || subevento.cupoMaximo === undefined) {
+          if (
+            subevento.cupoMaximo === null ||
+            subevento.cupoMaximo === undefined
+          ) {
             errors.cupoMaximo = "Indica el cupo máximo de asistentes";
           } else {
             const errorCupo = validarCupoMaximo(
@@ -269,7 +272,6 @@ function validarSubeventos(
         }
       }
     }
-
     if (
       subevento.horaInicio &&
       subevento.horaFin &&
@@ -317,17 +319,6 @@ export function SolicitudEvento() {
     subEventos: [crearSubevento()],
   });
 
-  const volverAlMenu = () => {
-    const usuario = JSON.parse(localStorage.getItem("usuario") ?? "{}");
-    const tipoCuenta = String(usuario.tipoCuenta ?? "").toLowerCase();
-
-    navigate(
-      tipoCuenta.includes("subdirección") || tipoCuenta.includes("subdireccion")
-        ? "/subdireccion/menu-principal"
-        : "/organizador/mis-eventos",
-    );
-  };
-
   const [touched, setTouched] = useState<CamposTocados>({});
   const [subeventTouched, setSubeventTouched] = useState<
     CamposSubeventoTocados[]
@@ -360,7 +351,8 @@ export function SolicitudEvento() {
     let activo = true;
     apiRequest<Recinto[]>("espacios/disponibles")
       .then((espacios) => {
-        if (!activo || !Array.isArray(espacios) || espacios.length === 0) return;
+        if (!activo || !Array.isArray(espacios) || espacios.length === 0)
+          return;
         const mapa: Record<number, number> = { ...AFORO_FALLBACK_POR_RECINTO };
         for (const esp of espacios) {
           mapa[esp.idRecinto] = esp.aforo;
@@ -545,15 +537,32 @@ export function SolicitudEvento() {
   };
 
   const removeSubevento = (index: number) => {
-    setForm((prev) => ({
-      ...prev,
-      subEventos: prev.subEventos.filter(
+    setForm((prev) => {
+      const restantes = prev.subEventos.filter(
         (_, currentIndex) => currentIndex !== index,
-      ),
-    }));
-    setSubeventTouched((prev) =>
-      prev.filter((_, currentIndex) => currentIndex !== index),
-    );
+      );
+
+      return {
+        ...prev,
+        subEventos:
+          restantes.length === 1
+            ? [{ ...restantes[0], nombre: "", descripcion: "" }]
+            : restantes,
+      };
+    });
+
+    setSubeventTouched((prev) => {
+      const restantes = prev.filter(
+        (_, currentIndex) => currentIndex !== index,
+      );
+
+      if (restantes.length === 1) {
+        const { nombre: _, descripcion: __, ...resto } = restantes[0];
+        return [resto];
+      }
+
+      return restantes;
+    });
   };
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
@@ -627,29 +636,27 @@ export function SolicitudEvento() {
     datos.append(
       "subeventos",
       JSON.stringify(
-        form.subEventos.map(
-          (subevento): SubeventoPayload => {
-            const modalidad = esLaboratorioRecinto(subevento.idRecinto)
-              ? ModalidadAcceso.QR_GENERAL
-              : (subevento.idModalidadAcceso ?? ModalidadAcceso.ACCESO_LIBRE);
-            const aforo = aforoPorRecinto[subevento.idRecinto] ?? 0;
-            return {
-              nombre: subevento.nombre.trim() || form.nombre.trim(),
-              descripcion:
-                subevento.descripcion.trim() || form.descripcion.trim(),
-              idRecinto: Number(subevento.idRecinto),
-              fecha: subevento.fecha,
-              horaInicio: subevento.horaInicio,
-              horaFin: subevento.horaFin,
-              idModalidadAcceso: modalidad,
-              cupoMaximo: normalizarCupoMaximo(
-                subevento.cupoMaximo,
-                aforo,
-                modalidad,
-              ),
-            };
-          },
-        ),
+        form.subEventos.map((subevento): SubeventoPayload => {
+          const modalidad = esLaboratorioRecinto(subevento.idRecinto)
+            ? ModalidadAcceso.QR_GENERAL
+            : (subevento.idModalidadAcceso ?? ModalidadAcceso.ACCESO_LIBRE);
+          const aforo = aforoPorRecinto[subevento.idRecinto] ?? 0;
+          return {
+            nombre: subevento.nombre.trim() || form.nombre.trim(),
+            descripcion:
+              subevento.descripcion.trim() || form.descripcion.trim(),
+            idRecinto: Number(subevento.idRecinto),
+            fecha: subevento.fecha,
+            horaInicio: subevento.horaInicio,
+            horaFin: subevento.horaFin,
+            idModalidadAcceso: modalidad,
+            cupoMaximo: normalizarCupoMaximo(
+              subevento.cupoMaximo,
+              aforo,
+              modalidad,
+            ),
+          };
+        }),
       ),
     );
 
@@ -701,6 +708,7 @@ export function SolicitudEvento() {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim();
+
   const isSubdireccion = tipoCuenta.includes("subdireccion");
 
   return (
@@ -747,6 +755,7 @@ export function SolicitudEvento() {
             markSubeventoTouched={markSubeventoTouched}
             addSubevento={addSubevento}
             removeSubevento={removeSubevento}
+            mostrarLaboratorios
           />
           <div className="flex sm:justify-start">
             <Button
