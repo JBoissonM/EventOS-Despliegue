@@ -17,7 +17,11 @@ import {
   EstadoEvento,
 } from '@eventos/shared';
 import { JwtService } from '@nestjs/jwt';
-import { ACTIVE_USER_TOKENS, TOKEN_BLACKLIST } from './roles.guard';
+import {
+  ACTIVE_USER_TOKENS,
+  TOKEN_BLACKLIST,
+  permiteMultiplesSesiones,
+} from './roles.guard';
 import { ActivarCuentaLogisticaDto } from './dto/activarCuentaLogistica.dto';
 import { SolicitarRecuperacionDto } from './dto/solicitarRecuperacion.dto';
 import { RestablecerContrasenaDto } from './dto/restablecerContrasena.dto';
@@ -43,7 +47,16 @@ export class AuthService {
     private readonly mailService: MailService,
   ) {}
 
-  private registrarSesionUnica(idUsuario: number, nuevoToken: string): void {
+  private registrarSesionUnica(
+    idUsuario: number,
+    nuevoToken: string,
+    tipoCuenta?: TipoCuentaUsuario,
+  ): void {
+    if (permiteMultiplesSesiones(tipoCuenta)) {
+      ACTIVE_USER_TOKENS.delete(idUsuario);
+      return;
+    }
+
     const tokenAnterior = ACTIVE_USER_TOKENS.get(idUsuario);
     if (tokenAnterior && tokenAnterior !== nuevoToken) {
       TOKEN_BLACKLIST.add(tokenAnterior);
@@ -708,7 +721,7 @@ export class AuthService {
     }
 
     const esPasswordValido = await bcrypt.compare(
-      dto.contrasena,
+      contrasenaInput,
       usuario.contrasena,
     );
 
@@ -751,7 +764,7 @@ export class AuthService {
     };
 
     const accessToken = this.jwtService.sign(payload);
-    this.registrarSesionUnica(usuario.idUsuario, accessToken);
+    this.registrarSesionUnica(usuario.idUsuario, accessToken, usuario.tipoCuenta);
 
     const { contrasena: _contrasena, ...datosUsuario } = usuario;
     return {
@@ -1129,7 +1142,7 @@ export class AuthService {
       jti: randomUUID(),
     };
     const accessToken = this.jwtService.sign(sessionPayload);
-    this.registrarSesionUnica(usuario.idUsuario, accessToken);
+    this.registrarSesionUnica(usuario.idUsuario, accessToken, usuario.tipoCuenta);
 
     const { contrasena: _contrasena, ...datosUsuario } = usuario;
     return {

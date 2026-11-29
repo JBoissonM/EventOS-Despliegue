@@ -6,12 +6,23 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
+import { TipoCuentaUsuario } from '@eventos/shared';
 
 // Lista negra en memoria para invalidar tokens al cerrar sesión o abrir una nueva
 export const TOKEN_BLACKLIST = new Set<string>();
 
 // Registro de sesión única activa por usuario (idUsuario -> token vigente)
 export const ACTIVE_USER_TOKENS = new Map<number, string>();
+
+export function permiteMultiplesSesiones(tipoCuenta?: string): boolean {
+  if (!tipoCuenta) return false;
+  if (tipoCuenta === TipoCuentaUsuario.SUBDIRECCION) return true;
+  const normalizado = tipoCuenta
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  return normalizado === 'subdireccion';
+}
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -48,12 +59,14 @@ export class RolesGuard implements CanActivate {
       });
 
       const idUsuario = Number(payload?.sub ?? payload?.idUsuario);
-      const tokenActivo = ACTIVE_USER_TOKENS.get(idUsuario);
-      if (idUsuario && tokenActivo && tokenActivo !== token) {
-        TOKEN_BLACKLIST.add(token);
-        throw new ForbiddenException(
-          'Tu sesión fue cerrada porque se inició sesión en otra ventana o dispositivo (HTTP 403).',
-        );
+      if (!permiteMultiplesSesiones(payload?.tipoCuenta)) {
+        const tokenActivo = ACTIVE_USER_TOKENS.get(idUsuario);
+        if (idUsuario && tokenActivo && tokenActivo !== token) {
+          TOKEN_BLACKLIST.add(token);
+          throw new ForbiddenException(
+            'Tu sesión fue cerrada porque se inició sesión en otra ventana o dispositivo (HTTP 403).',
+          );
+        }
       }
 
       request.user = payload;
