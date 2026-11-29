@@ -688,34 +688,6 @@ export function AdministracionEvento() {
                           No hay invitados registrados para este evento.
                         </p>
                       )}
-                      <EnlaceInvitacionSubevento
-                        idEvento={datosEvento.idEvento}
-                        idSubEvento={subevento.idSubEvento}
-                        tokenInvitacion={subevento.tokenInvitacion}
-                        enlaceInvitacionActivo={
-                          subevento.enlaceInvitacionActivo
-                        }
-                        onActualizado={(datos) => {
-                          setDatosEvento((prev) =>
-                            prev
-                              ? {
-                                  ...prev,
-                                  subEventos: prev.subEventos.map((s) =>
-                                    s.idSubEvento === datos.idSubEvento
-                                      ? {
-                                          ...s,
-                                          tokenInvitacion:
-                                            datos.tokenInvitacion,
-                                          enlaceInvitacionActivo:
-                                            datos.enlaceInvitacionActivo,
-                                        }
-                                      : s,
-                                  ),
-                                }
-                              : prev,
-                          );
-                        }}
-                      />
                     </div>
                   )}
               </div>
