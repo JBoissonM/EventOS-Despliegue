@@ -1,4 +1,4 @@
-import type { SelectHTMLAttributes } from "react";
+import type { Ref, SelectHTMLAttributes } from "react";
 
 export interface SelectOption {
   value: string | number;
@@ -9,6 +9,7 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   options: SelectOption[];
   placeholder: string;
   hasError?: boolean;
+  ref?: Ref<HTMLSelectElement>;
 }
 
 export function Select({
@@ -29,7 +30,8 @@ export function Select({
       } ${value === "" ? "text-gray-400 text-sm" : "text-gray-900"} ${className}`}
       value={value}
       disabled={disabled}
-      {...restOfProps}>
+      {...restOfProps}
+    >
       {placeholder && (
         <option value="" disabled hidden className="text-gray text-[16px]">
           {placeholder}
@@ -39,7 +41,8 @@ export function Select({
         <option
           key={option.value}
           value={option.value}
-          className="text-gray-900">
+          className="text-gray-900"
+        >
           {option.label}
         </option>
       ))}

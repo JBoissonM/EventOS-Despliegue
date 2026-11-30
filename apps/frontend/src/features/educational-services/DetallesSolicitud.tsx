@@ -780,7 +780,7 @@ export function DetallesSolicitud() {
         )}
 
       {esAprobada ? (
-        <div className="flex justify-start gap-4 pt-2 pb-10">
+        <div className="flex justify-end gap-4 pt-2 pb-10">
           <Button
             id="botonCancelar"
             type="button"
@@ -928,7 +928,8 @@ export function DetallesSolicitud() {
 
       {mostrarModalCancelar && (
         <Modal
-          titulo="Cancelar evento"
+          titulo="Cancelación del evento"
+          contenido="Por favor, ingresa el motivo por el cual cancelas este evento. Esta justificación será notificada a los asistentes."
           mostrarModal={mostrarModalCancelar}
           cerrarModal={() => {
             setMostrarModalCancelar(false);
@@ -936,13 +937,14 @@ export function DetallesSolicitud() {
           }}
         >
           <div className="space-y-4">
-            <p className="text-sm text-gray-700 font-merriweather">
-              Por favor ingrese el motivo de la cancelación del evento:
-            </p>
             <FormField
-              label="Motivo de cancelación *"
+              label="Motivo de cancelación"
+              required
               htmlFor="campoMotivoCancelacion"
             >
+              <span className="text-xs text-gray-500">
+                Máximo 500 caracteres y mínimo 10 caracteres
+              </span>
               <TextArea
                 id="campoMotivoCancelacion"
                 placeholder="Ingresa el motivo de cancelación"

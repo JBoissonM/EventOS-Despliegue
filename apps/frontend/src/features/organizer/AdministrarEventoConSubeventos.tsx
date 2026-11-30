@@ -453,10 +453,10 @@ export function AdministracionEventoConSubeventos() {
             <h2 className="font-merriweather text-xl font-bold text-secondary sm:text-2xl">
               {datosEvento.nombre}
             </h2>
-            <div>
+            <div className="text-left">
               <p className="break-words">{datosEvento.descripcion}</p>
             </div>
-            <div>
+            <div className="text-left">
               <h2 className="font-bold">Alcance</h2>
               <p className="break-words">
                 {obtenerTextoAlcance(datosEvento.idAlcance)}
@@ -465,7 +465,9 @@ export function AdministracionEventoConSubeventos() {
             {datosEvento.justificacion && (
               <div>
                 <h2 className="font-bold">Beneficio politécnico</h2>
-                <p className="break-words">{datosEvento.justificacion}</p>
+                <p className="break-words text-left">
+                  {datosEvento.justificacion}
+                </p>
               </div>
             )}
           </div>

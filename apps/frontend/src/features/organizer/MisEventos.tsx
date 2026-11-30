@@ -18,7 +18,7 @@ import {
   compararClavesOrdenProximo,
   obtenerAhoraCdmx,
 } from "../../utils/fechaHorario";
-
+import { CalendarX2 } from "lucide-react";
 import { EstadoEvento } from "@eventos/shared";
 
 export type DateFilter =
@@ -378,14 +378,20 @@ export function MisEventos() {
         !error &&
         eventos.length > 0 &&
         solicitudesFiltradas.length === 0 && (
-          <p className="rounded-lg border border-dashed border-gray-300 px-4 py-10 text-center text-gray-600">
-            No hay eventos que coincidan con los filtros seleccionados.
-          </p>
+          <div className="flex flex-col items-center justify-center gap-4 rounded-lg px-6 py-10 text-center">
+            <CalendarX2 size={36} className="text-eventos-muted-text" />
+            <p className="text-lg font-semibold text-eventos-ink">
+              No encontramos eventos con esos filtros
+            </p>
+          </div>
         )}
       {!cargando && !error && eventos.length === 0 && (
-        <p className="rounded-lg border border-dashed border-gray-300 px-4 py-10 text-center text-gray-600">
-          No tienes eventos organizados.
-        </p>
+        <div className="flex flex-col items-center justify-center gap-4 rounded-lg px-6 py-10 text-center">
+          <CalendarX2 size={36} className="text-eventos-muted-text" />
+          <p className="text-lg font-semibold text-eventos-ink">
+            No tienes eventos organizados
+          </p>
+        </div>
       )}
     </PageContainer>
   );
