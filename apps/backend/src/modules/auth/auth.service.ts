@@ -17,7 +17,13 @@ import {
   EstadoEvento,
 } from '@eventos/shared';
 import { JwtService } from '@nestjs/jwt';
-import { ACTIVE_USER_TOKENS, TOKEN_BLACKLIST } from './roles.guard';
+import { getJwtSecret } from './jwt-secret.util';
+import {
+  estaTokenRevocadoDb,
+  limpiarSesionActivaDb,
+  registrarSesionActivaDb,
+  revocarTokenUnicoDb,
+} from './session-security.util';
 import { ActivarCuentaLogisticaDto } from './dto/activarCuentaLogistica.dto';
 import { SolicitarRecuperacionDto } from './dto/solicitarRecuperacion.dto';
 import { RestablecerContrasenaDto } from './dto/restablecerContrasena.dto';
@@ -43,16 +49,17 @@ export class AuthService {
     private readonly mailService: MailService,
   ) {}
 
-  private registrarSesionUnica(idUsuario: number, nuevoToken: string): void {
-    const tokenAnterior = ACTIVE_USER_TOKENS.get(idUsuario);
-    if (tokenAnterior && tokenAnterior !== nuevoToken) {
-      TOKEN_BLACKLIST.add(tokenAnterior);
-    }
-    ACTIVE_USER_TOKENS.set(idUsuario, nuevoToken);
+  private async registrarSesionUnica(
+    idUsuario: number,
+    jti: string,
+  ): Promise<void> {
+    await registrarSesionActivaDb(this.dataSource, idUsuario, jti);
   }
 
   private async decodificarTokenInvitacion(tokenRaw?: string): Promise<{
     token: string;
+    jti?: string;
+    exp?: number;
     correo: string;
     idEvento: number;
     idSubEvento?: number;
@@ -61,7 +68,7 @@ export class AuthService {
     tipo: TipoInvitacionCorreo;
   }> {
     const token = tokenRaw?.trim() ?? '';
-    if (!token || TOKEN_BLACKLIST.has(token)) {
+    if (!token) {
       throw new BadRequestException(
         'El enlace de invitación es inválido, ya fue utilizado o ha expirado.',
       );
@@ -70,9 +77,15 @@ export class AuthService {
     let payload: any;
     try {
       payload = this.jwtService.verify(token, {
-        secret: process.env.JWT_PASS || 'clave_secreta',
+        secret: getJwtSecret(),
       });
     } catch {
+      throw new BadRequestException(
+        'El enlace de invitación es inválido, ya fue utilizado o ha expirado.',
+      );
+    }
+
+    if (await estaTokenRevocadoDb(this.dataSource, token, payload?.jti)) {
       throw new BadRequestException(
         'El enlace de invitación es inválido, ya fue utilizado o ha expirado.',
       );
@@ -503,7 +516,7 @@ export class AuthService {
         idSubEvento: invitacion.idSubEvento,
         tipo: invitacion.tipo,
       });
-      TOKEN_BLACKLIST.add(invitacion.token);
+      await revocarTokenUnicoDb(this.dataSource, invitacion.token);
 
       const { contrasena: _contrasena, ...resultado } = guardado;
 
@@ -524,10 +537,11 @@ export class AuthService {
       correo,
       contrasenaHash: hashedPassword,
       tipoCuenta: tipoAsignado,
+      jti: randomUUID(),
     };
 
     const token = this.jwtService.sign(payload, {
-      secret: process.env.JWT_PASS || 'clave_secreta',
+      secret: getJwtSecret(),
       expiresIn: '15m',
     });
 
@@ -560,7 +574,7 @@ export class AuthService {
   // Confirmar el correo electrónico mediante el token y crear la cuenta en la base de datos
   async confirmarRegistro(tokenRaw?: string) {
     const token = tokenRaw?.trim() ?? '';
-    if (!token || TOKEN_BLACKLIST.has(token)) {
+    if (!token) {
       throw new BadRequestException(
         'El enlace de verificación es inválido, ya fue utilizado o ha expirado.',
       );
@@ -569,7 +583,7 @@ export class AuthService {
     let payload: any;
     try {
       payload = this.jwtService.verify(token, {
-        secret: process.env.JWT_PASS || 'clave_secreta',
+        secret: getJwtSecret(),
       });
     } catch {
       throw new BadRequestException(
@@ -597,9 +611,15 @@ export class AuthService {
     });
 
     if (existe) {
-      TOKEN_BLACKLIST.add(token);
+      await revocarTokenUnicoDb(this.dataSource, token, payload?.jti, payload?.exp);
       throw new ConflictException(
         'Esta cuenta ya fue verificada y registrada anteriormente. Ya puedes iniciar sesión.',
+      );
+    }
+
+    if (await estaTokenRevocadoDb(this.dataSource, token, payload?.jti)) {
+      throw new BadRequestException(
+        'El enlace de verificación es inválido, ya fue utilizado o ha expirado.',
       );
     }
 
@@ -616,7 +636,7 @@ export class AuthService {
     });
 
     const guardado = await this.usuarioRepository.save(nuevoUsuario);
-    TOKEN_BLACKLIST.add(token);
+    await revocarTokenUnicoDb(this.dataSource, token, payload?.jti, payload?.exp);
     await this.aplicarInvitacionesPendientesUsuario(guardado);
 
     const { contrasena: _contrasena, ...resultado } = guardado;
@@ -751,7 +771,7 @@ export class AuthService {
     };
 
     const accessToken = this.jwtService.sign(payload);
-    this.registrarSesionUnica(usuario.idUsuario, accessToken);
+    await this.registrarSesionUnica(usuario.idUsuario, payload.jti);
 
     const { contrasena: _contrasena, ...datosUsuario } = usuario;
     return {
@@ -763,15 +783,22 @@ export class AuthService {
 
   async logout(token?: string) {
     if (token) {
-      TOKEN_BLACKLIST.add(token);
       const decoded = this.jwtService.decode(token) as {
         sub?: number;
         idUsuario?: number;
+        jti?: string;
+        exp?: number;
       } | null;
       const idUsuario = Number(decoded?.sub ?? decoded?.idUsuario);
-      if (idUsuario && ACTIVE_USER_TOKENS.get(idUsuario) === token) {
-        ACTIVE_USER_TOKENS.delete(idUsuario);
+      if (idUsuario) {
+        await limpiarSesionActivaDb(this.dataSource, idUsuario, decoded?.jti);
       }
+      await revocarTokenUnicoDb(
+        this.dataSource,
+        token,
+        decoded?.jti,
+        decoded?.exp,
+      );
     }
     return {
       mensaje: 'Sesión finalizada con éxito.',
@@ -812,10 +839,11 @@ export class AuthService {
       correo: usuario.correo,
       tipo: 'RECUPERACION_CONTRASENA',
       pwdRef: usuario.contrasena.slice(-12),
+      jti: randomUUID(),
     };
 
     const token = this.jwtService.sign(payload, {
-      secret: process.env.JWT_PASS || 'clave_secreta',
+      secret: getJwtSecret(),
       expiresIn: '15m',
     });
 
@@ -848,7 +876,7 @@ export class AuthService {
   // Validar vigencia e integridad del token
   async validarTokenRecuperacion(tokenRaw?: string) {
     const token = tokenRaw?.trim() ?? '';
-    if (!token || TOKEN_BLACKLIST.has(token)) {
+    if (!token) {
       throw new BadRequestException(
         'El enlace de recuperación es inválido, ya fue utilizado o ha expirado.',
       );
@@ -857,9 +885,15 @@ export class AuthService {
     let payload: any;
     try {
       payload = this.jwtService.verify(token, {
-        secret: process.env.JWT_PASS || 'clave_secreta',
+        secret: getJwtSecret(),
       });
     } catch {
+      throw new BadRequestException(
+        'El enlace de recuperación es inválido, ya fue utilizado o ha expirado.',
+      );
+    }
+
+    if (await estaTokenRevocadoDb(this.dataSource, token, payload?.jti)) {
       throw new BadRequestException(
         'El enlace de recuperación es inválido, ya fue utilizado o ha expirado.',
       );
@@ -903,7 +937,7 @@ export class AuthService {
     const confirmarContrasena = dto.confirmarContrasena ?? '';
 
     // Validar que el token no haya expirado ni haya sido reutilizado
-    if (!token || TOKEN_BLACKLIST.has(token)) {
+    if (!token) {
       throw new BadRequestException(
         'El enlace de recuperación es inválido, ya fue utilizado o ha expirado.',
       );
@@ -912,9 +946,15 @@ export class AuthService {
     let payload: any;
     try {
       payload = this.jwtService.verify(token, {
-        secret: process.env.JWT_PASS || 'clave_secreta',
+        secret: getJwtSecret(),
       });
     } catch {
+      throw new BadRequestException(
+        'El enlace de recuperación es inválido, ya fue utilizado o ha expirado.',
+      );
+    }
+
+    if (await estaTokenRevocadoDb(this.dataSource, token, payload?.jti)) {
       throw new BadRequestException(
         'El enlace de recuperación es inválido, ya fue utilizado o ha expirado.',
       );
@@ -981,7 +1021,7 @@ export class AuthService {
     usuario.bloqueadoHasta = null;
 
     await this.usuarioRepository.save(usuario);
-    TOKEN_BLACKLIST.add(token);
+    await revocarTokenUnicoDb(this.dataSource, token, payload?.jti, payload?.exp);
 
     return {
       mensaje: 'Operación realizada con éxito.',
@@ -992,7 +1032,7 @@ export class AuthService {
     let payload: any;
     try {
       payload = this.jwtService.verify(dto.token, {
-        secret: process.env.JWT_PASS || 'clave_secreta',
+        secret: getJwtSecret(),
       });
     } catch (_err) {
       throw new BadRequestException(
@@ -1129,7 +1169,7 @@ export class AuthService {
       jti: randomUUID(),
     };
     const accessToken = this.jwtService.sign(sessionPayload);
-    this.registrarSesionUnica(usuario.idUsuario, accessToken);
+    await this.registrarSesionUnica(usuario.idUsuario, sessionPayload.jti);
 
     const { contrasena: _contrasena, ...datosUsuario } = usuario;
     return {

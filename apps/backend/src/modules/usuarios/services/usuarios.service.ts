@@ -712,6 +712,11 @@ export class UsuariosService {
 
     usuario.estatus = estatusObjetivo;
 
+    // Si se deshabilita la cuenta, revocar inmediatamente cualquier sesión activa
+    if (!estatusObjetivo) {
+      usuario.jtiSesionActiva = null;
+    }
+
     // Si se vuelve a habilitar la cuenta, se limpian bloqueos temporales previos
     if (estatusObjetivo) {
       usuario.intentosFallidos = 0;

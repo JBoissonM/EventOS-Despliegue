@@ -6,18 +6,16 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
-
-// Lista negra en memoria para invalidar tokens al cerrar sesión o abrir una nueva
-export const TOKEN_BLACKLIST = new Set<string>();
-
-// Registro de sesión única activa por usuario (idUsuario -> token vigente)
-export const ACTIVE_USER_TOKENS = new Map<number, string>();
+import { DataSource } from 'typeorm';
+import { getJwtSecret } from './jwt-secret.util';
+import { validarSesionActivaDb } from './session-security.util';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(
     private reflector: Reflector,
     private jwtService: JwtService,
+    private dataSource: DataSource,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -35,26 +33,19 @@ export class RolesGuard implements CanActivate {
       throw new ForbiddenException('Formato de token inválido (HTTP 403).');
     }
 
-    // Verificar si el token fue invalidado mediante logout o desplazado por otra sesión
-    if (TOKEN_BLACKLIST.has(token)) {
-      throw new ForbiddenException(
-        'La sesión ya fue finalizada o reemplazada por otro inicio de sesión (HTTP 403).',
-      );
-    }
-
     try {
       const payload = await this.jwtService.verifyAsync(token, {
-        secret: process.env.JWT_PASS || 'clave_secreta',
+        secret: getJwtSecret(),
       });
 
       const idUsuario = Number(payload?.sub ?? payload?.idUsuario);
-      const tokenActivo = ACTIVE_USER_TOKENS.get(idUsuario);
-      if (idUsuario && tokenActivo && tokenActivo !== token) {
-        TOKEN_BLACKLIST.add(token);
+      if (!idUsuario) {
         throw new ForbiddenException(
-          'Tu sesión fue cerrada porque se inició sesión en otra ventana o dispositivo (HTTP 403).',
+          'Token inválido o sin identificador de usuario (HTTP 403).',
         );
       }
+
+      await validarSesionActivaDb(this.dataSource, idUsuario, payload?.jti);
 
       request.user = payload;
 

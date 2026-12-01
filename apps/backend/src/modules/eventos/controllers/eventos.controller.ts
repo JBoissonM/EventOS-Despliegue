@@ -12,12 +12,11 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtService } from '@nestjs/jwt';
+import { DataSource } from 'typeorm';
 import { EventosService } from '../services/eventos.service';
-import {
-  ACTIVE_USER_TOKENS,
-  RolesGuard,
-  TOKEN_BLACKLIST,
-} from '../../auth/roles.guard';
+import { RolesGuard } from '../../auth/roles.guard';
+import { getJwtSecret } from '../../auth/jwt-secret.util';
+import { validarSesionActivaDb } from '../../auth/session-security.util';
 import { Roles } from '../../../common/decorators/roles.decorator';
 import { TipoCuentaUsuario } from '@eventos/shared';
 
@@ -27,6 +26,7 @@ export class EventosController {
   constructor(
     private readonly eventosService: EventosService,
     private readonly jwtService: JwtService,
+    private readonly dataSource: DataSource,
   ) {}
 
   // Extraemos el payload del JWT sin fallar cuando el usuario no ha iniciado sesión
@@ -37,25 +37,15 @@ export class EventosController {
     const [bearer, token] = authHeader.split(' ');
     if (bearer !== 'Bearer' || !token) return undefined;
 
-    if (TOKEN_BLACKLIST.has(token)) {
-      throw new ForbiddenException(
-        'La sesión ya fue finalizada o reemplazada por otro inicio de sesión (HTTP 403).',
-      );
-    }
-
     try {
       const payload = await this.jwtService.verifyAsync(token, {
-        secret: process.env.JWT_PASS || 'clave_secreta',
+        secret: getJwtSecret(),
       });
 
       const idUsuario = Number(payload?.sub ?? payload?.idUsuario);
-      const tokenActivo = ACTIVE_USER_TOKENS.get(idUsuario);
-      if (idUsuario && tokenActivo && tokenActivo !== token) {
-        TOKEN_BLACKLIST.add(token);
-        throw new ForbiddenException(
-          'Tu sesión fue cerrada porque se inició sesión en otra ventana o dispositivo (HTTP 403).',
-        );
-      }
+      if (!idUsuario) return undefined;
+
+      await validarSesionActivaDb(this.dataSource, idUsuario, payload?.jti);
 
       return payload;
     } catch (error) {

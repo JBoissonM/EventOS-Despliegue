@@ -38,7 +38,14 @@ CREATE TABLE usuario (
   "tipoCuenta" varchar(20) NOT NULL,
   "esJefeAcademia" boolean NOT NULL,
   "intentosFallidos" integer NOT NULL DEFAULT 0,
-  "bloqueadoHasta" timestamp
+  "bloqueadoHasta" timestamp,
+  "jtiSesionActiva" varchar(100)
+);
+
+-- 4b. Tokens revocados de un solo uso (con expiración para evitar fugas de memoria)
+CREATE TABLE "tokenRevocado" (
+  jti varchar(100) PRIMARY KEY,
+  "expiraEn" timestamp NOT NULL
 );
 
 -- 5. Rol
