@@ -5,6 +5,7 @@ import {
   EstadoSubEvento,
   ModalidadAcceso,
   RecintoId,
+  TipoCuentaUsuario,
 } from '@eventos/shared';
 import { SolicitudesService } from './solicitudes.service';
 
@@ -318,5 +319,141 @@ describe('SolicitudesService - Sincronización FIFO de invitados en eventos priv
         managerMock,
       ),
     ).rejects.toThrow(/no puede exceder el aforo físico vigente/);
+  });
+});
+
+describe('SolicitudesService - fechaAprobacion y orden de aprobadas', () => {
+  it('asigna fechaAprobacion al aprobar una solicitud en proceso', async () => {
+    const updatesEvento: Array<{ id: number; payload: Record<string, any> }> =
+      [];
+
+    const service = new SolicitudesService(
+      {
+        findOneBy: async () => ({
+          idEvento: 42,
+          idEstadoEvento: EstadoEvento.ENPROCESO,
+          idOrganizador: 7,
+        }),
+        update: async (id: number, payload: Record<string, any>) => {
+          updatesEvento.push({ id, payload });
+        },
+      } as any,
+      {} as any,
+      {
+        update: async () => {},
+        findBy: async () => [{ idSubEvento: 101 }],
+      } as any,
+      {
+        save: async () => {},
+      } as any,
+      {
+        findOne: async () => null,
+      } as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    );
+
+    await service.aprobarSolicitud(42, 1);
+
+    expect(updatesEvento).toHaveLength(1);
+    expect(updatesEvento[0].id).toBe(42);
+    expect(updatesEvento[0].payload.idEstadoEvento).toBe(EstadoEvento.ACEPTADO);
+    expect(updatesEvento[0].payload.fechaAprobacion).toBeInstanceOf(Date);
+  });
+
+  it('asigna fechaAprobacion en autoaprobación y la omite en solicitudes pendientes', async () => {
+    const eventosCreados: any[] = [];
+
+    const crearServicio = (usuario: {
+      tipoCuenta: TipoCuentaUsuario;
+      esJefeAcademia: boolean;
+    }) => {
+      const service = new SolicitudesService(
+        {
+          create: (data: any) => ({ ...data }),
+        } as any,
+        {
+          findOneBy: async () => usuario,
+        } as any,
+        {} as any,
+        {} as any,
+        {} as any,
+        {} as any,
+        {} as any,
+        {} as any,
+        {} as any,
+      );
+      (service as any).crearEvento = async (evento: any) => {
+        eventosCreados.push(evento);
+        return { evento };
+      };
+      return service;
+    };
+
+    const dtoBase: any = {
+      nombre: 'Evento de prueba',
+      descripcion: 'Descripción',
+      justificacion: 'Justificación',
+      idAlcance: AlcanceEvento.PUBLICO,
+      poster: 'posters/test.png',
+      subeventos: [],
+    };
+
+    await crearServicio({
+      tipoCuenta: TipoCuentaUsuario.INTERNO,
+      esJefeAcademia: true,
+    }).registrarSolicitud(10, dtoBase);
+
+    await crearServicio({
+      tipoCuenta: TipoCuentaUsuario.INTERNO,
+      esJefeAcademia: false,
+    }).registrarSolicitud(11, dtoBase);
+
+    expect(eventosCreados[0].idEstadoEvento).toBe(EstadoEvento.ACEPTADO);
+    expect(eventosCreados[0].fechaAprobacion).toBeInstanceOf(Date);
+    expect(eventosCreados[1].idEstadoEvento).toBe(EstadoEvento.ENPROCESO);
+    expect(eventosCreados[1].fechaAprobacion).toBeUndefined();
+  });
+
+  it('ordena solicitudes aprobadas por esUrgente DESC, fechaAprobacion DESC (NULLS LAST) e idEvento DESC', async () => {
+    const opcionesFind: any[] = [];
+
+    const service = new SolicitudesService(
+      {
+        find: async (opts: any) => {
+          opcionesFind.push(opts);
+          return [];
+        },
+      } as any,
+      {
+        find: async () => [],
+      } as any,
+      {} as any,
+      {} as any,
+      {
+        find: async () => [],
+      } as any,
+      {} as any,
+      {
+        resolvePublicUrl: (p: string) => p,
+      } as any,
+      {} as any,
+      {} as any,
+    );
+
+    await service.listarSolicitudesPorEstado('Aprobado');
+    await service.listarSolicitudesPorEstado('Pendiente');
+
+    expect(opcionesFind[0].order).toEqual({
+      esUrgente: 'DESC',
+      fechaAprobacion: { direction: 'DESC', nulls: 'LAST' },
+      idEvento: 'DESC',
+    });
+    expect(opcionesFind[1].order).toEqual({
+      esUrgente: 'DESC',
+      idEvento: 'DESC',
+    });
   });
 });
