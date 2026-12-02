@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router";
-import { User } from "lucide-react";
 import { API_BASE_URL } from "../../lib/apiClient";
 import { Button } from "../../components/atoms/Button/Button";
 import { PageState } from "../../components/organisms/PageState/PageState";
-import { Html5Qrcode } from "html5-qrcode";
+import { Html5Qrcode, Html5QrcodeScannerState } from "html5-qrcode";
 
 interface AsistenteInfo {
   nombre: string;
@@ -17,7 +16,6 @@ export function EscanearBoleto() {
 
   const [aforoActual, setAforoActual] = useState<number>(0);
   const [aforoMaximo, setAforoMaximo] = useState<number>(50);
-  const [escaneando, setEscaneando] = useState<boolean>(false);
   const [errorCamara, setErrorCamara] = useState<string | null>(null);
   
   const [isReady, setIsReady] = useState<boolean>(false);
@@ -30,6 +28,7 @@ export function EscanearBoleto() {
   const [mensajeError, setMensajeError] = useState<string>("");
 
   const scannerRef = useRef<Html5Qrcode | null>(null);
+  const procesandoEscaneoRef = useRef<boolean>(false);
 
   const getToken = () => {
     const usuario = JSON.parse(localStorage.getItem("usuario") || "{}");
@@ -37,6 +36,11 @@ export function EscanearBoleto() {
   };
 
   useEffect(() => {
+    procesandoEscaneoRef.current = false;
+    setEstadoEscaneo(null);
+    setDatosAsistente(null);
+    setMensajeError("");
+
     if (!idSubEvento) return;
     fetch(`${API_BASE_URL}/logistica/subeventos/${idSubEvento}/control-acceso`, {
       headers: {
@@ -69,8 +73,17 @@ export function EscanearBoleto() {
   }, [requiereEscaneoQR]);
 
   const handleEscanearQr = async (qrValue: string) => {
-    if (!qrValue.trim() || escaneando) return;
-    setEscaneando(true);
+    const tokenLimpio = qrValue.trim();
+    if (!tokenLimpio || procesandoEscaneoRef.current) return;
+    procesandoEscaneoRef.current = true;
+
+    if (scannerRef.current?.getState() === Html5QrcodeScannerState.SCANNING) {
+      try {
+        scannerRef.current.pause(true);
+      } catch (err) {
+        console.error("Error al pausar el escáner:", err);
+      }
+    }
 
     try {
       const response = await fetch(`${API_BASE_URL}/logistica/subeventos/${idSubEvento}/escanear`, {
@@ -79,7 +92,7 @@ export function EscanearBoleto() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${getToken()}`,
         },
-        body: JSON.stringify({ tokenQr: qrValue.trim() }),
+        body: JSON.stringify({ tokenQr: tokenLimpio }),
       });
 
       const resData = await response.json();
@@ -105,18 +118,46 @@ export function EscanearBoleto() {
     } catch (err) {
       setEstadoEscaneo("denegado");
       setMensajeError("Error de conexión al validar el boleto.");
-    } finally {
-      setEscaneando(false);
+    }
+  };
+
+  const handleEscanearQrRef = useRef(handleEscanearQr);
+  handleEscanearQrRef.current = handleEscanearQr;
+
+  const reanudarEscaneo = () => {
+    setEstadoEscaneo(null);
+    setDatosAsistente(null);
+    setMensajeError("");
+    procesandoEscaneoRef.current = false;
+
+    if (scannerRef.current?.getState() === Html5QrcodeScannerState.PAUSED) {
+      try {
+        scannerRef.current.resume();
+      } catch (err) {
+        console.error("Error al reanudar el escáner:", err);
+      }
     }
   };
 
   useEffect(() => {
-    if (!isReady || estadoEscaneo || requiereEscaneoQR !== true) return;
+    if (!isReady || requiereEscaneoQR !== true) return;
 
     const scannerId = "reader-qr";
     const html5QrCode = new Html5Qrcode(scannerId);
     scannerRef.current = html5QrCode;
     let isCancelled = false;
+
+    const detenerInstancia = () => {
+      const state = html5QrCode.getState();
+      if (
+        state === Html5QrcodeScannerState.SCANNING ||
+        state === Html5QrcodeScannerState.PAUSED
+      ) {
+        html5QrCode
+          .stop()
+          .catch((err) => console.error("Error al detener el escáner:", err));
+      }
+    };
 
     html5QrCode
       .start(
@@ -146,13 +187,13 @@ export function EscanearBoleto() {
           },
         },
         (decodedText) => {
-          handleEscanearQr(decodedText);
+          void handleEscanearQrRef.current(decodedText);
         },
         () => {}
       )
       .then(() => {
-        if (isCancelled && html5QrCode.isScanning) {
-          html5QrCode.stop().catch((err) => console.error("Error al detener el escáner cancelado:", err));
+        if (isCancelled) {
+          detenerInstancia();
         }
       })
       .catch((err) => {
@@ -164,13 +205,12 @@ export function EscanearBoleto() {
 
     return () => {
       isCancelled = true;
-      if (scannerRef.current && scannerRef.current.isScanning) {
-        scannerRef.current
-          .stop()
-          .catch((err) => console.error("Error al detener el escáner:", err));
+      if (scannerRef.current === html5QrCode) {
+        scannerRef.current = null;
       }
+      detenerInstancia();
     };
-  }, [isReady, estadoEscaneo, requiereEscaneoQR]);
+  }, [idSubEvento, isReady, requiereEscaneoQR]);
 
   if (errorCarga) {
     return (
@@ -239,7 +279,7 @@ export function EscanearBoleto() {
               <p><strong>Nombre:</strong> {datosAsistente?.nombre}</p>
               <p><strong>Perfil:</strong> {datosAsistente?.ocupacion}</p>
             </div>
-            <Button text="Escanear Siguiente" variant="primary" onClick={() => setEstadoEscaneo(null)} className="w-full py-3 bg-green-700 hover:bg-green-800 text-white font-semibold rounded-lg shadow transition-colors font-merriweather"/>
+            <Button text="Escanear Siguiente" variant="primary" onClick={reanudarEscaneo} className="w-full py-3 bg-green-700 hover:bg-green-800 text-white font-semibold rounded-lg shadow transition-colors font-merriweather"/>
           </div>
         </div>
       )}
@@ -249,7 +289,7 @@ export function EscanearBoleto() {
           <div className="bg-white text-gray-900 rounded-2xl p-8 max-w-xs sm:max-w-sm w-full text-center shadow-2xl space-y-6 font-merriweather">
             <h2 className="text-2xl font-bold text-red-700">Acceso Denegado</h2>
             <p className="text-sm font-semibold text-gray-800">{mensajeError}</p>
-            <Button text="Reintentar" variant="primary" onClick={() => setEstadoEscaneo(null)} className="w-full py-3 font-semibold rounded-lg shadow transition-colors font-merriweather"/>
+            <Button text="Reintentar" variant="primary" onClick={reanudarEscaneo} className="w-full py-3 font-semibold rounded-lg shadow transition-colors font-merriweather"/>
           </div>
         </div>
       )}
