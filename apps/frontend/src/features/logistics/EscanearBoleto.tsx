@@ -5,6 +5,8 @@ import { Button } from "../../components/atoms/Button/Button";
 import { PageState } from "../../components/organisms/PageState/PageState";
 import { Html5Qrcode, Html5QrcodeScannerState } from "html5-qrcode";
 
+const VENTANA_MISMO_QR_MS = 2500;
+
 interface AsistenteInfo {
   nombre: string;
   ocupacion: string;
@@ -29,6 +31,8 @@ export function EscanearBoleto() {
 
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const procesandoEscaneoRef = useRef<boolean>(false);
+  const ultimoTokenProcesadoRef = useRef<string | null>(null);
+  const tokenIgnoradoRef = useRef<{ token: string; hasta: number } | null>(null);
 
   const getToken = () => {
     const usuario = JSON.parse(localStorage.getItem("usuario") || "{}");
@@ -75,6 +79,17 @@ export function EscanearBoleto() {
   const handleEscanearQr = async (qrValue: string) => {
     const tokenLimpio = qrValue.trim();
     if (!tokenLimpio || procesandoEscaneoRef.current) return;
+
+    // Ignorar lecturas repetidas mientras el mismo QR siga frente a la cámara
+    if (
+      tokenIgnoradoRef.current &&
+      tokenIgnoradoRef.current.token === tokenLimpio &&
+      Date.now() < tokenIgnoradoRef.current.hasta
+    ) {
+      tokenIgnoradoRef.current.hasta = Date.now() + VENTANA_MISMO_QR_MS;
+      return;
+    }
+
     procesandoEscaneoRef.current = true;
 
     if (scannerRef.current?.getState() === Html5QrcodeScannerState.SCANNING) {
@@ -86,6 +101,7 @@ export function EscanearBoleto() {
     }
 
     try {
+      ultimoTokenProcesadoRef.current = null;
       const response = await fetch(`${API_BASE_URL}/logistica/subeventos/${idSubEvento}/escanear`, {
         method: "POST",
         headers: {
@@ -96,6 +112,7 @@ export function EscanearBoleto() {
       });
 
       const resData = await response.json();
+      ultimoTokenProcesadoRef.current = tokenLimpio;
 
       if (!response.ok) {
         setEstadoEscaneo("denegado");
@@ -128,6 +145,17 @@ export function EscanearBoleto() {
     setEstadoEscaneo(null);
     setDatosAsistente(null);
     setMensajeError("");
+
+    // Si hubo respuesta del servidor, bloquear temporalmente el mismo QR al reanudar
+    if (ultimoTokenProcesadoRef.current) {
+      tokenIgnoradoRef.current = {
+        token: ultimoTokenProcesadoRef.current,
+        hasta: Date.now() + VENTANA_MISMO_QR_MS,
+      };
+    } else {
+      tokenIgnoradoRef.current = null;
+    }
+
     procesandoEscaneoRef.current = false;
 
     if (scannerRef.current?.getState() === Html5QrcodeScannerState.PAUSED) {
