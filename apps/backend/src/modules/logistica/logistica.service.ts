@@ -298,11 +298,19 @@ export class LogisticaService {
          u."apellidoPa",
          u."apellidoMa",
          u."tipoCuenta",
-         u."esJefeAcademia"
+         u."esJefeAcademia",
+         v."idRol"
        FROM boleto b
        INNER JOIN "asistenteEvento" ae ON b."idBoleto" = ae."idBoleto"
        INNER JOIN "subEvento" se ON ae."idSubEvento" = se."idSubEvento"
        INNER JOIN usuario u ON ae."idUsuario" = u."idUsuario"
+       LEFT JOIN LATERAL (
+         SELECT ver."idRol"
+         FROM verificacion ver
+         WHERE ver."idUsuario" = u."idUsuario"
+         ORDER BY ver.fecha DESC
+         LIMIT 1
+       ) v ON true
        WHERE ae."idSubEvento" = $1 AND ${condicionSql}
        LIMIT 1`,
       [idSubEvento, valorBusqueda],
@@ -334,11 +342,25 @@ export class LogisticaService {
       throw new ConflictException('Este boleto se encuentra cancelado y no permite el acceso.');
     }
 
-    // Cambiar estado a UTILIZADO (2)
-    await this.dataSource.query(
-      `UPDATE boleto SET "idEstadoBoleto" = $1 WHERE "idBoleto" = $2`,
-      [EstadoBoleto.UTILIZADO, registro.idBoleto],
+    if (registro.idEstadoBoleto !== EstadoBoleto.VALIDO) {
+      throw new ConflictException('Este boleto no se encuentra disponible para ingresar.');
+    }
+
+    // Cambiar estado a UTILIZADO (2) de forma atómica únicamente si sigue VALIDO (1)
+    const actualizados = await this.dataSource.query(
+      `WITH actualizado AS (
+         UPDATE boleto
+         SET "idEstadoBoleto" = $1
+         WHERE "idBoleto" = $2 AND "idEstadoBoleto" = $3
+         RETURNING "idBoleto"
+       )
+       SELECT "idBoleto" FROM actualizado`,
+      [EstadoBoleto.UTILIZADO, registro.idBoleto, EstadoBoleto.VALIDO],
     );
+
+    if (actualizados.length === 0) {
+      throw new ConflictException('Este boleto ya fue utilizado anteriormente para ingresar.');
+    }
 
     // Devolver el estado actualizado del Control de Acceso para refrescar la pantalla al instante
     const controlActualizado = await this.obtenerControlAccesoSubEvento(
