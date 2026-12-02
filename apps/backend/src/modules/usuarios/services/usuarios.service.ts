@@ -121,11 +121,21 @@ export class UsuariosService {
       }
     }
 
+    if (
+      usuario.esJefeAcademia &&
+      usuario.esVerificado === EstadoVerificacion.VERIFICADO &&
+      !verificacionVigente
+    ) {
+      verificacionVigente = true;
+      estadoSolicitud = 'Verificado';
+    }
+
     return {
       idUsuario: usuario.idUsuario,
       nombreCompleto: this.formatearNombreCompleto(usuario),
       correo: usuario.correo,
       tipoCuenta: usuario.tipoCuenta,
+      esJefeAcademia: usuario.esJefeAcademia,
       cuenta: cuentaEstado,
       tipoUsuario,
       fechaUltimaVerificacion: fechaVerificacion,
