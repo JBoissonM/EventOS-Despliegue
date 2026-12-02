@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { DigitalTicketView } from "../components/organisms/DigitalTicketView";
 import { TicketPdfPreviewDialog } from "../components/molecules/TicketPdfPreviewDialog";
 import { ticketsService } from "../services/tickets.service";
@@ -29,7 +29,6 @@ export function DigitalTicketRoute() {
 }
 
 function DigitalTicketContent({ idBoleto }: { idBoleto?: string }) {
-  const navigate = useNavigate();
   const id = Number(idBoleto);
   const validId = Number.isSafeInteger(id) && id > 0;
   const [detail, setDetail] = useState<TicketDetailResponse | null>(null);
@@ -182,7 +181,7 @@ function DigitalTicketContent({ idBoleto }: { idBoleto?: string }) {
         idModalidadAcceso={detail.subEvento.idModalidadAcceso}
         assignment={assignment}
         qrImageUrl={qrImageUrl}
-        onBack={() => navigate("/asistente/boletos")}
+        backTo="/asistente/boletos"
         onPreviewPdf={() => void previewPdf()}
         onDownloadPdf={() => void downloadPdf()}
         isLoadingPreview={isLoadingPreview}

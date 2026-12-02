@@ -52,8 +52,9 @@ export class AuthService {
   private async registrarSesionUnica(
     idUsuario: number,
     jti: string,
+    tipoCuenta?: TipoCuentaUsuario,
   ): Promise<void> {
-    await registrarSesionActivaDb(this.dataSource, idUsuario, jti);
+    await registrarSesionActivaDb(this.dataSource, idUsuario, jti, tipoCuenta);
   }
 
   private async decodificarTokenInvitacion(tokenRaw?: string): Promise<{
@@ -728,7 +729,7 @@ export class AuthService {
     }
 
     const esPasswordValido = await bcrypt.compare(
-      dto.contrasena,
+      contrasenaInput,
       usuario.contrasena,
     );
 
@@ -771,7 +772,11 @@ export class AuthService {
     };
 
     const accessToken = this.jwtService.sign(payload);
-    await this.registrarSesionUnica(usuario.idUsuario, payload.jti);
+    await this.registrarSesionUnica(
+      usuario.idUsuario,
+      payload.jti,
+      usuario.tipoCuenta,
+    );
 
     const { contrasena: _contrasena, ...datosUsuario } = usuario;
     return {
@@ -1169,7 +1174,11 @@ export class AuthService {
       jti: randomUUID(),
     };
     const accessToken = this.jwtService.sign(sessionPayload);
-    await this.registrarSesionUnica(usuario.idUsuario, sessionPayload.jti);
+    await this.registrarSesionUnica(
+      usuario.idUsuario,
+      sessionPayload.jti,
+      usuario.tipoCuenta,
+    );
 
     const { contrasena: _contrasena, ...datosUsuario } = usuario;
     return {

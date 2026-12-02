@@ -3,6 +3,7 @@ import { Button } from "../../atoms/Button/Button";
 import { FormHeader } from "../../molecules/FormHeader";
 import type { PropsSubeventosFormulario } from "../../../features/events/SolicitudEventos";
 import { CardSubevento } from "./CardSubevento";
+import { esLaboratorioRecinto } from "@eventos/shared";
 
 export function SeccionSubeventos({
   subEventos,
@@ -47,6 +48,7 @@ export function SeccionSubeventos({
 
       {subEventos.map((subevento, index) => {
         const isDeleting = deletingId === subevento.id;
+
         return (
           <div
             key={subevento.id}
@@ -72,6 +74,7 @@ export function SeccionSubeventos({
                 canEdit={subEventos.length > 1}
                 isDeleting={isDeleting}
                 onRemove={() => handleRemove(subevento.id)}
+                mostrarLaboratorios={esLaboratorioRecinto(subevento.idRecinto)}
               />
             </div>
           </div>

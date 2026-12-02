@@ -116,6 +116,7 @@ CREATE TABLE evento (
   "esUrgente" boolean NOT NULL DEFAULT false,
   "motivoUrgencia" text,
   "motivoRechazo" text,
+  "fechaAprobacion" timestamp,
   "idAlcance" integer NOT NULL REFERENCES alcance("idAlcance"),
   "idEstadoEvento" integer NOT NULL REFERENCES "estadoEvento"("idEstadoEvento"),
   "idOrganizador" integer NOT NULL REFERENCES usuario("idUsuario")

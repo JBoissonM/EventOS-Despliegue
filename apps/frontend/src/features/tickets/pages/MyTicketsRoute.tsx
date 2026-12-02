@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { Button } from "../../../components/atoms/Button/Button";
 import { useMyTickets } from "../hooks/useMyTickets";
 import { ticketsService } from "../services/tickets.service";
+import { ApiError } from "../../../lib/apiClient";
 import { mapTicketToCard } from "../utils/mapTicketToCard";
 import { MyTicketsPage } from "./MyTicketsPage";
 import { PageState } from "../../../components/organisms/PageState/PageState";
@@ -25,8 +26,15 @@ export function MyTicketsRoute() {
   }, [tickets]);
 
   const cancelTicket = async (id: string) => {
-    await ticketsService.cancelTicket(Number(id));
-    refresh();
+    try {
+      await ticketsService.cancelTicket(Number(id));
+      refresh();
+    } catch (cause: unknown) {
+      if (cause instanceof ApiError && cause.status === 409) {
+        refresh();
+      }
+      throw cause;
+    }
   };
 
   if (status === "loading") {

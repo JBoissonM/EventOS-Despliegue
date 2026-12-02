@@ -8,7 +8,13 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { DataSource } from 'typeorm';
 import { getJwtSecret } from './jwt-secret.util';
-import { validarSesionActivaDb } from './session-security.util';
+import {
+  MAX_SESIONES_SUBDIRECCION,
+  permiteMultiplesSesiones,
+  validarSesionActivaDb,
+} from './session-security.util';
+
+export { MAX_SESIONES_SUBDIRECCION, permiteMultiplesSesiones };
 
 @Injectable()
 export class RolesGuard implements CanActivate {

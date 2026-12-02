@@ -50,6 +50,20 @@ export class UsuariosService {
     private readonly storageService: StorageService,
   ) {}
 
+  private formatearNombreCompleto(usuario: {
+    nombre: string;
+    apellidoPa: string;
+    apellidoMa?: string | null;
+  }): string {
+    return [usuario.nombre, usuario.apellidoPa, usuario.apellidoMa]
+      .filter(
+        (parte): parte is string =>
+          typeof parte === 'string' && parte.trim().length > 0,
+      )
+      .map((parte) => parte.trim())
+      .join(' ');
+  }
+
   // Consulta el Perfil y evalúa caducidad de 3 meses (90 días) o si está Pendiente de Subdirección
   async obtenerPerfil(idUsuario: number): Promise<PerfilUsuarioResponse> {
     const usuario = await this.usuarioRepository.findOne({
@@ -109,7 +123,7 @@ export class UsuariosService {
 
     return {
       idUsuario: usuario.idUsuario,
-      nombreCompleto: `${usuario.nombre} ${usuario.apellidoPa} ${usuario.apellidoMa || ''}`.trim(),
+      nombreCompleto: this.formatearNombreCompleto(usuario),
       correo: usuario.correo,
       tipoCuenta: usuario.tipoCuenta,
       cuenta: cuentaEstado,
@@ -333,7 +347,7 @@ export class UsuariosService {
         estado: estaPendiente ? 'Pendiente' : 'Verificado',
         fechaSolicitud: verif.fecha,
         perfilSolicita: this.mapaRoles[verif.idRol] ?? 'Externo',
-        nombre: `${u.apellidoPa} ${u.apellidoMa || ''} ${u.nombre}`.trim(),
+        nombre: this.formatearNombreCompleto(u),
         correo: u.correo,
         numeroBoleta: verif.informacionAdicional || null,
         informacionAdicional: verif.informacionAdicional || null,
@@ -417,7 +431,7 @@ export class UsuariosService {
           : 'Pendiente',
       fechaSolicitud: verif.fecha,
       perfilSolicita: this.mapaRoles[verif.idRol] ?? 'Externo',
-      nombre: `${u.apellidoPa} ${u.apellidoMa || ''} ${u.nombre}`.trim(),
+      nombre: this.formatearNombreCompleto(u),
       correo: u.correo,
       numeroBoleta: verif.informacionAdicional || null,
       informacionAdicional: verif.informacionAdicional || null,
@@ -461,8 +475,7 @@ export class UsuariosService {
     usuario.esVerificado = EstadoVerificacion.VERIFICADO;
     await this.usuarioRepository.save(usuario);
 
-    const nombreUsuario =
-      `${usuario.nombre} ${usuario.apellidoPa} ${usuario.apellidoMa || ''}`.trim();
+    const nombreUsuario = this.formatearNombreCompleto(usuario);
     const perfilVerificado = this.mapaRoles[verif.idRol] ?? 'Externo';
 
     try {
@@ -572,8 +585,7 @@ export class UsuariosService {
     }
 
     if (usuario) {
-      const nombreUsuario =
-        `${usuario.nombre} ${usuario.apellidoPa} ${usuario.apellidoMa || ''}`.trim();
+      const nombreUsuario = this.formatearNombreCompleto(usuario);
       const perfilSolicitado = this.mapaRoles[verif.idRol] ?? 'Externo';
 
       try {
@@ -640,7 +652,7 @@ export class UsuariosService {
 
       return {
         idUsuario: u.idUsuario,
-        nombre: `${u.nombre} ${u.apellidoPa} ${u.apellidoMa || ''}`.trim(),
+        nombre: this.formatearNombreCompleto(u),
         correo: u.correo,
         estado: u.estatus ? 'Activo' : 'Inactivo',
         esVerificado: u.esVerificado,
@@ -858,7 +870,7 @@ export class UsuariosService {
       boleta:
         boletaPorUsuario.get(u.idUsuario) ??
         String(u.idUsuario).padStart(4, '0'),
-      nombre: `${u.nombre} ${u.apellidoPa} ${u.apellidoMa || ''}`.trim(),
+      nombre: this.formatearNombreCompleto(u),
       correoInstitucional: u.correo,
       esJefeAcademia: u.esJefeAcademia,
     }));
@@ -939,7 +951,7 @@ export class UsuariosService {
     usuario.esJefeAcademia = true;
     await this.usuarioRepository.save(usuario);
 
-    const nombreCompleto = `${usuario.nombre} ${usuario.apellidoPa} ${usuario.apellidoMa || ''}`.trim();
+    const nombreCompleto = this.formatearNombreCompleto(usuario);
 
     return {
       mensaje: `${nombreCompleto} fue asignado como Jefe de Departamento`,
@@ -971,7 +983,7 @@ export class UsuariosService {
     usuario.esJefeAcademia = false;
     await this.usuarioRepository.save(usuario);
 
-    const nombreCompleto = `${usuario.nombre} ${usuario.apellidoPa} ${usuario.apellidoMa || ''}`.trim();
+    const nombreCompleto = this.formatearNombreCompleto(usuario);
 
     return {
       mensaje: `${nombreCompleto} fue revocado del cargo`,

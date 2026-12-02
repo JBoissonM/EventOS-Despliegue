@@ -2,6 +2,7 @@ import { type ModalidadAcceso, esModalidadConQr, obtenerEtiquetaModalidad } from
 import { Badge } from "../../../../components/atoms/Badge/Badge";
 import { Button } from "../../../../components/atoms/Button/Button";
 import { FeedbackNotice } from "../../../../components/molecules/FeedbackNotice";
+import { PageBackLink } from "../../../../components/molecules/PageBackLink";
 import { ModalidadAccesoHelp } from "../../../../components/molecules/ModalidadAccesoHelp";
 
 import { QRDisplay } from "../molecules/QRDisplay";
@@ -24,7 +25,7 @@ export interface DigitalTicketViewProps {
   idModalidadAcceso?: ModalidadAcceso;
   assignment?: TicketAssignment;
   qrImageUrl?: string | null;
-  onBack: () => void;
+  backTo: string;
   onDownloadPdf?: () => void;
   onPreviewPdf?: () => void;
   isLoadingPreview?: boolean;
@@ -55,7 +56,7 @@ export function DigitalTicketView({
                                     idModalidadAcceso,
                                     assignment,
                                     qrImageUrl,
-                                    onBack,
+                                    backTo,
                                     onDownloadPdf,
     onPreviewPdf,
     isLoadingPreview = false,
@@ -80,11 +81,9 @@ export function DigitalTicketView({
   return (
     <section className="mx-auto max-w-6xl space-y-8">
       <header className="space-y-4">
-        <Button
-          text="Volver"
-          variant="outline"
-          size="sm"
-          onClick={onBack}
+        <PageBackLink
+          to={backTo}
+          label="Volver a Mis Boletos"
         />
 
         <h1 className="font-merriweather text-3xl font-bold">
@@ -168,6 +167,7 @@ export function DigitalTicketView({
         )}
       </div>
 
+      {requiresQr && isActive && qrImageUrl && (onPreviewPdf || onDownloadPdf) && (
       <div className="flex flex-wrap gap-3">
         {requiresQr && isActive && qrImageUrl && onPreviewPdf && (
           <Button
@@ -187,12 +187,8 @@ export function DigitalTicketView({
           />
         )}
 
-        <Button
-          text="Volver"
-          variant="outline"
-          onClick={onBack}
-        />
       </div>
+      )}
     </section>
   );
 }

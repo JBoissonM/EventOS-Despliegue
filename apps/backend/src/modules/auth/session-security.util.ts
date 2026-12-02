@@ -1,6 +1,20 @@
 import { createHash } from 'node:crypto';
 import { ForbiddenException } from '@nestjs/common';
+import { TipoCuentaUsuario } from '@eventos/shared';
 import type { DataSource } from 'typeorm';
+
+export const MAX_SESIONES_SUBDIRECCION = 40;
+const ACTIVE_SUBDIRECCION_JTIS = new Map<number, string[]>();
+
+export function permiteMultiplesSesiones(tipoCuenta?: string): boolean {
+  if (!tipoCuenta) return false;
+  if (tipoCuenta === TipoCuentaUsuario.SUBDIRECCION) return true;
+  const normalizado = tipoCuenta
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  return normalizado === 'subdireccion';
+}
 
 function resolveTokenKey(tokenOrJti: string, jti?: string): string {
   if (jti && jti.trim().length > 0) {
@@ -13,7 +27,21 @@ export async function registrarSesionActivaDb(
   dataSource: DataSource,
   idUsuario: number,
   jti: string,
+  tipoCuenta?: string,
 ): Promise<void> {
+  if (permiteMultiplesSesiones(tipoCuenta)) {
+    const existentes = ACTIVE_SUBDIRECCION_JTIS.get(idUsuario) ?? [];
+    const vigentes = existentes.filter((id) => id !== jti);
+    vigentes.push(jti);
+    while (vigentes.length > MAX_SESIONES_SUBDIRECCION) {
+      const evicted = vigentes.shift();
+      if (evicted) {
+        await revocarTokenUnicoDb(dataSource, evicted, evicted);
+      }
+    }
+    ACTIVE_SUBDIRECCION_JTIS.set(idUsuario, vigentes);
+  }
+
   await dataSource.query(
     `UPDATE usuario SET "jtiSesionActiva" = $1 WHERE "idUsuario" = $2`,
     [jti, idUsuario],
@@ -26,6 +54,15 @@ export async function limpiarSesionActivaDb(
   jtiSiCoincide?: string,
 ): Promise<void> {
   if (jtiSiCoincide) {
+    const activos = ACTIVE_SUBDIRECCION_JTIS.get(idUsuario);
+    if (activos) {
+      const restantes = activos.filter((id) => id !== jtiSiCoincide);
+      if (restantes.length > 0) {
+        ACTIVE_SUBDIRECCION_JTIS.set(idUsuario, restantes);
+      } else {
+        ACTIVE_SUBDIRECCION_JTIS.delete(idUsuario);
+      }
+    }
     await dataSource.query(
       `UPDATE usuario SET "jtiSesionActiva" = NULL WHERE "idUsuario" = $1 AND "jtiSesionActiva" = $2`,
       [idUsuario, jtiSiCoincide],
@@ -33,6 +70,7 @@ export async function limpiarSesionActivaDb(
     return;
   }
 
+  ACTIVE_SUBDIRECCION_JTIS.delete(idUsuario);
   await dataSource.query(
     `UPDATE usuario SET "jtiSesionActiva" = NULL WHERE "idUsuario" = $1`,
     [idUsuario],
@@ -44,17 +82,30 @@ export async function validarSesionActivaDb(
   idUsuario: number,
   jti?: string,
 ): Promise<void> {
-  const rows: Array<{ estatus: boolean; jtiSesionActiva: string | null }> =
-    await dataSource.query(
-      `SELECT estatus, "jtiSesionActiva" FROM usuario WHERE "idUsuario" = $1 LIMIT 1`,
-      [idUsuario],
-    );
+  const rows: Array<{
+    estatus: boolean;
+    jtiSesionActiva: string | null;
+    tipoCuenta: string | null;
+  }> = await dataSource.query(
+    `SELECT estatus, "jtiSesionActiva", "tipoCuenta" FROM usuario WHERE "idUsuario" = $1 LIMIT 1`,
+    [idUsuario],
+  );
 
   const user = rows[0];
   if (!user || !user.estatus) {
     throw new ForbiddenException(
       'La cuenta se encuentra deshabilitada o no existe (HTTP 403).',
     );
+  }
+
+  if (jti && (await estaTokenRevocadoDb(dataSource, jti, jti))) {
+    throw new ForbiddenException(
+      'Tu sesión fue cerrada o reemplazada por otro inicio de sesión (HTTP 403).',
+    );
+  }
+
+  if (permiteMultiplesSesiones(user.tipoCuenta ?? undefined)) {
+    return;
   }
 
   if (!user.jtiSesionActiva || (jti && user.jtiSesionActiva !== jti)) {

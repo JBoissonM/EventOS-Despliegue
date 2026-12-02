@@ -9,6 +9,7 @@ export interface Evento {
   esUrgente?: boolean;
   motivoUrgencia?: string | null;
   motivoRechazo?: string | null;
+  fechaAprobacion?: Date | string | null;
   etiquetas?: TipoEtiqueta[];
   subEventos?: SubEvento[];
   justificacion?: string | null;

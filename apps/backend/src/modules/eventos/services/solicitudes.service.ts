@@ -526,7 +526,14 @@ export class SolicitudesService {
           recinto: true,
         },
       },
-      order: { esUrgente: 'DESC', idEvento: 'DESC' },
+      order:
+        where.idEstadoEvento === EstadoEvento.ACEPTADO
+          ? {
+              esUrgente: 'DESC',
+              fechaAprobacion: { direction: 'DESC', nulls: 'LAST' },
+              idEvento: 'DESC',
+            }
+          : { esUrgente: 'DESC', idEvento: 'DESC' },
     });
 
     const modificacionesPendientes =
@@ -892,6 +899,7 @@ export class SolicitudesService {
 
     await this.eventoRepository.update(idEvento, {
       idEstadoEvento: EstadoEvento.ACEPTADO,
+      fechaAprobacion: new Date(),
     });
     await this.subEventoRepository.update(
       { idEvento },
@@ -1637,6 +1645,7 @@ export class SolicitudesService {
       solicitante?.esJefeAcademia
     ) {
       nuevoEvento.idEstadoEvento = EstadoEvento.ACEPTADO;
+      nuevoEvento.fechaAprobacion = new Date();
     } else {
       nuevoEvento.idEstadoEvento = EstadoEvento.ENPROCESO;
     }
