@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router";
 import { Button } from "../../../../components/atoms/Button/Button";
 import { ConfirmationDialog } from "../../../../components/organisms/ConfirmationDialog/ConfirmationDialog";
 import { ReservationCountdown } from "../molecules/ReservationCountdown";
@@ -42,6 +43,7 @@ export function ReservationPanel({
   capacity,
   isRefreshing = false,
 }: ReservationPanelProps) {
+  const navigate = useNavigate();
   const {
     hold,
     expiresAt,
@@ -286,6 +288,7 @@ export function ReservationPanel({
         ticketId={ticketId}
         qr={ticketQr}
         onClose={() => setIsSuccessOpen(false)}
+        onViewTicket={ticketId ? () => navigate(`/asistente/boletos/${ticketId}`) : undefined}
       />
     </section>
   );
