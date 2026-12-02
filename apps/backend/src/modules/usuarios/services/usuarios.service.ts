@@ -33,7 +33,7 @@ export class UsuariosService {
   private readonly mapaRoles: Record<number, string> = {
     1: TipoPerfilVerificacion.ESTUDIANTE,
     2: TipoPerfilVerificacion.PROFESOR,
-    3: TipoPerfilVerificacion.DOCENTE,
+    3: TipoPerfilVerificacion.PROFESOR,
     4: TipoPerfilVerificacion.EMPRESA,
     5: TipoPerfilVerificacion.EXTERNO,
   };
@@ -194,7 +194,7 @@ export class UsuariosService {
 
     const infoLimpia = informacionAdicional ? informacionAdicional.trim() : '';
 
-    // Validar Boleta / Número de empleado obligatorio para Estudiante, Profesor y Docente
+    // Validar Boleta / Número de empleado obligatorio para Estudiante y Profesor
     if (tipoPerfil === TipoPerfilVerificacion.ESTUDIANTE) {
       if (!infoLimpia || !this.BOLETA_REGEX.test(infoLimpia)) {
         throw new BadRequestException(
@@ -203,10 +203,7 @@ export class UsuariosService {
       }
     }
 
-    if (
-      tipoPerfil === TipoPerfilVerificacion.PROFESOR ||
-      tipoPerfil === TipoPerfilVerificacion.DOCENTE
-    ) {
+    if (tipoPerfil === TipoPerfilVerificacion.PROFESOR) {
       if (!infoLimpia || !this.BOLETA_REGEX.test(infoLimpia)) {
         throw new BadRequestException(
           'El número de empleado es obligatorio y debe contener únicamente dígitos válidos.',
@@ -227,9 +224,6 @@ export class UsuariosService {
         break;
       case TipoPerfilVerificacion.PROFESOR:
         idRolAsignar = 2;
-        break;
-      case TipoPerfilVerificacion.DOCENTE:
-        idRolAsignar = 3;
         break;
       case TipoPerfilVerificacion.EMPRESA:
         idRolAsignar = 4;

@@ -7,7 +7,7 @@ import { FilterDropdown, type FilterOption } from "../../components/molecules/Fi
 
 const rolOptions: FilterOption[] = [
   { value: "Estudiante", label: "Estudiante" },
-  { value: "Docente", label: "Docente" },
+  { value: "Profesor", label: "Profesor" },
   { value: "Externo", label: "Externo" },
   { value: "Empresa", label: "Empresa" },
   { value: "No verificado", label: "No verificado" },
