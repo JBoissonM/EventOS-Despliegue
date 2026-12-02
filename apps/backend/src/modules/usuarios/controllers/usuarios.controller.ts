@@ -18,6 +18,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiOperation, ApiTags, ApiConsumes } from '@nestjs/swagger';
 import { UsuariosService } from '../services/usuarios.service';
 import { VerificarIdentidadDto } from '../dto/verificar-identidad.dto';
+import { RechazarVerificacionDto } from '../dto/rechazar-verificacion.dto';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles } from '../../../common/decorators/roles.decorator';
 import { documentoVerificacionOptions } from '../../../common/upload/upload.options';
@@ -73,7 +74,7 @@ export class UsuariosController {
       'Subdirección: Listar solicitudes de verificación de usuario pendientes con filtro por rol o solicitante',
   })
   @Get('verificaciones/pendientes')
-  @Roles(TipoCuentaUsuario.SUBDIRECCION, TipoCuentaUsuario.ADMINISTRADOR)
+  @Roles(TipoCuentaUsuario.SUBDIRECCION)
   async listarVerificacionesPendientes(
     @Query('todas') todas?: string,
     @Query('buscar') buscar?: string,
@@ -91,7 +92,7 @@ export class UsuariosController {
       'Subdirección: Consultar detalle y PDF de una solicitud de verificación',
   })
   @Get('verificaciones/:id')
-  @Roles(TipoCuentaUsuario.SUBDIRECCION, TipoCuentaUsuario.ADMINISTRADOR)
+  @Roles(TipoCuentaUsuario.SUBDIRECCION)
   async obtenerDetalleVerificacion(@Param('id', ParseIntPipe) id: number) {
     return await this.usuariosService.obtenerDetalleVerificacion(id);
   }
@@ -102,7 +103,7 @@ export class UsuariosController {
       'Subdirección: Aprobar verificación de usuario (Botón Verificar usuario)',
   })
   @Patch('verificaciones/:id/aprobar')
-  @Roles(TipoCuentaUsuario.SUBDIRECCION, TipoCuentaUsuario.ADMINISTRADOR)
+  @Roles(TipoCuentaUsuario.SUBDIRECCION)
   async aprobarVerificacion(@Param('id', ParseIntPipe) id: number) {
     return await this.usuariosService.aprobarVerificacionUsuario(id);
   }
@@ -113,16 +114,10 @@ export class UsuariosController {
       'Subdirección: Rechazar solicitud de verificación de usuario enviando motivo por correo',
   })
   @Patch('verificaciones/:id/rechazar')
-  @Roles(TipoCuentaUsuario.SUBDIRECCION, TipoCuentaUsuario.ADMINISTRADOR)
+  @Roles(TipoCuentaUsuario.SUBDIRECCION)
   async rechazarVerificacion(
     @Param('id', ParseIntPipe) id: number,
-    @Body()
-    body?: {
-      motivo?: string;
-      motivoRechazo?: string;
-      detalle?: string | null;
-      observaciones?: string | null;
-    },
+    @Body() body?: RechazarVerificacionDto,
   ) {
     return await this.usuariosService.rechazarVerificacionUsuario(id, body);
   }

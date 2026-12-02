@@ -255,7 +255,9 @@ INSERT INTO rol ("idRol", rol) OVERRIDING SYSTEM VALUE
 VALUES 
   (1, 1),
   (2, 2),
-  (3, 3)
+  (3, 3),
+  (4, 4),
+  (5, 5)
 ON CONFLICT ("idRol") DO NOTHING;
 
 -- 5.1. Modalidad de Acceso
