@@ -13,6 +13,8 @@ export function Verificacion() {
     loading,
     error,
     solicitudPendiente,
+    yaVerificado,
+    comprobandoEstado,
     handleTipoPerfilChange,
     handleFileChange,
     handleInfoAdicionalChange,
@@ -35,7 +37,35 @@ export function Verificacion() {
           </div>
         )}
 
-        {solicitudPendiente ? (
+        {comprobandoEstado ? (
+          <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-8 max-w-4xl mx-auto text-center text-gray-600">
+            Comprobando estado de verificación...
+          </div>
+        ) : yaVerificado ? (
+          <div className="bg-white rounded-lg border border-green-200 shadow-sm p-8 max-w-4xl mx-auto space-y-4">
+            <div className="bg-green-50 border border-green-200 p-5 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="font-semibold text-green-900 text-base">
+                  Cuenta verificada
+                </p>
+                <p className="text-sm text-green-800">
+                  Tu verificación de identidad se encuentra vigente. No necesitas enviar una nueva solicitud en este momento.
+                </p>
+              </div>
+              <span className="text-xs px-3 py-1.5 rounded-full font-semibold bg-green-200 text-green-900 shrink-0">
+                Verificado
+              </span>
+            </div>
+            <div className="pt-2">
+              <Button
+                text="Volver al perfil"
+                type="button"
+                onClick={handleVolverAlPerfil}
+                className="px-6 py-2.5 rounded-md text-sm shadow transition-colors"
+              />
+            </div>
+          </div>
+        ) : solicitudPendiente ? (
           <div className="bg-white rounded-lg border border-amber-200 shadow-sm p-8 max-w-4xl mx-auto space-y-4">
             <div className="bg-[#fff7d6] border border-[#fce5a8] p-5 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="space-y-1">

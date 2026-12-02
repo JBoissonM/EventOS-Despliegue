@@ -38,8 +38,11 @@ async function bootstrap() {
     credentials: true,
   });
 
-  // Dejamos Swagger disponible a menos que se desactive explícitamente SWAGGER_ENABLED=false
-  if (process.env.SWAGGER_ENABLED !== 'false') {
+  // En producción Swagger queda deshabilitado por defecto a menos que SWAGGER_ENABLED=true
+  if (
+    process.env.NODE_ENV !== 'production' ||
+    process.env.SWAGGER_ENABLED === 'true'
+  ) {
     const config = new DocumentBuilder()
       .setTitle('EventOS API')
       .setDescription('Documentación de la API de EventOS')

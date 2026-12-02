@@ -793,6 +793,12 @@ export class MailService {
         `Fallo al enviar correo de recuperación a ${datos.destinatario}`,
         error,
       );
+      if (process.env.NODE_ENV !== 'production') {
+        this.logger.warn(
+          `[DEV/QA FALLBACK] Omitiendo error SMTP en entorno no productivo para ${datos.destinatario}`,
+        );
+        return;
+      }
       throw error;
     }
   }
@@ -853,6 +859,12 @@ export class MailService {
         `Fallo al enviar correo de confirmación de registro a ${datos.destinatario}`,
         error,
       );
+      if (process.env.NODE_ENV !== 'production') {
+        this.logger.warn(
+          `[DEV/QA FALLBACK] Omitiendo error SMTP en entorno no productivo para ${datos.destinatario}`,
+        );
+        return;
+      }
       throw error;
     }
   }

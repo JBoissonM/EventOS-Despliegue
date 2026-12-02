@@ -140,6 +140,14 @@ export function useLoginForm() {
         }
       }
 
+      const tokenPrevio = localStorage.getItem("token");
+      if (tokenPrevio && tokenPrevio !== data.access_token) {
+        void fetch(`${API_BASE_URL}/auth/logout`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${tokenPrevio}` },
+        }).catch(() => undefined);
+      }
+
       localStorage.setItem("token", data.access_token);
       localStorage.setItem("usuario", JSON.stringify(data.usuario));
 

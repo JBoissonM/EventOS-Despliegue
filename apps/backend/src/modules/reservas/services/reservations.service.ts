@@ -112,7 +112,10 @@ export class ReservationsService {
 
     //CONSULTAR DISPONIBILIDAD
 
-    async consultarDisponibilidad(idSubEvento: number): Promise<any> {
+    async consultarDisponibilidad(
+        idSubEvento: number,
+        usuarioActual?: { sub?: number; idUsuario?: number; tipoCuenta?: TipoCuentaUsuario },
+    ): Promise<any> {
         const subEvento = await this.subEventoRepo.findOne({ 
             where: { idSubEvento: idSubEvento } 
         });
@@ -124,6 +127,62 @@ export class ReservationsService {
         const evento = await this.eventoRepo.findOne({
             where: { idEvento: subEvento.idEvento }
         });
+
+        const idUsuario = usuarioActual?.sub ?? usuarioActual?.idUsuario
+            ? Number(usuarioActual.sub ?? usuarioActual.idUsuario)
+            : undefined;
+        const tipoCuenta = usuarioActual?.tipoCuenta;
+        const esDirectivoOAdmin =
+            tipoCuenta === TipoCuentaUsuario.SUBDIRECCION ||
+            tipoCuenta === TipoCuentaUsuario.ADMINISTRADOR;
+
+        if (evento?.idAlcance === AlcanceEvento.INTERNO) {
+            const esInterno =
+                Boolean(idUsuario) &&
+                (tipoCuenta === TipoCuentaUsuario.INTERNO || esDirectivoOAdmin);
+            if (!esInterno) {
+                throw new ForbiddenException(
+                    'Este evento es exclusivo para la comunidad interna del IPN.',
+                );
+            }
+        }
+
+        if (evento?.idAlcance === AlcanceEvento.PRIVADO) {
+            if (!idUsuario) {
+                throw new ForbiddenException(
+                    'Este evento es privado. Inicia sesión con una cuenta autorizada para consultar su disponibilidad.',
+                );
+            }
+
+            let autorizado = esDirectivoOAdmin || evento.idOrganizador === idUsuario;
+
+            if (!autorizado) {
+                const esLogistica = await this.dataSource.manager.query(
+                    `SELECT 1 FROM "eventoPersonalLogistica" WHERE "idEvento" = $1 AND "idUsuario" = $2 LIMIT 1`,
+                    [evento.idEvento, idUsuario],
+                );
+                autorizado = esLogistica.length > 0;
+            }
+
+            if (!autorizado) {
+                const invitadoRows = await this.dataSource.manager.query(
+                    `SELECT 1
+                     FROM "invitacionEvento" ie
+                     JOIN usuario u ON u."idUsuario" = $2
+                     WHERE ie."idSubEvento" = $1
+                       AND (ie."idUsuario" = $2 OR LOWER(ie.correo) = LOWER(u.correo))
+                     LIMIT 1`,
+                    [idSubEvento, idUsuario],
+                );
+                autorizado = invitadoRows.length > 0;
+            }
+
+            if (!autorizado) {
+                throw new ForbiddenException(
+                    'Este evento es privado. No cuentas con una invitación autorizada para consultar su disponibilidad.',
+                );
+            }
+        }
 
         const fechaEvento = await this.fechaRepo.findOne({
             where: { idFecha: subEvento.idFecha }

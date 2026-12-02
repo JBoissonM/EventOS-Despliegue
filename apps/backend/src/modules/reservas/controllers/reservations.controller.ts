@@ -7,7 +7,11 @@ import { CrearRetencionDto } from '../dto/crearRetencion.dto';
 import { CambiarAsientoRetencionDto } from '../dto/cambiarAsientoRetencion.dto';
 import { UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { JwtService } from '@nestjs/jwt';
+import { DataSource } from 'typeorm';
 import { RolesGuard } from '../../auth/roles.guard';
+import { getJwtSecret } from '../../auth/jwt-secret.util';
+import { validarSesionActivaDb } from '../../auth/session-security.util';
 
 @ApiTags('Reservations')
 @Controller('reservations')
@@ -15,7 +19,33 @@ export class ReservationsController {
   constructor(
     private readonly reservationsService: ReservationsService,
     private readonly ticketPdfService: TicketPdfService,
+    private readonly jwtService: JwtService,
+    private readonly dataSource: DataSource,
   ) {}
+
+  private async extraerUsuarioOpcional(req: any) {
+    const authHeader = req?.headers?.authorization;
+    if (!authHeader) return undefined;
+
+    const [bearer, token] = authHeader.split(' ');
+    if (bearer !== 'Bearer' || !token) return undefined;
+
+    try {
+      const payload = await this.jwtService.verifyAsync(token, {
+        secret: getJwtSecret(),
+      });
+      const idUsuario = Number(payload?.sub ?? payload?.idUsuario);
+      if (!idUsuario) return undefined;
+
+      await validarSesionActivaDb(this.dataSource, idUsuario, payload?.jti);
+      return payload;
+    } catch (error) {
+      if (error instanceof ForbiddenException) {
+        throw error;
+      }
+      return undefined;
+    }
+  }
 
   
   private obtenerIdUsuarioAutenticado(req: any): number {
@@ -67,14 +97,16 @@ export class ReservationsController {
     });
   }
 
-  // Consultar lugares y asientos libres (Público para UI05 / UI05.1)
+  // Consultar lugares y asientos libres (Público para UI05 / UI05.1; validando alcance para Interno/Privado)
   @ApiOperation({ summary: 'Consultar disponibilidad de lugares y asientos de un subevento' })
   @Throttle({ default: { limit: 30, ttl: 60000 } })
   @Get('disponibilidad/:idSubEvento')
   async consultarDisponibilidad(
     @Param('idSubEvento', ParseIntPipe) idSubEvento: number,
+    @Req() req: any,
   ) {
-    return await this.reservationsService.consultarDisponibilidad(idSubEvento);
+    const usuario = await this.extraerUsuarioOpcional(req);
+    return await this.reservationsService.consultarDisponibilidad(idSubEvento, usuario);
   }
 
   // Crear una reserva con transacción atómica y QR

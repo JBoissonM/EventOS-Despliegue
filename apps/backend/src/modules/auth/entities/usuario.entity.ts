@@ -48,4 +48,7 @@ export class UsuarioEntity implements Usuario {
 
   @Column({ name: 'bloqueadoHasta', type: 'timestamp', nullable: true })
   bloqueadoHasta: Date | null;
+
+  @Column({ name: 'jtiSesionActiva', type: 'varchar', length: 100, nullable: true })
+  jtiSesionActiva: string | null;
 }

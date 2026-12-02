@@ -8,6 +8,7 @@ import { VerificacionEntity } from './entities/verificacion.entity';
 import { EventoPersonalLogisticaEntity } from '../eventos/entities/eventoPersonalLogistica.entity';
 import { EventoEntity } from '../eventos/entities/evento.entity';
 import { ReservationsModule } from '../reservas/reservations.module';
+import { getJwtSecret } from './jwt-secret.util';
 
 @Module({
   imports: [
@@ -20,7 +21,7 @@ import { ReservationsModule } from '../reservas/reservations.module';
     ReservationsModule,
     JwtModule.register({
       global: true,
-      secret: process.env.JWT_PASS || 'clave_secreta', 
+      secret: getJwtSecret(),
       signOptions: { expiresIn: '2h' },
     }),
   ],
