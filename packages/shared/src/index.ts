@@ -805,7 +805,6 @@ export function calcularImpactoCambioSubevento(params: {
 export enum TipoPerfilVerificacion {
   ESTUDIANTE = 'Estudiante',
   PROFESOR = 'Profesor',
-  DOCENTE = 'Docente',
   EMPRESA = 'Empresa',
   EXTERNO = 'Externo',
 }
