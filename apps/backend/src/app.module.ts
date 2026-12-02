@@ -1,4 +1,10 @@
-import { ExecutionContext, Injectable, Module } from '@nestjs/common';
+import {
+  ExecutionContext,
+  Injectable,
+  Logger,
+  Module,
+  OnModuleInit,
+} from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import {
   ThrottlerException,
@@ -6,6 +12,7 @@ import {
   ThrottlerModule,
 } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { dbOptions } from './database/data-source';
 import { StorageModule } from './common/storage/storage.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -75,4 +82,31 @@ export class CustomThrottlerGuard extends ThrottlerGuard {
     },
   ],
 })
-export class AppModule {}
+export class AppModule implements OnModuleInit {
+  private readonly logger = new Logger(AppModule.name);
+
+  constructor(private readonly dataSource: DataSource) {}
+
+  async onModuleInit(): Promise<void> {
+    try {
+      await this.dataSource.query(
+        `ALTER TABLE usuario ADD COLUMN IF NOT EXISTS "jtiSesionActiva" varchar(100);`,
+      );
+      await this.dataSource.query(
+        `CREATE TABLE IF NOT EXISTS "tokenRevocado" (
+          jti varchar(100) PRIMARY KEY,
+          "expiraEn" timestamp NOT NULL
+        );`,
+      );
+      await this.dataSource.query(
+        `CREATE INDEX IF NOT EXISTS "IDX_tokenRevocado_expiraEn"
+         ON "tokenRevocado" ("expiraEn");`,
+      );
+      await this.dataSource.query(
+        `ALTER TABLE evento ADD COLUMN IF NOT EXISTS "fechaAprobacion" timestamp;`,
+      );
+    } catch (error) {
+      this.logger.error('Error al asegurar columnas/tablas de sesión y eventos', error);
+    }
+  }
+}
