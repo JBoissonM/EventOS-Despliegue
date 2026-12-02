@@ -148,7 +148,7 @@ export function ListaVerificaciones() {
             <p className="text-sm text-gray-500 max-w-md">
               {busqueda.trim()
                 ? "Intenta buscando por otro nombre o rol de solicitante."
-                : "Las nuevas solicitudes de alumnos, docentes, empresas o externos aparecerán aquí para su validación."}
+                : "Las nuevas solicitudes de alumnos, profesores, empresas o externos aparecerán aquí para su validación."}
             </p>
           </div>
         )}
