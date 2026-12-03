@@ -33,7 +33,7 @@ export class UsuariosService {
   private readonly mapaRoles: Record<number, string> = {
     1: TipoPerfilVerificacion.ESTUDIANTE,
     2: TipoPerfilVerificacion.PROFESOR,
-    3: TipoPerfilVerificacion.DOCENTE,
+    3: TipoPerfilVerificacion.PROFESOR,
     4: TipoPerfilVerificacion.EMPRESA,
     5: TipoPerfilVerificacion.EXTERNO,
   };
@@ -121,11 +121,21 @@ export class UsuariosService {
       }
     }
 
+    if (
+      usuario.esJefeAcademia &&
+      usuario.esVerificado === EstadoVerificacion.VERIFICADO &&
+      !verificacionVigente
+    ) {
+      verificacionVigente = true;
+      estadoSolicitud = 'Verificado';
+    }
+
     return {
       idUsuario: usuario.idUsuario,
       nombreCompleto: this.formatearNombreCompleto(usuario),
       correo: usuario.correo,
       tipoCuenta: usuario.tipoCuenta,
+      esJefeAcademia: usuario.esJefeAcademia,
       cuenta: cuentaEstado,
       tipoUsuario,
       fechaUltimaVerificacion: fechaVerificacion,
@@ -184,15 +194,19 @@ export class UsuariosService {
 
     const infoLimpia = informacionAdicional ? informacionAdicional.trim() : '';
 
-    // Validar Boleta obligatoria para Estudiante, Profesor y Docente
-    if (
-      tipoPerfil === TipoPerfilVerificacion.ESTUDIANTE ||
-      tipoPerfil === TipoPerfilVerificacion.PROFESOR ||
-      tipoPerfil === TipoPerfilVerificacion.DOCENTE
-    ) {
+    // Validar Boleta / Número de empleado obligatorio para Estudiante y Profesor
+    if (tipoPerfil === TipoPerfilVerificacion.ESTUDIANTE) {
       if (!infoLimpia || !this.BOLETA_REGEX.test(infoLimpia)) {
         throw new BadRequestException(
-          'La boleta es obligatoria para estudiantes y profesores y debe contener únicamente dígitos válidos.',
+          'El número de boleta es obligatorio y debe contener únicamente dígitos válidos.',
+        );
+      }
+    }
+
+    if (tipoPerfil === TipoPerfilVerificacion.PROFESOR) {
+      if (!infoLimpia || !this.BOLETA_REGEX.test(infoLimpia)) {
+        throw new BadRequestException(
+          'El número de empleado es obligatorio y debe contener únicamente dígitos válidos.',
         );
       }
     }
@@ -210,9 +224,6 @@ export class UsuariosService {
         break;
       case TipoPerfilVerificacion.PROFESOR:
         idRolAsignar = 2;
-        break;
-      case TipoPerfilVerificacion.DOCENTE:
-        idRolAsignar = 3;
         break;
       case TipoPerfilVerificacion.EMPRESA:
         idRolAsignar = 4;
@@ -236,6 +247,36 @@ export class UsuariosService {
 
     try {
       return await this.dataSource.transaction(async (manager) => {
+        const usuarioLock = await manager.findOne(UsuarioEntity, {
+          where: { idUsuario },
+          lock: { mode: 'pessimistic_write' },
+        });
+        if (!usuarioLock) {
+          throw new NotFoundException('Usuario no encontrado');
+        }
+
+        const verificacionConcurrente = await manager.findOne(
+          VerificacionEntity,
+          {
+            where: { idUsuario },
+            order: { fecha: 'DESC', idVerificacion: 'DESC' },
+          },
+        );
+        if (verificacionConcurrente && verificacionConcurrente.fecha) {
+          const dif =
+            Date.now() - new Date(verificacionConcurrente.fecha).getTime();
+          if (dif <= 1000 * 60 * 60 * 24 * 90) {
+            if (usuarioLock.esVerificado === EstadoVerificacion.VERIFICADO) {
+              throw new ConflictException(
+                'Ya cuentas con una verificación vigente. Solo puedes realizar una solicitud cada 3 meses.',
+              );
+            }
+            throw new ConflictException(
+              'Ya tienes una solicitud de verificación pendiente de aprobación por Subdirección.',
+            );
+          }
+        }
+
         const nuevaVerificacion = manager.create(VerificacionEntity, {
           informacionAdicional: infoLimpia,
           archivo: key,
@@ -246,8 +287,8 @@ export class UsuariosService {
         await manager.save(nuevaVerificacion);
 
         // Se mantiene en NO_VERIFICADO hasta que Subdirección apruebe la solicitud
-        usuario.esVerificado = EstadoVerificacion.NO_VERIFICADO;
-        await manager.save(usuario);
+        usuarioLock.esVerificado = EstadoVerificacion.NO_VERIFICADO;
+        await manager.save(usuarioLock);
 
         return {
           mensaje:
@@ -429,17 +470,30 @@ export class UsuariosService {
       throw new NotFoundException('Usuario no encontrado o inactivo.');
     }
 
+    if (usuario.esVerificado === EstadoVerificacion.VERIFICADO) {
+      throw new ConflictException(
+        'La cuenta ya fue verificada anteriormente.',
+      );
+    }
+
     usuario.esVerificado = EstadoVerificacion.VERIFICADO;
     await this.usuarioRepository.save(usuario);
 
     const nombreUsuario = this.formatearNombreCompleto(usuario);
     const perfilVerificado = this.mapaRoles[verif.idRol] ?? 'Externo';
 
-    await this.mailService.enviarCorreoVerificacionAprobada({
-      destinatario: usuario.correo,
-      nombreUsuario,
-      perfilVerificado,
-    });
+    try {
+      await this.mailService.enviarCorreoVerificacionAprobada({
+        destinatario: usuario.correo,
+        nombreUsuario,
+        perfilVerificado,
+      });
+    } catch (mailError) {
+      this.logger.error(
+        `No se pudo enviar el correo de verificación aprobada a ${usuario.correo}`,
+        mailError,
+      );
+    }
 
     return {
       mensaje: 'Usuario verificado con éxito por Subdirección.',
@@ -511,6 +565,12 @@ export class UsuariosService {
       where: { idUsuario: verif.idUsuario },
     });
 
+    if (usuario?.esVerificado === EstadoVerificacion.VERIFICADO) {
+      throw new ConflictException(
+        'No es posible rechazar una verificación que ya fue aprobada.',
+      );
+    }
+
     if (usuario) {
       usuario.esVerificado = EstadoVerificacion.NO_VERIFICADO;
       await this.usuarioRepository.save(usuario);
@@ -532,12 +592,19 @@ export class UsuariosService {
       const nombreUsuario = this.formatearNombreCompleto(usuario);
       const perfilSolicitado = this.mapaRoles[verif.idRol] ?? 'Externo';
 
-      await this.mailService.enviarCorreoVerificacionRechazada({
-        destinatario: usuario.correo,
-        nombreUsuario,
-        perfilSolicitado,
-        motivoRechazo: motivoFinal,
-      });
+      try {
+        await this.mailService.enviarCorreoVerificacionRechazada({
+          destinatario: usuario.correo,
+          nombreUsuario,
+          perfilSolicitado,
+          motivoRechazo: motivoFinal,
+        });
+      } catch (mailError) {
+        this.logger.error(
+          `No se pudo enviar el correo de verificación rechazada a ${usuario.correo}`,
+          mailError,
+        );
+      }
     }
 
     return {
@@ -723,6 +790,11 @@ export class UsuariosService {
     }
 
     usuario.estatus = estatusObjetivo;
+
+    // Si se deshabilita la cuenta, revocar inmediatamente cualquier sesión activa
+    if (!estatusObjetivo) {
+      usuario.jtiSesionActiva = null;
+    }
 
     // Si se vuelve a habilitar la cuenta, se limpian bloqueos temporales previos
     if (estatusObjetivo) {

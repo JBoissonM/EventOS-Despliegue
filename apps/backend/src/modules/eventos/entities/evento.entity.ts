@@ -39,6 +39,9 @@ export class EventoEntity implements Evento {
   @Column({ name: 'motivoRechazo', type: 'text', nullable: true })
   motivoRechazo?: string | null;
 
+  @Column({ name: 'fechaAprobacion', type: 'timestamp', nullable: true })
+  fechaAprobacion?: Date | null;
+
   @Column({ name: 'idOrganizador', type: 'int' })
   idOrganizador: number;
 

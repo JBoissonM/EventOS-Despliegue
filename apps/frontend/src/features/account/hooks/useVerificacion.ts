@@ -12,6 +12,7 @@ export function useVerificacion() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [solicitudPendiente, setSolicitudPendiente] = useState(false);
+  const [yaVerificado, setYaVerificado] = useState(false);
   const [comprobandoEstado, setComprobandoEstado] = useState(true);
 
   const getToken = () => {
@@ -29,7 +30,9 @@ export function useVerificacion() {
         });
         if (response.ok) {
           const data = await response.json();
-          if (data.solicitudPendiente === true || data.estadoSolicitud === "Pendiente") {
+          if (data.cuenta === "Verificado" || data.verificacionVigente === true) {
+            setYaVerificado(true);
+          } else if (data.solicitudPendiente === true || data.estadoSolicitud === "Pendiente") {
             setSolicitudPendiente(true);
           }
         }
@@ -44,13 +47,13 @@ export function useVerificacion() {
 
   const handleTipoPerfilChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setTipoPerfil(e.target.value);
+    setError("");
     setFormData((prev) => ({ ...prev, infoAdicional: "" }));
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setFormData((prev) => ({ ...prev, archivo: e.target.files![0] }));
-    }
+    const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+    setFormData((prev) => ({ ...prev, archivo: file }));
   };
 
   const handleInfoAdicionalChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -63,6 +66,20 @@ export function useVerificacion() {
 
     if (!formData.archivo) {
       setError("Por favor adjunta el archivo PDF correspondiente.");
+      return;
+    }
+
+    const infoTrimmed = formData.infoAdicional.trim();
+    if (tipoPerfil === "Estudiante" && !infoTrimmed) {
+      setError("Por favor ingresa tu número de boleta.");
+      return;
+    }
+    if (tipoPerfil === "Profesor" && !infoTrimmed) {
+      setError("Por favor ingresa tu número de empleado.");
+      return;
+    }
+    if (tipoPerfil === "Empresa" && !infoTrimmed) {
+      setError("Por favor ingresa el nombre de la empresa o dependencia.");
       return;
     }
 
@@ -109,6 +126,7 @@ export function useVerificacion() {
     loading,
     error,
     solicitudPendiente,
+    yaVerificado,
     comprobandoEstado,
     handleTipoPerfilChange,
     handleFileChange,

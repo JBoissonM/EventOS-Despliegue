@@ -1062,8 +1062,8 @@ export async function runSeed() {
 
     for (const ev of eventosSeed) {
       const resEvento = await client.query(
-        `INSERT INTO evento (nombre, descripcion, poster, justificacion, "esUrgente", "motivoUrgencia", "motivoRechazo", "idAlcance", "idEstadoEvento", "idOrganizador")
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        `INSERT INTO evento (nombre, descripcion, poster, justificacion, "esUrgente", "motivoUrgencia", "motivoRechazo", "fechaAprobacion", "idAlcance", "idEstadoEvento", "idOrganizador")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          RETURNING "idEvento";`,
         [
           ev.nombre,
@@ -1073,6 +1073,7 @@ export async function runSeed() {
           ev.esUrgente,
           ev.motivoUrgencia,
           ev.motivoRechazo ?? null,
+          ev.idEstadoEvento === EstadoEvento.ACEPTADO ? new Date() : null,
           ev.idAlcance,
           ev.idEstadoEvento,
           organizadorId,

@@ -385,7 +385,8 @@ export function SolicitudEvento() {
       if (
         tipoCuenta.includes("subdireccion") ||
         tipoCuenta.includes("administrador") ||
-        tipoCuenta.includes("admin")
+        tipoCuenta.includes("admin") ||
+        Boolean(usuario.esJefeAcademia)
       ) {
         setEstadoVerificacion("verificado");
         return;
@@ -399,7 +400,9 @@ export function SolicitudEvento() {
         if (controller.signal.aborted) return;
 
         const verificado =
-          perfil.cuenta === "Verificado" || perfil.verificacionVigente === true;
+          perfil.cuenta === "Verificado" ||
+          Number(perfil.cuenta) === 2 ||
+          perfil.verificacionVigente === true;
         setEstadoVerificacion(verificado ? "verificado" : "requerida");
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -606,7 +609,7 @@ export function SolicitudEvento() {
       return dias !== null && dias >= 0 && dias <= 7;
     });
 
-    if (hayFechaUrgente) {
+    if (hayFechaUrgente && !isSubdireccion && !isJefeAcademia) {
       setModalUrgente(true);
       return;
     }
@@ -710,6 +713,7 @@ export function SolicitudEvento() {
     .trim();
 
   const isSubdireccion = tipoCuenta.includes("subdireccion");
+  const isJefeAcademia = Boolean(usuario.esJefeAcademia);
 
   return (
     <section className="mx-auto w-full max-w-8xl space-y-6 px-4 sm:px-6 lg:px-8">
@@ -785,7 +789,7 @@ export function SolicitudEvento() {
                 ? mensajeError ||
                   "Por favor, completa todos los campos obligatorios resaltados para continuar"
                 : modal === "exito"
-                  ? `La solicitud se ha procesado exitosamente ${isSubdireccion ? "" : "y será evaluada por Subdirección de Servicios Académicos"}`
+                  ? `La solicitud se ha procesado éxitosamente ${isSubdireccion || isJefeAcademia ? "y fue aprobada automáticamente" : "y será evaluada por Subdirección de Servicios Académicos"}`
                   : "¿Desea enviar la solicitud de este evento?"
             }
             mostrarModal={modal !== null}

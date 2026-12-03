@@ -24,6 +24,7 @@
     "test:e2e:register-login": "bun run e2e/tests/registerAndLogin.e2e.spec.ts",
     "test:e2e:password-reset": "bun run e2e/tests/passwordReset.e2e.spec.ts",
     "test:e2e:account-verification": "bun run e2e/tests/accountVerification.e2e.spec.ts",
+    "test:e2e:verification-profiles": "bun run e2e/tests/verificationProfiles.e2e.spec.ts",
     "test:e2e:ticket-reservation": "bun run e2e/tests/ticketReservation.e2e.spec.ts",
     "test:e2e:tickets-module": "bun run e2e/tests/ticketsModule.e2e.spec.ts",
     "test:e2e:organizer-events": "bun run e2e/tests/organizerEvents.e2e.spec.ts",
@@ -38,7 +39,8 @@
     "test:e2e:admin-perfil": "bun run e2e/tests/adminPerfil.e2e.spec.ts",
     "test:e2e:security": "bun run e2e/tests/securityResilience.e2e.spec.ts",
     "test:e2e:full-workflow": "bun run e2e/tests/fullAdversarialWorkflow.e2e.spec.ts",
-    "test:e2e:modalidades-fifo": "bun run e2e/tests/modalidadesYCambioRecinto.e2e.spec.ts"
+    "test:e2e:modalidades-fifo": "bun run e2e/tests/modalidadesYCambioRecinto.e2e.spec.ts",
+    "test:e2e:presentacion-mapa": "bun run e2e/tests/presentacionMapaAcceso.e2e.spec.ts"
   },
   "devDependencies": {
     "@types/nodemailer": "^8.0.2",

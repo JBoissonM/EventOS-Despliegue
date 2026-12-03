@@ -29,6 +29,8 @@ type SolicitudesAprobadas = {
   fechaInicio: string | null;
   idAlcance: number;
   fechaFin: string | null;
+  fechaAprobacion: string | null;
+  esUrgente: boolean;
 };
 
 const dateOptions: FilterOption[] = [
@@ -42,6 +44,16 @@ const alcanceOptions: FilterOption[] = [
   { value: String(AlcanceEvento.PUBLICO), label: "Público" },
   { value: String(AlcanceEvento.INTERNO), label: "Interno" },
   { value: String(AlcanceEvento.PRIVADO), label: "Privado" },
+];
+
+export type SortOption =
+  | "aprobacion_desc"
+  | "aprobacion_asc"
+  | "fecha_inicio_asc";
+
+const sortOptions: FilterOption[] = [
+  { value: "aprobacion_asc", label: "Más antiguas (aprobación)" },
+  { value: "fecha_inicio_asc", label: "Fecha de inicio (próximos primero)" },
 ];
 
 export type DateFilter =
@@ -126,6 +138,12 @@ function convertirSolicitud(valor: unknown): SolicitudesAprobadas {
     nombreSolicitante = obtenerTexto(solicitante, "nombreCompleto");
   }
 
+  const fechaAprobacion =
+    typeof valor.fechaAprobacion === "string" &&
+    valor.fechaAprobacion.trim() !== ""
+      ? valor.fechaAprobacion
+      : null;
+
   return {
     idEvento: obtenerNumero(valor, "idEvento"),
     nombre: obtenerTexto(valor, "nombre"),
@@ -133,6 +151,8 @@ function convertirSolicitud(valor: unknown): SolicitudesAprobadas {
     idAlcance: obtenerNumero(valor, "idAlcance"),
     fechaInicio: fechas[0] ?? null,
     fechaFin: fechas[fechas.length - 1] ?? null,
+    fechaAprobacion,
+    esUrgente: typeof valor.esUrgente === "boolean" ? valor.esUrgente : false,
   };
 }
 
@@ -216,6 +236,56 @@ function coincideFiltroFecha(
   return true;
 }
 
+function obtenerTimestamp(fecha: string | null): number | null {
+  if (!fecha) return null;
+  const ts = Date.parse(fecha);
+  return Number.isNaN(ts) ? null : ts;
+}
+
+function compararTimestamps(
+  a: number | null,
+  b: number | null,
+  direccion: "asc" | "desc",
+): number {
+  if (a === null && b === null) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return direccion === "desc" ? b - a : a - b;
+}
+
+function ordenarSolicitudes(
+  lista: SolicitudesAprobadas[],
+  orden: SortOption,
+): SolicitudesAprobadas[] {
+  return [...lista].sort((a, b) => {
+    const tsA = obtenerTimestamp(a.fechaAprobacion);
+    const tsB = obtenerTimestamp(b.fechaAprobacion);
+
+    if (orden === "aprobacion_asc") {
+      const cmpFecha = compararTimestamps(tsA, tsB, "asc");
+      if (cmpFecha !== 0) return cmpFecha;
+      return a.idEvento - b.idEvento;
+    }
+
+    if (orden === "fecha_inicio_asc") {
+      if (a.fechaInicio && b.fechaInicio && a.fechaInicio !== b.fechaInicio) {
+        return a.fechaInicio.localeCompare(b.fechaInicio);
+      }
+      if (a.fechaInicio && !b.fechaInicio) return -1;
+      if (!a.fechaInicio && b.fechaInicio) return 1;
+      const cmpAprob = compararTimestamps(tsA, tsB, "desc");
+      if (cmpAprob !== 0) return cmpAprob;
+      return b.idEvento - a.idEvento;
+    }
+
+    const cmpUrgencia = Number(b.esUrgente) - Number(a.esUrgente);
+    if (cmpUrgencia !== 0) return cmpUrgencia;
+    const cmpFecha = compararTimestamps(tsA, tsB, "desc");
+    if (cmpFecha !== 0) return cmpFecha;
+    return b.idEvento - a.idEvento;
+  });
+}
+
 export function SolicitudesAprobadas() {
   const [solicitudes, setSolicitudes] = useState<SolicitudesAprobadas[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -233,6 +303,7 @@ export function SolicitudesAprobadas() {
   const navigate = useNavigate();
   const [filtroFecha, setFiltroFecha] = useState<DateFilter>("todas");
   const [filtroAlcance, setFiltroAlcance] = useState("");
+  const [orden, setOrden] = useState<SortOption>("aprobacion_desc");
   const [rangeStart, setRangeStart] = useState("");
   const [rangeEnd, setRangeEnd] = useState("");
 
@@ -240,6 +311,7 @@ export function SolicitudesAprobadas() {
     busqueda.trim() !== "" ||
     filtroFecha !== "todas" ||
     filtroAlcance !== "" ||
+    orden !== "aprobacion_desc" ||
     rangeStart !== "" ||
     rangeEnd !== "";
 
@@ -247,36 +319,40 @@ export function SolicitudesAprobadas() {
     setBusqueda("");
     setFiltroFecha("todas");
     setFiltroAlcance("");
+    setOrden("aprobacion_desc");
     setRangeStart("");
     setRangeEnd("");
   };
   const busquedaNormalizada = normalizarTexto(busqueda.trim());
   const ahoraCdmx = obtenerAhoraCdmx();
 
-  const solicitudesFiltradas = solicitudes.filter((solicitud) => {
-    if (busquedaNormalizada) {
-      const coincideBusqueda = [
-        solicitud.nombre,
-        solicitud.nombreSolicitante,
-      ].some((texto) => normalizarTexto(texto).includes(busquedaNormalizada));
-      if (!coincideBusqueda) return false;
-    }
-    if (filtroAlcance && solicitud.idAlcance !== Number(filtroAlcance)) {
-      return false;
-    }
-    if (
-      !coincideFiltroFecha(
-        solicitud.fechaInicio ?? solicitud.fechaFin,
-        filtroFecha,
-        rangeStart,
-        rangeEnd,
-      )
-    ) {
-      return false;
-    }
+  const solicitudesFiltradas = ordenarSolicitudes(
+    solicitudes.filter((solicitud) => {
+      if (busquedaNormalizada) {
+        const coincideBusqueda = [
+          solicitud.nombre,
+          solicitud.nombreSolicitante,
+        ].some((texto) => normalizarTexto(texto).includes(busquedaNormalizada));
+        if (!coincideBusqueda) return false;
+      }
+      if (filtroAlcance && solicitud.idAlcance !== Number(filtroAlcance)) {
+        return false;
+      }
+      if (
+        !coincideFiltroFecha(
+          solicitud.fechaInicio ?? solicitud.fechaFin,
+          filtroFecha,
+          rangeStart,
+          rangeEnd,
+        )
+      ) {
+        return false;
+      }
 
-    return true;
-  });
+      return true;
+    }),
+    orden,
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -501,6 +577,16 @@ export function SolicitudesAprobadas() {
                   value={filtroFecha}
                   options={dateOptions}
                   onChange={(value) => setFiltroFecha(value as DateFilter)}
+                />
+              </div>
+              <div className="min-w-0">
+                <FilterDropdown
+                  label="Ordenar por"
+                  allLabel="Más recientes (aprobación)"
+                  allValue="aprobacion_desc"
+                  value={orden}
+                  options={sortOptions}
+                  onChange={(value) => setOrden(value as SortOption)}
                 />
               </div>
             </div>

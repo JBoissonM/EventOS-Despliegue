@@ -6,49 +6,22 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
-import { TipoCuentaUsuario } from '@eventos/shared';
+import { DataSource } from 'typeorm';
+import { getJwtSecret } from './jwt-secret.util';
+import {
+  MAX_SESIONES_SUBDIRECCION,
+  permiteMultiplesSesiones,
+  validarSesionActivaDb,
+} from './session-security.util';
 
-// Lista negra en memoria para invalidar tokens al cerrar sesión o abrir una nueva
-export const TOKEN_BLACKLIST = new Set<string>();
-
-// Registro de sesiones activas por usuario (idUsuario -> tokens vigentes)
-export const ACTIVE_USER_TOKENS = new Map<number, string[]>();
-
-export const MAX_SESIONES_SUBDIRECCION = 40;
-
-export function permiteMultiplesSesiones(tipoCuenta?: string): boolean {
-  if (!tipoCuenta) return false;
-  if (tipoCuenta === TipoCuentaUsuario.SUBDIRECCION) return true;
-  const normalizado = tipoCuenta
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-  return normalizado === 'subdireccion';
-}
-
-export function obtenerLimiteSesiones(tipoCuenta?: string): number {
-  return permiteMultiplesSesiones(tipoCuenta) ? MAX_SESIONES_SUBDIRECCION : 1;
-}
-
-export function esTokenExpirado(token: string): boolean {
-  try {
-    const partes = token.split('.');
-    if (partes.length !== 3) return true;
-    const base64 = partes[1].replace(/-/g, '+').replace(/_/g, '/');
-    const payload = JSON.parse(
-      Buffer.from(base64, 'base64').toString('utf8'),
-    ) as { exp?: number };
-    return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now();
-  } catch {
-    return false;
-  }
-}
+export { MAX_SESIONES_SUBDIRECCION, permiteMultiplesSesiones };
 
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(
     private reflector: Reflector,
     private jwtService: JwtService,
+    private dataSource: DataSource,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -66,31 +39,19 @@ export class RolesGuard implements CanActivate {
       throw new ForbiddenException('Formato de token inválido (HTTP 403).');
     }
 
-    // Verificar si el token fue invalidado mediante logout o desplazado por otra sesión
-    if (TOKEN_BLACKLIST.has(token)) {
-      throw new ForbiddenException(
-        'La sesión ya fue finalizada o reemplazada por otro inicio de sesión (HTTP 403).',
-      );
-    }
-
     try {
       const payload = await this.jwtService.verifyAsync(token, {
-        secret: process.env.JWT_PASS || 'clave_secreta',
+        secret: getJwtSecret(),
       });
 
       const idUsuario = Number(payload?.sub ?? payload?.idUsuario);
-      const tokensActivos = ACTIVE_USER_TOKENS.get(idUsuario);
-      if (
-        idUsuario &&
-        tokensActivos &&
-        tokensActivos.length > 0 &&
-        !tokensActivos.includes(token)
-      ) {
-        TOKEN_BLACKLIST.add(token);
+      if (!idUsuario) {
         throw new ForbiddenException(
-          'Tu sesión fue cerrada porque se inició sesión en otra ventana o dispositivo (HTTP 403).',
+          'Token inválido o sin identificador de usuario (HTTP 403).',
         );
       }
+
+      await validarSesionActivaDb(this.dataSource, idUsuario, payload?.jti);
 
       request.user = payload;
 

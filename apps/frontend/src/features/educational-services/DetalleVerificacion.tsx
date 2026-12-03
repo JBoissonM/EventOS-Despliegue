@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router";
 import { Clock, CheckCircle2, FileText, AlertCircle } from "lucide-react";
 import { PageContainer } from "../../components/templates/PageContainer";
@@ -46,6 +46,15 @@ export function DetalleVerificacion() {
   const [detalleRechazo, setDetalleRechazo] = useState("");
   const [errorRechazo, setErrorRechazo] = useState<string | null>(null);
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
+  const redirectTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimeoutRef.current !== null) {
+        window.clearTimeout(redirectTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const getToken = () => {
     const usuario = JSON.parse(localStorage.getItem("usuario") || "{}");
@@ -107,7 +116,7 @@ export function DetalleVerificacion() {
       setMostrarModalAprobar(false);
       setSolicitud((prev) => (prev ? { ...prev, estado: "Verificado" } : null));
 
-      setTimeout(() => {
+      redirectTimeoutRef.current = window.setTimeout(() => {
         navigate("/subdireccion/verificaciones");
       }, 1500);
     } catch (err: any) {
@@ -161,7 +170,7 @@ export function DetalleVerificacion() {
       setMensajeExito("Solicitud de verificación rechazada correctamente.");
       setMostrarModalRechazar(false);
 
-      setTimeout(() => {
+      redirectTimeoutRef.current = window.setTimeout(() => {
         navigate("/subdireccion/verificaciones");
       }, 1500);
     } catch (err: any) {

@@ -9,6 +9,7 @@ export interface Evento {
   esUrgente?: boolean;
   motivoUrgencia?: string | null;
   motivoRechazo?: string | null;
+  fechaAprobacion?: Date | string | null;
   etiquetas?: TipoEtiqueta[];
   subEventos?: SubEvento[];
   justificacion?: string | null;
@@ -839,7 +840,6 @@ export function calcularImpactoCambioSubevento(params: {
 export enum TipoPerfilVerificacion {
   ESTUDIANTE = 'Estudiante',
   PROFESOR = 'Profesor',
-  DOCENTE = 'Docente',
   EMPRESA = 'Empresa',
   EXTERNO = 'Externo',
 }
