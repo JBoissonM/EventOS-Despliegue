@@ -7,6 +7,7 @@ import { Table, type Columna } from "../../components/organisms/Table/Table";
 import Badge from "../../components/atoms/Badge/Badge";
 import { TriangleAlert, Calendar } from "lucide-react";
 import { PageHeader } from "../../components/organisms/PageHeader/PageHeader";
+import { PageContainer } from "../../components/templates/PageContainer";
 import { SearchField } from "../../components/molecules/SearchField";
 import {
   FilterDropdown,
@@ -451,7 +452,8 @@ export function ListadoSolicitudes() {
   ];
 
   return (
-    <section className="space-y-5">
+    <PageContainer>
+      <section className="space-y-5">
       <div
         className={
           filtroFecha === "personalizado"
@@ -545,7 +547,7 @@ export function ListadoSolicitudes() {
       {!cargando && !error && solicitudesFiltradas.length > 0 && (
         <div
           id="contenedorTabla"
-          className="mx-auto w-full max-w-7xl overflow-x-auto max-w-[1250px] shadow-md p-5 border border-gray-200 bg-white rounded-md"
+          className="mx-auto w-full max-w-7xl overflow-x-auto shadow-md p-5 border border-gray-200 bg-white rounded-md"
         >
           <Table
             columnas={columnas}
@@ -555,6 +557,7 @@ export function ListadoSolicitudes() {
           />
         </div>
       )}
-    </section>
+      </section>
+    </PageContainer>
   );
 }

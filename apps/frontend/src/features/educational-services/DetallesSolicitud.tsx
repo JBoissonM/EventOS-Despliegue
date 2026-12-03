@@ -705,7 +705,7 @@ export function DetallesSolicitud() {
                   <div>
                     <div className="flex items-center gap-1.5 text-md font-semibold text-gray-800">
                       <Clock size={20} className="text-gray-700 shrink-0" />
-                      <span>Hora de Inicio</span>
+                      <span>Hora de inicio</span>
                     </div>
                     <p className="mt-1 font-merriweather text-sm sm:text-md text-gray-700">
                       {formatearHora(subevento.horaInicio)}
@@ -720,7 +720,7 @@ export function DetallesSolicitud() {
                   <div>
                     <div className="flex items-center gap-1.5 text-md font-semibold text-gray-800">
                       <Clock size={20} className="text-gray-700 shrink-0" />
-                      <span>Hora de Cierre</span>
+                      <span>Hora de fin</span>
                     </div>
                     <p className="mt-1 font-merriweather text-sm sm:text-md text-gray-700">
                       {formatearHora(subevento.horaFin)}

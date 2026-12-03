@@ -123,7 +123,7 @@ export function Verificacion() {
               </div>
 
               <div className="pt-0">
-                <Button type="submit" text="Enviar solicitud de verificacion" loadingText="Enviando solicitud..." loading={loading} className="px-6 py-2.5 rounded-md text-sm transition-colors shadow"/>
+                <Button type="submit" text="Enviar solicitud de verificación" loadingText="Enviando solicitud..." loading={loading} className="px-6 py-2.5 rounded-md text-sm transition-colors shadow"/>
               </div>
             </form>
           </div>

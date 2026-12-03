@@ -9,6 +9,7 @@ import { useNavigate } from "react-router";
 import { apiRequest } from "../../lib/apiClient";
 import { formatearFechaDdMmAaaa } from "../../utils/fechaHorario";
 import { PageHeader } from "../../components/organisms/PageHeader/PageHeader";
+import { PageContainer } from "../../components/templates/PageContainer";
 import { SearchField } from "../../components/molecules/SearchField";
 import {
   FilterDropdown,
@@ -461,7 +462,7 @@ export function SolicitudesAprobadas() {
   ];
 
   return (
-    <>
+    <PageContainer>
       <section className="space-y-5">
         <div
           className={
@@ -600,6 +601,6 @@ export function SolicitudesAprobadas() {
           </div>
         </Modal>
       </section>
-    </>
+    </PageContainer>
   );
 }

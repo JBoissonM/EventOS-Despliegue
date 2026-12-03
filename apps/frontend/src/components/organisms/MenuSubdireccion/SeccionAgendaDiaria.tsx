@@ -36,13 +36,13 @@ const columnas: Columna<AgendaTabla>[] = [
   },
   {
     id: "horaInicio",
-    encabezado: "Hora inicio",
+    encabezado: "Hora de inicio",
     render: (fila) => fila.horaInicio,
     className: "min-w-[8rem] px-4",
   },
   {
     id: "horaFin",
-    encabezado: "Hora fin",
+    encabezado: "Hora de fin",
     render: (fila) => fila.horaFin,
     className: "min-w-[8rem] px-4",
   },

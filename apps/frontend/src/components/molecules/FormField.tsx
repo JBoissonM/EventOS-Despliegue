@@ -33,9 +33,9 @@ export function FormField({
   tooltipLabel,
 }: FormFieldProps) {
   return (
-    <div className="flex min-w-0 flex-col justify-end gap-1.5">
+    <div className="flex min-w-0 flex-col justify-start gap-1.5">
       {label && (
-        <div className="mb-1 flex items-center gap-1.5">
+        <div className="mb-1 flex min-h-6 items-center gap-1.5">
           <Label
             className={`!mb-0 ${className}`}
             htmlFor={htmlFor}

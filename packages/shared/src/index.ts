@@ -464,6 +464,41 @@ export enum RecintoId {
   LABORATORIO_2107 = 6,
 }
 
+function obtenerPrioridadRecinto(recinto: { idRecinto?: number; nombre: string }): number {
+  if (
+    recinto.idRecinto === RecintoId.AUDITORIO ||
+    /^auditorio\b/i.test(recinto.nombre.trim())
+  ) {
+    return 0;
+  }
+  if (
+    recinto.idRecinto === RecintoId.SALA_14 ||
+    /^sala\s*14\b/i.test(recinto.nombre.trim())
+  ) {
+    return 1;
+  }
+  return 2;
+}
+
+/**
+ * Ordena recintos en orden lógico: Auditorio Principal, Sala 14 y laboratorios en orden numérico.
+ */
+export function ordenarRecintosLogicamente<T extends { idRecinto?: number; nombre: string }>(
+  recintos: readonly T[],
+): T[] {
+  return [...recintos].sort((a, b) => {
+    const prioridadA = obtenerPrioridadRecinto(a);
+    const prioridadB = obtenerPrioridadRecinto(b);
+    if (prioridadA !== prioridadB) {
+      return prioridadA - prioridadB;
+    }
+    return a.nombre.localeCompare(b.nombre, 'es', {
+      numeric: true,
+      sensitivity: 'base',
+    });
+  });
+}
+
 export enum ModalidadAcceso {
   ACCESO_LIBRE = 1,
   REGISTRO_SIMPLE = 2,

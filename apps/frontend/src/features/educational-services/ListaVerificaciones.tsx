@@ -113,7 +113,7 @@ export function ListaVerificaciones() {
             />
           </div>
 
-          <div className="w-full min-w-0 space-y-3 xl:max-w-md">
+          <div className="w-full min-w-0 space-y-3 xl:max-w-xl">
             <SearchField
               value={busqueda}
               onChange={setBusqueda}

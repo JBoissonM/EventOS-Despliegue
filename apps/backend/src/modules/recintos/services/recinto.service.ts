@@ -15,6 +15,7 @@ import {
   EstadoRecinto,
   EstadoSubEvento,
   ModalidadAcceso,
+  ordenarRecintosLogicamente,
   validarCupoMaximo,
   validarModalidadEnRecinto,
 } from '@eventos/shared';
@@ -65,7 +66,7 @@ export class RecintoService {
             recinto.aforo = await this.obtenerAforoReal(recinto);
         }
 
-        return recintos;
+        return ordenarRecintosLogicamente(recintos);
     }
 
     // Listamos únicamente espacios habilitados con su aforo actualizado
@@ -79,7 +80,7 @@ export class RecintoService {
             recinto.aforo = await this.obtenerAforoReal(recinto);
         }
 
-        return recintos;
+        return ordenarRecintosLogicamente(recintos);
     }
 
     // Cambiamos el estado del espacio

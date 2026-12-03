@@ -7,6 +7,7 @@ import {
   calcularImpactoCambioSubevento,
   ModalidadAcceso,
   normalizarCupoMaximo,
+  ordenarRecintosLogicamente,
   permiteCupoConfigurable,
   validarCupoMaximo,
   type ActualizarInfoGeneralPayload,
@@ -392,7 +393,7 @@ export function EditarEvento() {
       const resultadoRecintos = apiRequest<Recinto[]>("espacios/disponibles", {
         signal: controller.signal,
       }).then(
-        (lista) => setRecintos(lista),
+        (lista) => setRecintos(ordenarRecintosLogicamente(lista)),
         (errorRecinto: unknown) => {
           if (!controller.signal.aborted) {
             setErrorRecintos(obtenerMensajeError(errorRecinto));
