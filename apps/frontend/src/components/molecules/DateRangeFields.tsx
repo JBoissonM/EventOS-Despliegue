@@ -27,6 +27,7 @@ export function DateRangeFields({
         <DateInput
           variant="filter"
           value={startDate}
+          calendarAriaLabel="Abrir calendario de fecha inicial"
           max={endDate || undefined}
           onValueChange={onStartDateChange}
         />
@@ -40,6 +41,7 @@ export function DateRangeFields({
         <DateInput
           variant="filter"
           value={endDate}
+          calendarAriaLabel="Abrir calendario de fecha final"
           min={startDate || undefined}
           onValueChange={onEndDateChange}
         />

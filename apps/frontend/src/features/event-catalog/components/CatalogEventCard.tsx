@@ -143,6 +143,7 @@ export function CatalogEventCard({
           to={`/eventos/${event.idEvento}`}
           state={catalogReturnTo ? { catalogReturnTo } : undefined}
           onClick={onOpenDetails}
+          aria-label={`Ver detalles de ${event.nombre}`}
           className="inline-flex min-h-10 items-center justify-center rounded-md bg-eventos-primary px-5 py-2 text-sm font-semibold text-eventos-on-primary transition-colors hover:bg-eventos-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary"
         >
           Ver detalles

@@ -50,12 +50,69 @@ export const eventCatalogService = {
     const now = nowInMexico();
 
     const results = await Promise.allSettled(
-      summaries.map((event) =>
-        apiRequest<CatalogEventApi>(
-          `eventos/${event.idEvento}`,
+      summaries.map(async (summary) => {
+        if (
+          !summary ||
+          !Number.isInteger(summary.idEvento) ||
+          summary.idEvento <= 0
+        ) {
+          throw new Error("Identificador de evento inválido.");
+        }
+
+        const event = await apiRequest<CatalogEventApi>(
+          `eventos/${summary.idEvento}`,
           { signal },
-        ),
-      ),
+        );
+
+        if (
+          !event ||
+          typeof event !== "object" ||
+          event.idEvento !== summary.idEvento ||
+          typeof event.nombre !== "string" ||
+          (event.poster != null && typeof event.poster !== "string") ||
+          !Array.isArray(event.subEventos)
+        ) {
+          throw new Error("Detalle de evento inválido.");
+        }
+
+        const subEventos = event.subEventos.filter((activity) => {
+          if (
+            !activity ||
+            typeof activity.nombre !== "string" ||
+            typeof activity.estado !== "string" ||
+            (activity.fecha != null &&
+              (
+                typeof activity.fecha.fecha !== "string" ||
+                typeof activity.fecha.horaInicio !== "string" ||
+                typeof activity.fecha.horaFin !== "string"
+              )) ||
+            (activity.recinto != null &&
+              typeof activity.recinto.nombre !== "string")
+          ) {
+            throw new Error("Actividad inválida.");
+          }
+
+          const date = activity.fecha?.fecha?.slice(0, 10);
+          const endTime = activity.fecha?.horaFin?.slice(0, 8);
+
+          if (
+            activity.estado !== EstadoSubEvento.ACEPTADO ||
+            !date ||
+            !endTime
+          ) {
+            return false;
+          }
+
+          return (
+            date > now.date ||
+            (date === now.date && endTime > now.time)
+          );
+        });
+
+        return subEventos.length > 0
+          ? { ...event, subEventos }
+          : null;
+      }),
     );
 
     if (signal?.aborted) {
@@ -70,37 +127,11 @@ export const eventCatalogService = {
       (result) => result.status === "rejected",
     ).length;
 
-    const events = results.flatMap((result) => {
-      if (result.status !== "fulfilled") {
-        return [];
-      }
-
-      const event = result.value;
-
-      const subEventos = (event.subEventos ?? []).filter((activity) => {
-        const date = activity.fecha?.fecha?.slice(0, 10);
-        const endTime = activity.fecha?.horaFin?.slice(0, 8);
-
-        if (
-          activity.estado !== EstadoSubEvento.ACEPTADO ||
-          !date ||
-          !endTime
-        ) {
-          return false;
-        }
-
-        return (
-          date > now.date ||
-          (date === now.date && endTime > now.time)
-        );
-      });
-
-      if (subEventos.length === 0) {
-        return [];
-      }
-
-      return [{ ...event, subEventos }];
-    });
+    const events = results.flatMap((result) =>
+      result.status === "fulfilled" && result.value !== null
+        ? [result.value]
+        : [],
+    );
 
     return { events, failedCount };
   },

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Navigate,
   useLocation,
   useMatch,
   useNavigationType,
@@ -21,6 +22,8 @@ import { DateRangeFields } from "../../../components/molecules/DateRangeFields";
 import { ClearFiltersButton } from "../../../components/molecules/ClearFiltersButton";
 import { FeedbackNotice } from "../../../components/molecules/FeedbackNotice";
 import { PageState } from "../../../components/organisms/PageState/PageState";
+
+import { ApiError, apiRequest } from "../../../lib/apiClient";
 
 const dateOptions: FilterOption[] = [
   { value: "proximos", label: "Próximos 7 días" },
@@ -68,6 +71,141 @@ function shouldRestoreCatalogScroll(state: unknown): boolean {
 }
 
 export function EventCatalogPage() {
+  const location = useLocation();
+
+  return location.pathname === "/cartelera"
+    ? <PublicCatalogEntry />
+    : <EventCatalogContent />;
+}
+
+function PublicCatalogEntry() {
+  const location = useLocation();
+  const [token, setToken] = useState(() => localStorage.getItem("token"));
+  const [attempt, setAttempt] = useState(0);
+  const [validation, setValidation] = useState<{
+    token: string;
+    result: "assistant" | "public" | "error";
+  } | null>(null);
+
+  useEffect(() => {
+    const syncSession = (event: StorageEvent) => {
+      if (event.key === "token" || event.key === null) {
+        setToken(localStorage.getItem("token"));
+      }
+    };
+
+    window.addEventListener("storage", syncSession);
+    return () => window.removeEventListener("storage", syncSession);
+  }, []);
+
+  useEffect(() => {
+    if (!token) return;
+
+    const controller = new AbortController();
+
+    void apiRequest<{ idUsuario: number; tipoCuenta: string }>(
+      "usuarios/perfil",
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: controller.signal,
+      },
+    ).then((profile) => {
+      if (controller.signal.aborted) return;
+
+      if (localStorage.getItem("token") !== token) {
+        setToken(localStorage.getItem("token"));
+        return;
+      }
+
+      if (
+        !profile ||
+        !Number.isInteger(profile.idUsuario) ||
+        profile.idUsuario <= 0 ||
+        typeof profile.tipoCuenta !== "string"
+      ) {
+        throw new Error("Perfil inválido.");
+      }
+
+      const assistant = [
+        "Asistente",
+        "Usuario Externo",
+        "Usuario Interno",
+      ].includes(profile.tipoCuenta);
+
+      setValidation({
+        token,
+        result: assistant ? "assistant" : "public",
+      });
+    }).catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+
+      if (localStorage.getItem("token") !== token) {
+        setToken(localStorage.getItem("token"));
+        return;
+      }
+
+      if (
+        error instanceof ApiError &&
+        (error.status === 401 || error.status === 403)
+      ) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("usuario");
+        setToken(null);
+        return;
+      }
+
+      setValidation({ token, result: "error" });
+    });
+
+    return () => controller.abort();
+  }, [token, attempt]);
+
+  if (!token) return <EventCatalogContent />;
+
+  if (!validation || validation.token !== token) {
+    return <PageState variant="loading" title="Verificando sesión..." />;
+  }
+
+  if (validation.result === "assistant") {
+    return (
+      <Navigate
+        to={{
+          pathname: "/asistente/cartelera",
+          search: location.search,
+          hash: location.hash,
+        }}
+        state={location.state}
+        replace
+      />
+    );
+  }
+
+  if (validation.result === "error") {
+    return (
+      <PageState
+        variant="error"
+        title="No fue posible verificar tu sesión"
+        description="Comprueba tu conexión e inténtalo de nuevo."
+        action={
+          <button
+            type="button"
+            onClick={() => {
+              setValidation(null);
+              setAttempt((value) => value + 1);
+            }}
+            className="rounded-md bg-eventos-primary px-5 py-2 font-semibold text-eventos-on-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary"
+          >
+            Reintentar
+          </button>
+        }
+      />
+    );
+  }
+
+  return <EventCatalogContent />;
+}
+
+function EventCatalogContent() {
   const { events, status, error, retry, failedCount } = useEventCatalog();
   const [clockNow, setClockNow] = useState(() => Date.now());
   const [searchParams, setSearchParams] = useSearchParams();

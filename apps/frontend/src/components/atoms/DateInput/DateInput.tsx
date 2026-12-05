@@ -14,6 +14,7 @@ export interface DateInputProps {
   onValueChange: (isoDate: string) => void;
   onBlur?: () => void;
   "aria-label"?: string;
+  calendarAriaLabel?: string;
 }
 
 /** Convierte una fecha ISO (YYYY-MM-DD) al formato visual dd/mm/aaaa. */
@@ -92,6 +93,7 @@ export function DateInput({
   onValueChange,
   onBlur,
   "aria-label": ariaLabel,
+  calendarAriaLabel = "Abrir calendario",
 }: DateInputProps) {
   const isoNormalizado = /^(\d{4}-\d{2}-\d{2})/.exec(value)?.[1] ?? "";
   const [texto, setTexto] = useState(() => isoADisplay(isoNormalizado));
@@ -204,7 +206,7 @@ export function DateInput({
       <button
         type="button"
         disabled={disabled}
-        aria-label="Abrir calendario"
+        aria-label={calendarAriaLabel}
         onClick={abrirCalendario}
         className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-gray-600 transition-colors hover:text-eventos-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary disabled:cursor-not-allowed disabled:text-gray-400"
       >

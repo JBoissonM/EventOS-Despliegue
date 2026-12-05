@@ -32,7 +32,7 @@
   --color-primary: #5F1B36;
 
   /* Fuente */
-  --font-merriweather: "Poppins", serif;
+  --font-merriweather: "Poppins", sans-serif;
   
   /* Alerta Verificación */
   --color-alerta-verificacion: #FEF3C7;
@@ -66,4 +66,11 @@
 input::-ms-reveal,
 input::-ms-clear {
   display: none !important;
+}
+
+@layer base {
+  select,
+  option {
+    font-family: var(--font-merriweather);
+  }
 }

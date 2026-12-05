@@ -1,6 +1,7 @@
 import { PageContainer } from "../../components/templates/PageContainer";
 import { PageHeader } from "../../components/organisms/PageHeader/PageHeader";
 import { Button } from "../../components/atoms/Button/Button";
+import { Select } from "../../components/atoms/Select/Select";
 import { Input } from "../../components/atoms/Input/Input";
 import { FormField } from "../../components/molecules/FormField";
 import { InputFile } from "../../components/atoms/InputFile/InputFile";
@@ -94,17 +95,19 @@ export function Verificacion() {
             <form onSubmit={handleSubmit} className="space-y-6">
               
               <FormField label="Tipo de perfil" htmlFor="tipoPerfil">
-                <select
+                <Select
                   id="tipoPerfil"
                   value={tipoPerfil}
                   onChange={handleTipoPerfilChange}
-                  className=" -mb-5 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500 font-merriweather"
-                >
-                  <option value="Estudiante">Estudiante</option>
-                  <option value="Externo">Externo</option>
-                  <option value="Empresa">Empresa</option>
-                  <option value="Profesor">Profesor</option>
-                </select>
+                  placeholder=""
+                  options={[
+                    { value: "Estudiante", label: "Estudiante" },
+                    { value: "Externo", label: "Externo" },
+                    { value: "Empresa", label: "Empresa" },
+                    { value: "Profesor", label: "Profesor" },
+                  ]}
+                  className="-mb-5 w-full"
+                />
               </FormField>
 
               <div className="border-t border-gray-200 pt-4 space-y-4">
