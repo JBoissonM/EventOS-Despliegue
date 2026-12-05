@@ -395,7 +395,7 @@ export function AdministracionEventoConSubeventos() {
               <div className="flex flex-col-reverse gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-base font-bold sm:text-lg">
-                    Subdirección ha determinado que tu solictud sea rechazada
+                    Subdirección ha determinado que tu solicitud sea rechazada
                   </h2>
                 </div>
                 <div>

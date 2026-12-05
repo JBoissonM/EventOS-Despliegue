@@ -98,22 +98,22 @@ function validarFormulario(form: FormularioSolicitudData): ErroresFormulario {
 
   if (!form.rutaPoster) {
     errors.rutaPoster =
-      "El banner del evento es obligatorio. Debe estar en formato .jpg y con una resoluciòn de 2048 x 1152 pìxeles ";
+      "El banner del evento es obligatorio. Debe estar en formato .jpg y con una resolución de 2048 x 1152 píxeles.";
   }
 
   if (!form.descripcion.trim()) {
     errors.descripcion = "La descripción del evento es obligatoria.";
   } else if (form.descripcion.trim().length > 500) {
-    errors.descripcion = "La descripcion no debe exceder los 500 caracteres";
+    errors.descripcion = "La descripción no debe exceder los 500 caracteres";
   }
 
   if (!form.justificacion.trim()) {
     errors.justificacion = "La justificación del evento es obligatoria.";
   } else if (form.justificacion.trim().length > 500) {
     errors.justificacion =
-      "La justificacion no debe exceder los 500 caracteres";
+      "La justificación no debe exceder los 500 caracteres";
   } else if (!regex.test(form.justificacion)) {
-    errors.justificacion = "Simbolo no valido";
+    errors.justificacion = "Símbolo no válido";
   }
 
   return errors;
@@ -184,7 +184,7 @@ function validarSubeventos(
           subevento.descripcion.trim().length >= 1
         ) {
           errors.descripcion =
-            "La descripciòn del subevento debe tener al menos 10 caracteres";
+            "La descripción del subevento debe tener al menos 10 caracteres";
         }
       } else {
         if (!subevento.nombre.trim()) {

@@ -2,6 +2,7 @@ import {
   esLaboratorioRecinto,
   ETIQUETAS_MODALIDAD,
   obtenerModalidadesPermitidasPorRecinto,
+  ordenarRecintosLogicamente,
   RecintoId,
 } from "@eventos/shared";
 import { FormField } from "../../molecules/FormField";
@@ -49,8 +50,9 @@ interface EspacioInfo {
   aforo: number;
 }
 
-const RECINTOS_BASE: EspacioInfo[] = [
+const RECINTOS_BASE: EspacioInfo[] = ordenarRecintosLogicamente([
   { idRecinto: RecintoId.AUDITORIO, nombre: "Auditorio Principal", aforo: 242 },
+  { idRecinto: RecintoId.SALA_14, nombre: "Sala 14", aforo: 100 },
   {
     idRecinto: RecintoId.LABORATORIO_2104,
     nombre: "Laboratorio 2104",
@@ -61,7 +63,6 @@ const RECINTOS_BASE: EspacioInfo[] = [
     nombre: "Laboratorio 2105",
     aforo: 36,
   },
-  { idRecinto: RecintoId.SALA_14, nombre: "Sala 14", aforo: 100 },
   {
     idRecinto: RecintoId.LABORATORIO_2106,
     nombre: "Laboratorio 2106",
@@ -72,7 +73,7 @@ const RECINTOS_BASE: EspacioInfo[] = [
     nombre: "Laboratorio 2107",
     aforo: 36,
   },
-];
+]);
 
 const HORASINICIO = [
   { value: "07:00", label: "07:00" },
@@ -272,7 +273,7 @@ export function CardSubevento(props: CardSubeventoProps) {
           Array<{ idRecinto: number; nombre: string; aforo: number }>
         >("espacios/disponibles");
         if (activo && Array.isArray(respuesta) && respuesta.length > 0) {
-          setEspacios(respuesta);
+          setEspacios(ordenarRecintosLogicamente(respuesta));
         }
       } catch {}
     };
@@ -363,7 +364,7 @@ export function CardSubevento(props: CardSubeventoProps) {
     return () => controller.abort();
   }, [index, subevento.fecha, subevento.idRecinto]);
 
-  const opcionesRecintos = espacios.map((recinto) => ({
+  const opcionesRecintos = ordenarRecintosLogicamente(espacios).map((recinto) => ({
     value: String(recinto.idRecinto),
     label: recinto.nombre,
   }));
@@ -415,10 +416,9 @@ export function CardSubevento(props: CardSubeventoProps) {
     const max15Dias = sumarDias(fechaInicio, 14);
     maxFecha = max15Dias < FECHA_FIN_SEMESTRE ? max15Dias : FECHA_FIN_SEMESTRE;
   }
-  /* rounded-md bg-white border border-gray-200 shadow-md
-   */ return (
+  return (
     <div
-      className={`grid min-w-0 grid-cols-1 gap-4 bg-eventos-primary-light rounded-md p-4 ${mostrarLaboratorios || props.canEdit || props.canRemove ? "sm:grid-cols-3 lg:grid-rows-[auto_115px_100px]" : "sm:grid-cols-2"} sm:grid-cols-3 sm:p-6 lg:px-10 lg:py-8`}
+      className={`grid min-w-0 grid-cols-1 gap-4 bg-eventos-primary-light rounded-md p-4 ${mostrarLaboratorios || props.canEdit || props.canRemove ? "sm:grid-cols-3 lg:grid-rows-[auto_minmax(115px,auto)_minmax(100px,auto)]" : "sm:grid-cols-2"} sm:grid-cols-3 sm:p-6 lg:px-10 lg:py-8`}
     >
       <FormField
         label="Fecha"
@@ -500,7 +500,7 @@ export function CardSubevento(props: CardSubeventoProps) {
       </FormField>
 
       <FormField
-        label="Hora inicio"
+        label="Hora de inicio"
         htmlFor={`selectHoraInicio-${index}`}
         required
         mensajeAyuda={
@@ -617,7 +617,7 @@ export function CardSubevento(props: CardSubeventoProps) {
       />
 
       <FormField
-        label="Hora Fin"
+        label="Hora de fin"
         htmlFor={`selectHoraFinal-${index}`}
         required
         mensajeAyuda={

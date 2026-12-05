@@ -40,13 +40,13 @@ export function AgendaRecinto({titulo} : AgendaRecintoProps) {
     },
     {
       id: "horaInicio",
-      encabezado: "Hora inicio",
+      encabezado: "Hora de inicio",
       render: (evento) => evento.horaInicio,
       className: "w-1/4",
     },
     {
       id: "horaFin",
-      encabezado: "Hora Fin",
+      encabezado: "Hora de fin",
       render: (evento) => evento.horaFin,
       className: "w-1/4",
     },

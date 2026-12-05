@@ -6,6 +6,7 @@ import {
   esLaboratorioRecinto,
   modalidadPorDefectoRecinto,
   obtenerModalidadesPermitidasPorRecinto,
+  ordenarRecintosLogicamente,
   permiteCupoConfigurable,
   RecintoId,
   validarModalidadEnRecinto,
@@ -370,7 +371,7 @@ export function EditLogisticsSection({
             <Select
               id="campoEspacio"
               placeholder="Selecciona una opción"
-              options={opcionesRecinto.map((recinto) => ({
+              options={ordenarRecintosLogicamente(opcionesRecinto).map((recinto) => ({
                 value: String(recinto.idRecinto),
                 label: recinto.nombre,
               }))}
@@ -446,7 +447,7 @@ export function EditLogisticsSection({
         <div className="flex min-w-0 flex-col gap-2">
           <FormField
             className="!font-bold !text-black"
-            label="Hora inicio"
+            label="Hora de inicio"
             errorMessage={intentoGuardar ? errores?.horaInicio : undefined}
           >
             <Select
@@ -492,7 +493,7 @@ export function EditLogisticsSection({
         <div className="flex min-w-0 flex-col gap-2">
           <FormField
             className="!font-bold !text-black"
-            label="Hora de finalización"
+            label="Hora de fin"
             errorMessage={
               intentoGuardar && errores?.horaFin
                 ? errores.horaFin

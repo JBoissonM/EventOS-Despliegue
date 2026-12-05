@@ -14,6 +14,7 @@ import {
   modalidadPorDefectoRecinto,
   normalizarCupoMaximo,
   obtenerModalidadesPermitidasPorRecinto,
+  ordenarRecintosLogicamente,
   permiteCupoConfigurable,
   RecintoId,
   validarCupoMaximo,
@@ -585,7 +586,7 @@ function FilaActividadEditable({
         <Select
           id={`selectRecinto-${indice}`}
           placeholder="Selecciona un espacio"
-          options={recintos.map((r) => ({
+          options={ordenarRecintosLogicamente(recintos).map((r) => ({
             value: String(r.idRecinto),
             label: r.nombre,
           }))}
@@ -635,7 +636,7 @@ function FilaActividadEditable({
       </FormField>
 
       <FormField
-        label="Hora inicio"
+        label="Hora de inicio"
         htmlFor={`selectHoraInicio-${indice}`}
         required
         errorMessage={errorAct?.horaInicio}
@@ -655,7 +656,7 @@ function FilaActividadEditable({
       </FormField>
 
       <FormField
-        label="Hora Fin"
+        label="Hora de fin"
         htmlFor={`selectHoraFinal-${indice}`}
         required
         errorMessage={errorAct?.horaFin}
@@ -1068,7 +1069,7 @@ export function EditarEventoConSubeventos() {
         setInvitadosInicialesPorSubevento(mapaInvitados);
         setPersonalLogistica(detalle.personalLogistica ?? []);
         setPersonalLogisticaInicial(detalle.personalLogistica ?? []);
-        setRecintos(listaRecintos);
+        setRecintos(ordenarRecintosLogicamente(listaRecintos));
         setMotivo("");
         setMotivoUrgente("");
       } catch (errorCarga) {

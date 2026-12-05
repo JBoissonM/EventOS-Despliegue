@@ -472,6 +472,18 @@ export function AdministracionEvento() {
     }),
   );
 
+  const puedeModificarEvento = Boolean(
+    datosEvento &&
+      subevento &&
+      datosEvento.idEstadoEvento !== EstadoEvento.RECHAZADO &&
+      datosEvento.idEstadoEvento !== EstadoEvento.CANCELADO &&
+      subevento.estado !== "Finalizado",
+  );
+  const rutaEdicion = idSubEventoSeleccionado
+    ? `/organizador/editar-evento/${idEvento}/subevento/${idSubEventoSeleccionado}`
+    : `/organizador/editar-evento/${idEvento}`;
+  const etiquetaEdicion = idSubEvento ? "Modificar actividad" : "Modificar evento";
+
   if (datosEvento && !idSubEventoSeleccionado && subeventosActivos.length > 1) {
     return (
       <Navigate
@@ -530,7 +542,7 @@ export function AdministracionEvento() {
               <div className="flex flex-col-reverse gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-base font-bold sm:text-lg">
-                    Subdirección ha determinado que tu solictud sea rechazada
+                    Subdirección ha determinado que tu solicitud sea rechazada
                   </h2>
                 </div>
                 <div>
@@ -622,8 +634,39 @@ export function AdministracionEvento() {
                 id="contenedorIzquierda"
                 className="w-full min-w-0 space-y-6"
               >
+                {puedeModificarEvento && (
+                  <div
+                    role="note"
+                    className="flex flex-col gap-3 rounded-md border border-eventos-panel-border bg-eventos-primary-light p-4 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <p className="text-[16px] text-eventos-body-text">
+                      Para agregar, editar o eliminar ponentes, personal de
+                      logística
+                      {datosEvento.idAlcance === AlcanceEvento.PRIVADO
+                        ? " o invitados"
+                        : ""}
+                      , dirígete a{" "}
+                      <strong className="text-eventos-ink">
+                        {etiquetaEdicion}
+                      </strong>
+                      .
+                    </p>
+                  </div>
+                )}
+
                 <div id="contenedorPonentes">
-                  <h2 className="text-xl font-bold sm:text-2xl">Ponentes</h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-xl font-bold sm:text-2xl">Ponentes</h2>
+                    {puedeModificarEvento && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(rutaEdicion)}
+                        className="text-sm font-semibold text-eventos-primary underline hover:text-eventos-action-hover cursor-pointer"
+                      >
+                        Gestionar en {etiquetaEdicion}
+                      </button>
+                    )}
+                  </div>
                   {ponentes.length > 0 ? (
                     <div className="mt-4 w-full overflow-x-auto overflow-y-auto max-h-[200px] rounded-md border border-gray-200 shadow-md">
                       <Table
@@ -641,9 +684,20 @@ export function AdministracionEvento() {
                 </div>
 
                 <div id="contenedorLogistica">
-                  <h2 className="text-xl font-bold sm:text-2xl">
-                    Personal de logística
-                  </h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-xl font-bold sm:text-2xl">
+                      Personal de logística
+                    </h2>
+                    {puedeModificarEvento && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(rutaEdicion)}
+                        className="text-sm font-semibold text-eventos-primary underline hover:text-eventos-action-hover cursor-pointer"
+                      >
+                        Gestionar en {etiquetaEdicion}
+                      </button>
+                    )}
+                  </div>
                   {personalLogistica.length > 0 ? (
                     <div className="mt-4 w-full overflow-x-auto overflow-y-auto max-h-[200px] rounded-md border border-gray-200 shadow-md">
                       <Table
@@ -663,9 +717,20 @@ export function AdministracionEvento() {
                 {datosEvento.idAlcance === AlcanceEvento.PRIVADO &&
                   subevento && (
                     <div id="contenedorInvitados" className="space-y-4">
-                      <h2 className="text-xl font-bold sm:text-2xl">
-                        Tus invitados
-                      </h2>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-xl font-bold sm:text-2xl">
+                          Tus invitados
+                        </h2>
+                        {puedeModificarEvento && (
+                          <button
+                            type="button"
+                            onClick={() => navigate(rutaEdicion)}
+                            className="text-sm font-semibold text-eventos-primary underline hover:text-eventos-action-hover cursor-pointer"
+                          >
+                            Gestionar en {etiquetaEdicion}
+                          </button>
+                        )}
+                      </div>
                       {invitados.length > 0 ? (
                         <div className="w-full overflow-x-auto overflow-y-auto max-h-[200px] rounded-md border border-gray-200 shadow-md">
                           <Table
@@ -714,7 +779,7 @@ export function AdministracionEvento() {
                       <span>{formatearHora(subevento.fecha?.horaInicio)}</span>
                     </div>
                     <div className="flex min-w-0 flex-col gap-2">
-                      <span className="font-bold">Hora de finalización</span>
+                      <span className="font-bold">Hora de fin</span>
                       <span>{formatearHora(subevento.fecha?.horaFin)}</span>
                     </div>
 
@@ -819,25 +884,14 @@ export function AdministracionEvento() {
                 />
               )}
 
-            {subevento &&
-              datosEvento.idEstadoEvento !== EstadoEvento.RECHAZADO &&
-              datosEvento.idEstadoEvento !== EstadoEvento.CANCELADO &&
-              subevento.estado !== "Finalizado" && (
-                <Button
-                  text={
-                    idSubEvento ? "Modificar actividad" : "Modificar Evento"
-                  }
-                  variant="primary"
-                  type="button"
-                  onClick={() =>
-                    navigate(
-                      idSubEventoSeleccionado
-                        ? `/organizador/editar-evento/${idEvento}/subevento/${idSubEventoSeleccionado}`
-                        : `/organizador/editar-evento/${idEvento}`,
-                    )
-                  }
-                />
-              )}
+            {puedeModificarEvento && (
+              <Button
+                text={etiquetaEdicion}
+                variant="primary"
+                type="button"
+                onClick={() => navigate(rutaEdicion)}
+              />
+            )}
           </div>
           {mensajeExito && (
             <p

@@ -121,10 +121,10 @@ export function SeccionDatosEvento({
           <p className="text-justify text-xs font-merriweather">
             La descripción del evento debe mencionar brevemente las actividades
             que se vayan a realizar a lo largo del evento. Máximo 500 caracteres
-            y minimo 10 caracteres
+            y mínimo 10 caracteres
           </p>
           <FormField
-            label="Descripcion del evento"
+            label="Descripción del evento"
             htmlFor="campoDescripcion"
             required
             errorMessage={touched.descripcion ? errors.descripcion : undefined}
@@ -148,8 +148,8 @@ export function SeccionDatosEvento({
         >
           <p className="text-justify text-xs font-merriweather">
             La justificación debe destacar los beneficios que el evento traerá a
-            la comunidad politécnica y al publico en general. Máximo 500
-            caracteres y minimo 10 caracteres
+            la comunidad politécnica y al público en general. Máximo 500
+            caracteres y mínimo 10 caracteres
           </p>
           <FormField
             label="Justificación"
