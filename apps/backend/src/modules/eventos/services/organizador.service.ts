@@ -132,6 +132,8 @@ export class OrganizadorService {
   }
 
   async obtenerMisEventos(idOrganizador: number): Promise<MisEventosItem[]> {
+    await this.solicitudesService?.depurarSolicitudesVencidas?.();
+
     const eventos = await this.eventoRepository.find({
       where: { idOrganizador },
       relations: {
@@ -258,6 +260,8 @@ export class OrganizadorService {
     idOrganizador: number,
     rolActor?: string,
   ): Promise<EventoOrganizadorDetalle> {
+    await this.solicitudesService?.depurarSolicitudesVencidas?.(idEvento);
+
     const evento = await this.eventoRepository.findOne({
       where: { idEvento },
       relations: {
@@ -474,6 +478,8 @@ export class OrganizadorService {
     dto: ModificarLogisticaDto,
     rolActor?: string,
   ) {
+    await this.solicitudesService?.depurarSolicitudesVencidas?.();
+
     const evento = await this.eventoRepository.findOne({
       where: { idEvento },
       relations: {

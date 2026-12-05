@@ -357,4 +357,59 @@ describe('EventosService - Acceso a Eventos Privados e Internos con boleto previ
       calcularCapacidadEfectiva(50, 242, ModalidadAcceso.QR_MAPA),
     ).toBe(242);
   });
+
+  it('obtenerBitacoraGeneral muestra "Sistema" cuando idUsuarioActor es null', async () => {
+    const service = new EventosService(
+      {
+        find: async () => [
+          {
+            idEvento: 10,
+            nombre: 'Evento Vencido',
+            idOrganizador: 99,
+          },
+        ],
+      } as any,
+      {
+        find: async () => [
+          {
+            idUsuario: 99,
+            nombre: 'Organizador',
+            apellidoPa: 'Real',
+            correo: 'org@ipn.mx',
+          },
+        ],
+      } as any,
+      {
+        find: async () => [
+          {
+            idSubEvento: 100,
+            nombre: 'Ponencia',
+          },
+        ],
+      } as any,
+      {
+        find: async () => [
+          {
+            idBitacoraEvento: 1,
+            idEvento: 10,
+            idSubEvento: 100,
+            idUsuarioActor: null,
+            idEstadoEvento: EstadoEvento.RECHAZADO,
+            fechaHoraCambio: '2026-12-01T12:00:00.000Z',
+          },
+        ],
+      } as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    );
+
+    const movimientos = await service.obtenerBitacoraGeneral();
+
+    expect(movimientos).toHaveLength(1);
+    expect(movimientos[0].idUsuarioActor).toBeNull();
+    expect(movimientos[0].usuario).toBe('Sistema');
+    expect(movimientos[0].correoUsuario).toBeNull();
+  });
 });

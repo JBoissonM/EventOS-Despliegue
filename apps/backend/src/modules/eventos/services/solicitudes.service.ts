@@ -42,6 +42,11 @@ import { StorageService } from '../../../common/storage/storage.service';
 import { MailService } from '../../reservas/services/mail.service';
 import type { CrearSolicitudDto } from '../dto/crearSolicitud.dto';
 
+const MOTIVO_VENCIMIENTO_NUEVA =
+  'Solicitud rechazada automáticamente porque la fecha programada del evento venció sin recibir dictamen de Subdirección.';
+const MOTIVO_VENCIMIENTO_MODIFICACION =
+  'Solicitud de modificación rechazada automáticamente porque la fecha propuesta venció sin recibir dictamen de Subdirección. El evento aprobado conserva su programación original.';
+
 @Injectable()
 export class SolicitudesService {
   private readonly logger = new Logger(SolicitudesService.name);
@@ -344,6 +349,213 @@ export class SolicitudesService {
     return true;
   }
 
+  private async recalcularUrgenciaEvento(
+    manager: EntityManager,
+    idEvento: number,
+  ): Promise<SubEventoEntity[]> {
+    const subeventosOriginales = await manager.find(SubEventoEntity, {
+      where: { idEvento },
+      relations: { fecha: true },
+    });
+    const payloads: SubeventoPayload[] = subeventosOriginales
+      .filter((s) => s.fecha && s.estado !== EstadoSubEvento.CANCELADO)
+      .map((s) => ({
+        idRecinto: s.idRecinto,
+        fecha: s.fecha!.fecha,
+        horaInicio: s.fecha!.horaInicio,
+        horaFin: s.fecha!.horaFin,
+        nombre: s.nombre,
+        descripcion: s.descripcion,
+        idModalidadAcceso: s.idModalidadAcceso,
+      }));
+    const urgenciaOriginal = this.calcularEsUrgente(payloads);
+    await manager.update(EventoEntity, idEvento, {
+      esUrgente: urgenciaOriginal,
+    });
+    return subeventosOriginales;
+  }
+
+  async depurarSolicitudesVencidas(idEventoObjetivo?: number): Promise<void> {
+    if (typeof this.dataSource?.transaction !== 'function') {
+      return;
+    }
+
+    const { fechaHoy } = this.obtenerAhoraCDMX();
+    const notificaciones: Array<{
+      idOrganizador: number;
+      nombreEvento: string;
+      tipo: 'nueva' | 'modificacion';
+      motivo: string;
+    }> = [];
+
+    await this.dataSource.transaction(async (manager) => {
+      const clausulaLockEventos =
+        idEventoObjetivo !== undefined
+          ? 'FOR UPDATE OF e'
+          : 'FOR UPDATE OF e SKIP LOCKED';
+      const paramsEventos: any[] = [
+        EstadoEvento.ENPROCESO,
+        EstadoSubEvento.CANCELADO,
+        fechaHoy,
+      ];
+      let filtroEvento = '';
+      if (idEventoObjetivo !== undefined) {
+        filtroEvento = 'AND e."idEvento" = $4';
+        paramsEventos.push(idEventoObjetivo);
+      }
+
+      const eventosVencidos: Array<{
+        idEvento: number;
+        nombre: string;
+        idOrganizador: number;
+      }> = await manager.query(
+        `SELECT e."idEvento", e.nombre, e."idOrganizador"
+         FROM evento e
+         WHERE e."idEstadoEvento" = $1
+           ${filtroEvento}
+           AND EXISTS (
+             SELECT 1
+             FROM "subEvento" se
+             INNER JOIN fecha f ON f."idFecha" = se."idFecha"
+             WHERE se."idEvento" = e."idEvento"
+               AND se.estado <> $2
+               AND f.fecha <= $3::date
+           )
+         ${clausulaLockEventos}`,
+        paramsEventos,
+      );
+
+      if (eventosVencidos.length > 0) {
+        const idsEventosVencidos = eventosVencidos.map((e) =>
+          Number(e.idEvento),
+        );
+
+        await manager.update(
+          EventoEntity,
+          { idEvento: In(idsEventosVencidos) },
+          {
+            idEstadoEvento: EstadoEvento.RECHAZADO,
+            motivoRechazo: MOTIVO_VENCIMIENTO_NUEVA,
+            esUrgente: false,
+          },
+        );
+
+        await manager.update(
+          SubEventoEntity,
+          { idEvento: In(idsEventosVencidos) },
+          { estado: EstadoSubEvento.CANCELADO },
+        );
+
+        const subeventosVencidos = await manager.find(SubEventoEntity, {
+          where: { idEvento: In(idsEventosVencidos) },
+        });
+
+        if (subeventosVencidos.length > 0) {
+          await manager.save(
+            BitacoraEventoEntity,
+            subeventosVencidos.map((sub) => ({
+              idEvento: sub.idEvento,
+              idSubEvento: sub.idSubEvento,
+              idUsuarioActor: null,
+              idEstadoEvento: EstadoEvento.RECHAZADO,
+            })),
+          );
+        }
+
+        for (const ev of eventosVencidos) {
+          notificaciones.push({
+            idOrganizador: Number(ev.idOrganizador),
+            nombreEvento: ev.nombre,
+            tipo: 'nueva',
+            motivo: MOTIVO_VENCIMIENTO_NUEVA,
+          });
+        }
+      }
+
+      const clausulaLockMods =
+        idEventoObjetivo !== undefined
+          ? 'FOR UPDATE OF sm'
+          : 'FOR UPDATE OF sm SKIP LOCKED';
+      const paramsMods: any[] = [];
+      let filtroMod = '';
+      if (idEventoObjetivo !== undefined) {
+        filtroMod = 'AND sm."idEvento" = $1';
+        paramsMods.push(idEventoObjetivo);
+      }
+
+      const modificacionesPendientes: Array<{
+        idSolicitudModificacion: number;
+        idEvento: number;
+        subeventosPropuestos: SubEventoLogisticaPayload[] | null;
+        nombreEvento: string;
+        idOrganizador: number;
+        idEstadoEvento: number;
+      }> = await manager.query(
+        `SELECT sm."idSolicitudModificacion",
+                sm."idEvento",
+                sm."subeventosPropuestos",
+                e.nombre AS "nombreEvento",
+                e."idOrganizador",
+                e."idEstadoEvento"
+         FROM "solicitudModificacion" sm
+         INNER JOIN evento e ON e."idEvento" = sm."idEvento"
+         WHERE sm.estado = 'Pendiente'
+           ${filtroMod}
+         ${clausulaLockMods}`,
+        paramsMods,
+      );
+
+      for (const mod of modificacionesPendientes) {
+        const propuestos = Array.isArray(mod.subeventosPropuestos)
+          ? mod.subeventosPropuestos
+          : [];
+        const vencida = propuestos.some(
+          (sub) =>
+            typeof sub?.fecha === 'string' && sub.fecha.slice(0, 10) <= fechaHoy,
+        );
+        if (!vencida) continue;
+
+        const idEventoMod = Number(mod.idEvento);
+        const idMod = Number(mod.idSolicitudModificacion);
+
+        await manager.update(SolicitudModificacionEntity, idMod, {
+          estado: 'Rechazado',
+          motivoRechazo: MOTIVO_VENCIMIENTO_MODIFICACION,
+        });
+
+        const subeventosOriginales = await this.recalcularUrgenciaEvento(
+          manager,
+          idEventoMod,
+        );
+        const primerSub =
+          subeventosOriginales.find(
+            (s) => s.estado !== EstadoSubEvento.CANCELADO,
+          ) ?? subeventosOriginales[0];
+
+        if (primerSub) {
+          await manager.save(BitacoraEventoEntity, {
+            idEvento: idEventoMod,
+            idSubEvento: primerSub.idSubEvento,
+            idUsuarioActor: null,
+            idEstadoEvento:
+              Number(mod.idEstadoEvento) || EstadoEvento.ACEPTADO,
+          });
+        }
+
+        notificaciones.push({
+          idOrganizador: Number(mod.idOrganizador),
+          nombreEvento: mod.nombreEvento,
+          tipo: 'modificacion',
+          motivo: MOTIVO_VENCIMIENTO_MODIFICACION,
+        });
+      }
+    });
+
+    if (notificaciones.length > 0) {
+      void this.notificarSolicitudesVencidas(notificaciones);
+    }
+  }
+
   async crearEvento(evento: EventoEntity, subeventos: SubeventoPayload[] = []) {
     const estaVerificado = await this.verificarUsuario(evento.idOrganizador);
     if (!estaVerificado) {
@@ -382,6 +594,8 @@ export class SolicitudesService {
     } else {
       evento.motivoUrgencia = null;
     }
+
+    await this.depurarSolicitudesVencidas();
 
     return await this.dataSource.transaction(async (manager) => {
       if (subeventos.length > 0) {
@@ -518,6 +732,8 @@ export class SolicitudesService {
       where.idEstadoEvento = idEstado;
     }
 
+    await this.depurarSolicitudesVencidas();
+
     const eventos = await this.eventoRepository.find({
       where,
       relations: {
@@ -619,6 +835,8 @@ export class SolicitudesService {
   }
 
   async obtenerDetalleSolicitud(idEvento: number) {
+    await this.depurarSolicitudesVencidas(idEvento);
+
     const evento = await this.eventoRepository.findOne({
       where: { idEvento },
       relations: {
@@ -863,6 +1081,8 @@ export class SolicitudesService {
   }
 
   async aprobarSolicitud(idEvento: number, idUsuarioActor?: number) {
+    await this.depurarSolicitudesVencidas(idEvento);
+
     const evento = await this.eventoRepository.findOneBy({ idEvento });
     if (!evento) {
       throw new NotFoundException(
@@ -1386,6 +1606,8 @@ export class SolicitudesService {
     idUsuarioActor?: number,
     motivo?: string,
   ) {
+    await this.depurarSolicitudesVencidas(idEvento);
+
     const evento = await this.eventoRepository.findOneBy({ idEvento });
     if (!evento) {
       throw new NotFoundException(
@@ -1422,25 +1644,10 @@ export class SolicitudesService {
           },
         );
 
-        const subeventosOriginales = await manager.find(SubEventoEntity, {
-          where: { idEvento },
-          relations: { fecha: true },
-        });
-        const payloads: SubeventoPayload[] = subeventosOriginales
-          .filter((s) => s.fecha && s.estado !== EstadoSubEvento.CANCELADO)
-          .map((s) => ({
-            idRecinto: s.idRecinto,
-            fecha: s.fecha!.fecha,
-            horaInicio: s.fecha!.horaInicio,
-            horaFin: s.fecha!.horaFin,
-            nombre: s.nombre,
-            descripcion: s.descripcion,
-            idModalidadAcceso: s.idModalidadAcceso,
-          }));
-        const urgenciaOriginal = this.calcularEsUrgente(payloads);
-        await manager.update(EventoEntity, idEvento, {
-          esUrgente: urgenciaOriginal,
-        });
+        const subeventosOriginales = await this.recalcularUrgenciaEvento(
+          manager,
+          idEvento,
+        );
 
         const primerSub = subeventosOriginales[0];
         if (primerSub) {
@@ -1829,6 +2036,53 @@ export class SolicitudesService {
     } catch (err) {
       this.logger.error(
         'Error al despachar notificaciones de matriz y corte FIFO',
+        err,
+      );
+    }
+  }
+
+  private async notificarSolicitudesVencidas(
+    notificaciones: Array<{
+      idOrganizador: number;
+      nombreEvento: string;
+      tipo: 'nueva' | 'modificacion';
+      motivo: string;
+    }>,
+  ): Promise<void> {
+    try {
+      const idsOrganizadores = [
+        ...new Set(notificaciones.map((n) => n.idOrganizador)),
+      ];
+      if (idsOrganizadores.length === 0) return;
+
+      const organizadores = await this.usuarioRepository.find({
+        where: { idUsuario: In(idsOrganizadores) },
+        select: {
+          idUsuario: true,
+          correo: true,
+          nombre: true,
+          apellidoPa: true,
+        },
+      });
+      const mapaOrganizadores = new Map(
+        organizadores.map((u) => [u.idUsuario, u]),
+      );
+
+      for (const notif of notificaciones) {
+        const organizador = mapaOrganizadores.get(notif.idOrganizador);
+        if (!organizador?.correo) continue;
+        await this.mailService.enviarNotificacionSolicitudVencida({
+          destinatario: organizador.correo,
+          nombreDestinatario:
+            `${organizador.nombre} ${organizador.apellidoPa}`.trim(),
+          nombreEvento: notif.nombreEvento,
+          tipo: notif.tipo,
+          motivo: notif.motivo,
+        });
+      }
+    } catch (err) {
+      this.logger.error(
+        'Error al enviar notificaciones de solicitudes vencidas',
         err,
       );
     }
