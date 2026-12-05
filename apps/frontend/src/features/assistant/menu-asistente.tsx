@@ -10,6 +10,7 @@ import { mapTicketToCard } from "../tickets/utils/mapTicketToCard";
 import { ConfirmationDialog } from "../../components/organisms/ConfirmationDialog/ConfirmationDialog";
 import { ApiError } from "../../lib/apiClient";
 import { PageContainer } from "../../components/templates/PageContainer";
+import { InfoTooltip } from "../../components/atoms/InfoTooltip/InfoTooltip";
 import { ArrowRight } from "lucide-react";
 import { PageForwardLink } from "../../components/molecules/PageForwardLink";
 
@@ -199,8 +200,12 @@ export function MenuAsistente() {
       <div className="space-y-10 text-eventos-body-text">
         <section>
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-            <h2 className="text-xl font-bold text-eventos-ink">
+            <h2 className="flex items-center gap-2 text-xl font-bold text-eventos-ink">
               Eventos Próximos
+              <InfoTooltip
+                ariaLabel="Información sobre eventos próximos"
+                content="Se muestran hasta tres eventos disponibles en la cartelera, ordenados por la fecha y hora de su próxima actividad."
+              />
             </h2>
             <PageForwardLink to={"/asistente/cartelera"} label={"Ver cartelera completa"}/>
           </div>
@@ -293,8 +298,12 @@ export function MenuAsistente() {
 
         <section className="space-y-5 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <h2 className="text-xl font-bold text-eventos-ink">
+            <h2 className="flex items-center gap-2 text-xl font-bold text-eventos-ink">
               Mi Agenda
+              <InfoTooltip
+                ariaLabel="Información sobre mi agenda"
+                content="Se muestran hasta tres boletos vigentes de tus actividades próximas o en curso, ordenados por fecha y hora."
+              />
             </h2>
             <PageForwardLink to={"/asistente/boletos"} label={"Ver mis boletos"}/>
           </div>

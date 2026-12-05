@@ -16,24 +16,24 @@ interface LogisticsNavigationState {
 
 const linksByRole = {
   asistente: [
-    { label: "Menú Principal", to: "/menu-asistente" },
+    { label: "Menú principal", to: "/menu-asistente" },
     { label: "Cartelera de eventos", to: "/asistente/cartelera" },
-    { label: "Mis Boletos", to: "/asistente/boletos" },
+    { label: "Mis boletos", to: "/asistente/boletos" },
     { label: "Mis eventos", to: "/organizador/mis-eventos" },
-    { label: "Control de Acceso", to: "/panel-eventos-asignados" },
+    { label: "Control de acceso", to: "/panel-eventos-asignados" },
   ],
   admin: [
     { label: "Menú", to: "/menu-admin" },
     { label: "Bitácora", to: "/admin/bitacora" },
-    { label: "Gestión de Jefes de departamento", to: "/admin/jefe-departamento" },
+    { label: "Gestión de jefes de departamento", to: "/admin/jefe-departamento" },
     { label: "Gestión de espacios", to: "/gestion-espacios" },
     { label: "Gestión de usuarios", to: "/admin/gestion-usuarios" },
   ],
   subdireccion: [
     { label: "Menú", to: "/subdireccion/menu-principal" },
     { label: "Mis eventos", to: "/organizador/mis-eventos" },
-    { label: "Solicitudes Aprobadas", to: "/subdireccion/solicitudes-aprobadas" },
-    { label: "Solicitudes Pendientes", to: "/subdireccion/lista-solicitudes" },
+    { label: "Solicitudes aprobadas", to: "/subdireccion/solicitudes-aprobadas" },
+    { label: "Solicitudes pendientes", to: "/subdireccion/lista-solicitudes" },
     { label: "Verificación de cuentas", to: "/subdireccion/verificaciones" },
   ],
 } satisfies Record<NavbarProps["userRole"], { label: string; to: string }[]>;
