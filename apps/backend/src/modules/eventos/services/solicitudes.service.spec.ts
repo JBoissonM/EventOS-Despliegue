@@ -457,3 +457,243 @@ describe('SolicitudesService - fechaAprobacion y orden de aprobadas', () => {
     });
   });
 });
+
+describe('SolicitudesService - depurarSolicitudesVencidas', () => {
+  it('rechaza solicitudes nuevas y modificaciones pendientes vencidas, registra en bitácora con actor null y envía correos diferenciados', async () => {
+    const updatesRealizados: Array<{
+      entity: string;
+      criteria: any;
+      payload: Record<string, any>;
+    }> = [];
+    const bitacoraGuardada: any[] = [];
+    const correosEnviados: any[] = [];
+    const queriesEjecutadas: string[] = [];
+
+    const fechaVencida = '2020-01-15';
+    const fechaFutura = `${new Date().getFullYear() + 1}-05-10`;
+
+    const managerMock = {
+      query: async (sql: string) => {
+        queriesEjecutadas.push(sql);
+        if (sql.includes('FROM evento e')) {
+          return [
+            {
+              idEvento: 101,
+              nombre: 'Congreso Vencido',
+              idOrganizador: 11,
+            },
+          ];
+        }
+        if (sql.includes('FROM "solicitudModificacion" sm')) {
+          return [
+            {
+              idSolicitudModificacion: 55,
+              idEvento: 202,
+              subeventosPropuestos: [
+                {
+                  idRecinto: 1,
+                  fecha: fechaVencida,
+                  horaInicio: '10:00',
+                  horaFin: '12:00',
+                  nombre: 'Charla propuesta vencida',
+                  descripcion: 'Desc',
+                },
+              ],
+              nombreEvento: 'Evento Aprobado Vigente',
+              idOrganizador: 22,
+              idEstadoEvento: EstadoEvento.ACEPTADO,
+            },
+            {
+              idSolicitudModificacion: 56,
+              idEvento: 203,
+              subeventosPropuestos: [
+                {
+                  idRecinto: 1,
+                  fecha: fechaFutura,
+                  horaInicio: '10:00',
+                  horaFin: '12:00',
+                  nombre: 'Charla futura',
+                  descripcion: 'Desc',
+                },
+              ],
+              nombreEvento: 'Evento Modificacion Futura',
+              idOrganizador: 22,
+              idEstadoEvento: EstadoEvento.ACEPTADO,
+            },
+          ];
+        }
+        return [];
+      },
+      update: async (entity: any, criteria: any, payload: Record<string, any>) => {
+        updatesRealizados.push({
+          entity: entity?.name ?? String(entity),
+          criteria,
+          payload,
+        });
+      },
+      find: async (entity: any) => {
+        if (entity?.name === 'SubEventoEntity') {
+          if (
+            updatesRealizados.some(
+              (u) => u.entity === 'SolicitudModificacionEntity',
+            )
+          ) {
+            return [
+              {
+                idSubEvento: 302,
+                idEvento: 202,
+                idRecinto: 1,
+                idModalidadAcceso: ModalidadAcceso.ACCESO_LIBRE,
+                estado: EstadoSubEvento.ACEPTADO,
+                nombre: 'Charla original',
+                descripcion: 'Desc',
+                fecha: {
+                  fecha: fechaFutura,
+                  horaInicio: '09:00',
+                  horaFin: '11:00',
+                },
+              },
+            ];
+          }
+          return [
+            {
+              idSubEvento: 301,
+              idEvento: 101,
+              estado: EstadoSubEvento.CANCELADO,
+            },
+          ];
+        }
+        return [];
+      },
+      save: async (_entity: any, payload: any) => {
+        if (Array.isArray(payload)) {
+          bitacoraGuardada.push(...payload);
+        } else {
+          bitacoraGuardada.push(payload);
+        }
+        return payload;
+      },
+    };
+
+    const service = new SolicitudesService(
+      {} as any,
+      {
+        find: async () => [
+          {
+            idUsuario: 11,
+            correo: 'org1@ipn.mx',
+            nombre: 'Ana',
+            apellidoPa: 'López',
+          },
+          {
+            idUsuario: 22,
+            correo: 'org2@ipn.mx',
+            nombre: 'Luis',
+            apellidoPa: 'Pérez',
+          },
+        ],
+      } as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {
+        transaction: async (cb: (m: any) => Promise<void>) => cb(managerMock),
+      } as any,
+      {
+        enviarNotificacionSolicitudVencida: async (payload: any) => {
+          correosEnviados.push(payload);
+        },
+      } as any,
+    );
+
+    await service.depurarSolicitudesVencidas();
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(
+      queriesEjecutadas.every((sql) => sql.includes('SKIP LOCKED')),
+    ).toBe(true);
+
+    const updateEvento101 = updatesRealizados.find(
+      (u) => u.entity === 'EventoEntity' && u.payload.idEstadoEvento !== undefined,
+    );
+    expect(updateEvento101?.payload.idEstadoEvento).toBe(EstadoEvento.RECHAZADO);
+    expect(updateEvento101?.payload.esUrgente).toBe(false);
+    expect(updateEvento101?.payload.motivoRechazo).toContain(
+      'rechazada automáticamente',
+    );
+
+    const updateSubEvento = updatesRealizados.find(
+      (u) => u.entity === 'SubEventoEntity',
+    );
+    expect(updateSubEvento?.payload.estado).toBe(EstadoSubEvento.CANCELADO);
+
+    const updateMod55 = updatesRealizados.find(
+      (u) => u.entity === 'SolicitudModificacionEntity',
+    );
+    expect(updateMod55?.criteria).toBe(55);
+    expect(updateMod55?.payload.estado).toBe('Rechazado');
+    expect(updateMod55?.payload.motivoRechazo).toContain(
+      'conserva su programación original',
+    );
+
+    expect(bitacoraGuardada).toHaveLength(2);
+    expect(bitacoraGuardada[0]).toMatchObject({
+      idEvento: 101,
+      idSubEvento: 301,
+      idUsuarioActor: null,
+      idEstadoEvento: EstadoEvento.RECHAZADO,
+    });
+    expect(bitacoraGuardada[1]).toMatchObject({
+      idEvento: 202,
+      idSubEvento: 302,
+      idUsuarioActor: null,
+      idEstadoEvento: EstadoEvento.ACEPTADO,
+    });
+
+    expect(correosEnviados).toHaveLength(2);
+    expect(correosEnviados[0]).toMatchObject({
+      destinatario: 'org1@ipn.mx',
+      nombreEvento: 'Congreso Vencido',
+      tipo: 'nueva',
+    });
+    expect(correosEnviados[1]).toMatchObject({
+      destinatario: 'org2@ipn.mx',
+      nombreEvento: 'Evento Aprobado Vigente',
+      tipo: 'modificacion',
+    });
+  });
+
+  it('omite SKIP LOCKED cuando se depura un idEvento específico', async () => {
+    const queriesEjecutadas: string[] = [];
+
+    const service = new SolicitudesService(
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {
+        transaction: async (cb: (m: any) => Promise<void>) =>
+          cb({
+            query: async (sql: string) => {
+              queriesEjecutadas.push(sql);
+              return [];
+            },
+          }),
+      } as any,
+      {} as any,
+    );
+
+    await service.depurarSolicitudesVencidas(77);
+
+    expect(queriesEjecutadas).toHaveLength(2);
+    expect(queriesEjecutadas[0]).toContain('FOR UPDATE OF e');
+    expect(queriesEjecutadas[0]).not.toContain('SKIP LOCKED');
+    expect(queriesEjecutadas[1]).toContain('FOR UPDATE OF sm');
+    expect(queriesEjecutadas[1]).not.toContain('SKIP LOCKED');
+  });
+});

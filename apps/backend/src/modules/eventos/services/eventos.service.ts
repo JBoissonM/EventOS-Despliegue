@@ -418,7 +418,7 @@ export class EventosService {
     let movimientos: MovimientoBitacoraItem[] = registros.map((reg) => {
       const ev = mapaEventos.get(reg.idEvento);
       const sub = mapaSubeventos.get(reg.idSubEvento);
-      const idActor = reg.idUsuarioActor ?? ev?.idOrganizador ?? null;
+      const idActor = reg.idUsuarioActor ?? null;
       const usr = idActor ? mapaUsuarios.get(idActor) : undefined;
 
       const fechaObj = reg.fechaHoraCambio

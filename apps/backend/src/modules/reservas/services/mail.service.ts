@@ -1054,4 +1054,54 @@ export class MailService {
       );
     }
   }
+
+  /** Envía aviso al organizador cuando una solicitud nueva o de modificación vence sin dictamen. */
+  async enviarNotificacionSolicitudVencida(datos: {
+    destinatario: string;
+    nombreDestinatario: string;
+    nombreEvento: string;
+    tipo: 'nueva' | 'modificacion';
+    motivo: string;
+  }): Promise<void> {
+    const nombreDestinatario = this.escaparHtml(
+      datos.nombreDestinatario || 'Organizador',
+    );
+    const nombreEvento = this.escaparHtml(datos.nombreEvento);
+    const motivoHtml = this.escaparHtml(datos.motivo).replace(/\r?\n/g, '<br>');
+
+    const esModificacion = datos.tipo === 'modificacion';
+    const encabezado = esModificacion
+      ? 'Solicitud de Modificación Vencida - EventOS'
+      : 'Solicitud de Evento Vencida - EventOS';
+    const asunto = esModificacion
+      ? `Solicitud de modificación vencida: ${datos.nombreEvento} - EventOS`
+      : `Solicitud de evento vencida: ${datos.nombreEvento} - EventOS`;
+
+    const mensajePrincipal = esModificacion
+      ? `Te informamos que tu solicitud de modificación logística para el evento <strong>${nombreEvento}</strong> venció sin recibir dictamen de Subdirección antes de la fecha propuesta, por lo que fue rechazada automáticamente. Tu evento aprobado continúa vigente con su programación y recinto originales.`
+      : `Te informamos que tu solicitud para el evento <strong>${nombreEvento}</strong> no recibió dictamen de Subdirección antes de la fecha programada, por lo que fue rechazada automáticamente y los espacios solicitados fueron liberados. Si deseas realizar el evento, puedes registrar una nueva solicitud con fechas futuras.`;
+
+    const cuerpoHtml = `
+      <p>Hola <strong>${nombreDestinatario}</strong>,</p>
+      <p>${mensajePrincipal}</p>
+
+      <div style="margin-top: 20px; padding: 12px 14px; background-color: #fef2f2; border-left: 4px solid #dc2626; border-radius: 4px; font-size: 14px; color: #991b1b; line-height: 1.5;">
+        <strong>Motivo del rechazo automático:</strong><br>
+        ${motivoHtml}
+      </div>
+    `;
+
+    const html = this.construirHtmlCorreoInstitucional(
+      encabezado,
+      cuerpoHtml,
+      'Puedes consultar el estado actualizado de tus solicitudes en la sección "Mis Eventos" dentro de EventOS.',
+    );
+
+    await this.enviarCorreoSeguro(
+      datos.destinatario,
+      asunto,
+      html,
+      `aviso de solicitud vencida (${datos.tipo})`,
+    );
+  }
 }
