@@ -927,7 +927,10 @@ export class ReservationsService {
             where: { idUsuario: idUsuario }
         });
 
-        const reservasConBoleto = reservas.filter((reserva) => Boolean(reserva.idBoleto));
+        const reservasConBoleto = reservas.filter(
+            (reserva): reserva is typeof reserva & { idBoleto: number } =>
+                reserva.idBoleto !== null && reserva.idBoleto !== undefined && reserva.idBoleto > 0,
+        );
         if (reservasConBoleto.length === 0) {
             return [];
         }
