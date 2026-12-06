@@ -167,10 +167,8 @@ export class ReservationsService {
             if (!autorizado) {
                 const invitadoRows = await this.dataSource.manager.query(
                     `SELECT 1
-                     FROM "invitacionEvento" ie
-                     JOIN usuario u ON u."idUsuario" = $2
-                     WHERE ie."idSubEvento" = $1
-                       AND (ie."idUsuario" = $2 OR LOWER(ie.correo) = LOWER(u.correo))
+                     FROM "invitacionEvento"
+                     WHERE "idSubEvento" = $1 AND "idUsuario" = $2
                      LIMIT 1`,
                     [idSubEvento, idUsuario],
                 );
