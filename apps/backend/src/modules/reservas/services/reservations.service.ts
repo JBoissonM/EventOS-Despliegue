@@ -927,7 +927,88 @@ export class ReservationsService {
             where: { idUsuario: idUsuario }
         });
 
+        const reservasConBoleto = reservas.filter((reserva) => Boolean(reserva.idBoleto));
+        if (reservasConBoleto.length === 0) {
+            return [];
+        }
+
+        const idBoletos = [...new Set(reservasConBoleto.map((r) => r.idBoleto))];
+        const idSubEventos = [
+            ...new Set(
+                reservasConBoleto
+                    .map((r) => r.idSubEvento)
+                    .filter((id): id is number => Boolean(id)),
+            ),
+        ];
+
+        const [boletos, subEventos, ponentesRaw] = await Promise.all([
+            this.boletoRepo.find({ where: { idBoleto: In(idBoletos) } }),
+            idSubEventos.length > 0
+                ? this.subEventoRepo.find({ where: { idSubEvento: In(idSubEventos) } })
+                : Promise.resolve([] as SubEventoEntity[]),
+            idSubEventos.length > 0
+                ? this.dataSource.query(
+                    `SELECT "idSubEvento", "idPonente", nombre, "apellidoPa", "apellidoMa", correo
+                     FROM ponente
+                     WHERE "idSubEvento" = ANY($1)`,
+                    [idSubEventos],
+                )
+                : Promise.resolve([] as any[]),
+        ]);
+
+        const idFechas = [
+            ...new Set(subEventos.map((s) => s.idFecha).filter((id): id is number => Boolean(id))),
+        ];
+        const idEventos = [
+            ...new Set(subEventos.map((s) => s.idEvento).filter((id): id is number => Boolean(id))),
+        ];
+        const idRecintos = [
+            ...new Set(subEventos.map((s) => s.idRecinto).filter((id): id is number => Boolean(id))),
+        ];
+        const idAsientos = [
+            ...new Set(boletos.map((b) => b.idAsiento).filter((id): id is number => Boolean(id))),
+        ];
+
+        const [fechas, eventos, recintos, asientos] = await Promise.all([
+            idFechas.length > 0
+                ? this.fechaRepo.find({ where: { idFecha: In(idFechas) } })
+                : Promise.resolve([] as FechaEntity[]),
+            idEventos.length > 0
+                ? this.eventoRepo.find({ where: { idEvento: In(idEventos) } })
+                : Promise.resolve([] as EventoEntity[]),
+            idRecintos.length > 0
+                ? this.recintoRepo.find({ where: { idRecinto: In(idRecintos) } })
+                : Promise.resolve([] as RecintoEntity[]),
+            idAsientos.length > 0
+                ? this.asientoRepo.find({ where: { idAsiento: In(idAsientos) } })
+                : Promise.resolve([] as AsientoEntity[]),
+        ]);
+
+        const boletoPorId = new Map(boletos.map((b) => [b.idBoleto, b]));
+        const subEventoPorId = new Map(subEventos.map((s) => [s.idSubEvento, s]));
+        const fechaPorId = new Map(fechas.map((f) => [f.idFecha, f]));
+        const eventoPorId = new Map(eventos.map((e) => [e.idEvento, e]));
+        const recintoPorId = new Map(recintos.map((r) => [r.idRecinto, r]));
+        const asientoPorId = new Map(asientos.map((a) => [a.idAsiento, a]));
+
+        const ponentesPorSubEvento = new Map<number, Array<{
+            idPonente: number;
+            nombreCompleto: string;
+            correo: string | null;
+        }>>();
+        for (const p of ponentesRaw) {
+            const idSubEvento = Number(p.idSubEvento);
+            const lista = ponentesPorSubEvento.get(idSubEvento) ?? [];
+            lista.push({
+                idPonente: p.idPonente,
+                nombreCompleto: `${p.nombre} ${p.apellidoPa}${p.apellidoMa ? ' ' + p.apellidoMa : ''}`.trim(),
+                correo: p.correo,
+            });
+            ponentesPorSubEvento.set(idSubEvento, lista);
+        }
+
         const misBoletos = [];
+        const boletosExpiradosIds: number[] = [];
 
         const mapaAlcance: Record<number, string> = {
             [AlcanceEvento.PUBLICO]: 'Público',
@@ -947,19 +1028,15 @@ export class ReservationsService {
             [EstadoBoleto.CANCELADO]: 'Cancelado',
         };
 
-        for (const reserva of reservas) {
-            if (!reserva.idBoleto) continue;
-
-            const boleto = await this.boletoRepo.findOne({ where: { idBoleto: reserva.idBoleto } });
+        for (const reserva of reservasConBoleto) {
+            const boleto = boletoPorId.get(reserva.idBoleto);
             if (!boleto) continue;
 
-            const subEvento = await this.subEventoRepo.findOne({ where: { idSubEvento: reserva.idSubEvento } });
+            const subEvento = subEventoPorId.get(reserva.idSubEvento);
             if (!subEvento) continue;
 
-            const fechaEvento = await this.fechaRepo.findOne({ where: { idFecha: subEvento.idFecha } });
+            const fechaEvento = fechaPorId.get(subEvento.idFecha);
             if (!fechaEvento) continue;
-
-            const limiteTerminoEvento = construirFechaEnCdmx(String(fechaEvento.fecha), fechaEvento.horaFin);
 
             if (
                 esModalidadConQr(subEvento.idModalidadAcceso) &&
@@ -967,51 +1044,13 @@ export class ReservationsService {
                 boleto.idEstadoBoleto === EstadoBoleto.VALIDO
             ) {
                 boleto.idEstadoBoleto = EstadoBoleto.CANCELADO;
-                await this.boletoRepo.save(boleto);
+                boletosExpiradosIds.push(boleto.idBoleto);
             }
 
-            const evento = await this.eventoRepo.findOne({ where: { idEvento: subEvento.idEvento } });
-            const recinto = await this.recintoRepo.findOne({ where: { idRecinto: subEvento.idRecinto } });
-
-            // Obtener asiento si el boleto tiene uno asignado
-            let filaAsiento: string | null = null;
-            let numeroAsiento: number | null = null;
-            if (boleto.idAsiento) {
-                const asiento = await this.asientoRepo.findOne({ where: { idAsiento: boleto.idAsiento } });
-                if (asiento) {
-                    filaAsiento = asiento.fila;
-                    numeroAsiento = asiento.numero;
-                }
-            }
-
-            // Obtener ponentes 
-            const ponentesRaw = await this.dataSource.query(
-                `SELECT "idPonente", nombre, "apellidoPa", "apellidoMa", correo
-                 FROM ponente
-                 WHERE "idSubEvento" = $1`,
-                [subEvento.idSubEvento]
-            );
-
-            const ponentes = ponentesRaw.map((p: any) => ({
-                idPonente: p.idPonente,
-                nombreCompleto: `${p.nombre} ${p.apellidoPa}${p.apellidoMa ? ' ' + p.apellidoMa : ''}`.trim(),
-                correo: p.correo,
-            }));
-
-            
-            let qrImagenBase64: string | null = null;
-            if (
-                esModalidadConQr(subEvento.idModalidadAcceso) &&
-                boleto.idEstadoBoleto === EstadoBoleto.VALIDO
-            ) {
-                const infoBoleto = {
-                    idBoleto: boleto.idBoleto,
-                    idEvento: subEvento.idEvento,
-                    idUsuario: idUsuario,
-                };
-                const { qrBase64 } = await this.qrService.generateQrCode(infoBoleto, limiteTerminoEvento);
-                qrImagenBase64 = qrBase64;
-            }
+            const evento = eventoPorId.get(subEvento.idEvento);
+            const recinto = recintoPorId.get(subEvento.idRecinto);
+            const asiento = boleto.idAsiento ? asientoPorId.get(boleto.idAsiento) : undefined;
+            const posterUrl = evento ? this.storageService.resolvePublicUrl(evento.poster) : null;
 
             misBoletos.push({
                 // campos solicitados por el miguelon
@@ -1027,18 +1066,25 @@ export class ReservationsService {
                 recinto: recinto ? recinto.nombre : '',
                 fechaGeneracion: boleto.fechaGeneracion,
 
-                // Campos adicionales 
+                // Campos adicionales
                 estadoBoletoTexto: mapaEstadoTexto[boleto.idEstadoBoleto] ?? 'Desconocido',
                 etiquetaEstado: mapaEtiquetaUI[boleto.idEstadoBoleto] ?? 'Cancelado',
-                poster: evento ? this.storageService.resolvePublicUrl(evento.poster) : null,
-                posterUrl: evento ? this.storageService.resolvePublicUrl(evento.poster) : null,
+                poster: posterUrl,
+                posterUrl,
                 alcance: evento?.idAlcance ? mapaAlcance[evento.idAlcance] : 'Público',
                 idModalidadAcceso: subEvento.idModalidadAcceso,
-                filaAsiento,
-                numeroAsiento,
-                ponentes,
-                qrImagenBase64,
+                filaAsiento: asiento ? asiento.fila : null,
+                numeroAsiento: asiento ? asiento.numero : null,
+                ponentes: ponentesPorSubEvento.get(subEvento.idSubEvento) ?? [],
+                qrImagenBase64: null,
             });
+        }
+
+        if (boletosExpiradosIds.length > 0) {
+            await this.boletoRepo.update(
+                { idBoleto: In([...new Set(boletosExpiradosIds)]) },
+                { idEstadoBoleto: EstadoBoleto.CANCELADO },
+            );
         }
 
         // Ordenar por fecha de evento más próxima de hoy en adelante (pasados al final)
