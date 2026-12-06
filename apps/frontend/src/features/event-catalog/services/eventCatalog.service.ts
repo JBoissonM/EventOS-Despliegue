@@ -2,7 +2,7 @@ import { EstadoSubEvento } from "@eventos/shared";
 import { apiRequest } from "../../../lib/apiClient";
 import type { CatalogEventApi } from "../types/eventCatalog.types";
 
-interface CatalogEventSummary {
+interface CatalogEventSummary extends Partial<CatalogEventApi> {
   idEvento: number;
 }
 
@@ -32,6 +32,61 @@ function nowInMexico() {
   };
 }
 
+function normalizarEventoCatalogo(
+  event: CatalogEventApi,
+  expectedId: number,
+  now: { date: string; time: string },
+): CatalogEventApi | null {
+  if (
+    !event ||
+    typeof event !== "object" ||
+    event.idEvento !== expectedId ||
+    typeof event.nombre !== "string" ||
+    (event.poster != null && typeof event.poster !== "string") ||
+    !Array.isArray(event.subEventos)
+  ) {
+    throw new Error("Detalle de evento inválido.");
+  }
+
+  const subEventos = event.subEventos.filter((activity) => {
+    if (
+      !activity ||
+      typeof activity.nombre !== "string" ||
+      typeof activity.estado !== "string" ||
+      (activity.fecha != null &&
+        (
+          typeof activity.fecha.fecha !== "string" ||
+          typeof activity.fecha.horaInicio !== "string" ||
+          typeof activity.fecha.horaFin !== "string"
+        )) ||
+      (activity.recinto != null &&
+        typeof activity.recinto.nombre !== "string")
+    ) {
+      throw new Error("Actividad inválida.");
+    }
+
+    const date = activity.fecha?.fecha?.slice(0, 10);
+    const endTime = activity.fecha?.horaFin?.slice(0, 8);
+
+    if (
+      activity.estado !== EstadoSubEvento.ACEPTADO ||
+      !date ||
+      !endTime
+    ) {
+      return false;
+    }
+
+    return (
+      date > now.date ||
+      (date === now.date && endTime > now.time)
+    );
+  });
+
+  return subEventos.length > 0
+    ? { ...event, subEventos }
+    : null;
+}
+
 export const eventCatalogService = {
   async getEvents(signal?: AbortSignal): Promise<CatalogEventsResult> {
     const summaries = await apiRequest<CatalogEventSummary[]>(
@@ -59,59 +114,15 @@ export const eventCatalogService = {
           throw new Error("Identificador de evento inválido.");
         }
 
-        const event = await apiRequest<CatalogEventApi>(
-          `eventos/${summary.idEvento}`,
-          { signal },
-        );
+        const event =
+          Array.isArray(summary.subEventos) && typeof summary.nombre === "string"
+            ? (summary as CatalogEventApi)
+            : await apiRequest<CatalogEventApi>(
+                `eventos/${summary.idEvento}`,
+                { signal },
+              );
 
-        if (
-          !event ||
-          typeof event !== "object" ||
-          event.idEvento !== summary.idEvento ||
-          typeof event.nombre !== "string" ||
-          (event.poster != null && typeof event.poster !== "string") ||
-          !Array.isArray(event.subEventos)
-        ) {
-          throw new Error("Detalle de evento inválido.");
-        }
-
-        const subEventos = event.subEventos.filter((activity) => {
-          if (
-            !activity ||
-            typeof activity.nombre !== "string" ||
-            typeof activity.estado !== "string" ||
-            (activity.fecha != null &&
-              (
-                typeof activity.fecha.fecha !== "string" ||
-                typeof activity.fecha.horaInicio !== "string" ||
-                typeof activity.fecha.horaFin !== "string"
-              )) ||
-            (activity.recinto != null &&
-              typeof activity.recinto.nombre !== "string")
-          ) {
-            throw new Error("Actividad inválida.");
-          }
-
-          const date = activity.fecha?.fecha?.slice(0, 10);
-          const endTime = activity.fecha?.horaFin?.slice(0, 8);
-
-          if (
-            activity.estado !== EstadoSubEvento.ACEPTADO ||
-            !date ||
-            !endTime
-          ) {
-            return false;
-          }
-
-          return (
-            date > now.date ||
-            (date === now.date && endTime > now.time)
-          );
-        });
-
-        return subEventos.length > 0
-          ? { ...event, subEventos }
-          : null;
+        return normalizarEventoCatalogo(event, summary.idEvento, now);
       }),
     );
 
