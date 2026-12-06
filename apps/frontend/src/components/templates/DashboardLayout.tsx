@@ -45,7 +45,7 @@ export function DashboardLayout({ perfilValidado }: DashboardLayoutProps) {
         userRole={rolNavbar}
         userId={perfil.idUsuario}
       />
-      <main className="flex flex-1 flex-col px-4 py-6 sm:px-7 sm:py-8">
+      <main className="flex flex-1 flex-col px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
         <Outlet />
       </main>
     </div>

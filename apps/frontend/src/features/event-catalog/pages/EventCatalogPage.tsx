@@ -582,7 +582,7 @@ function EventCatalogContent() {
             <button
               type="button"
               onClick={retry}
-              className="inline-flex cursor-pointer items-center justify-center rounded-md bg-eventos-primary px-5 py-2 font-semibold text-eventos-on-primary hover:bg-eventos-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary"
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-eventos-primary px-5 py-2.5 text-base font-semibold text-eventos-on-primary hover:bg-eventos-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary sm:min-h-10 sm:py-2 sm:text-sm"
             >
               Reintentar
             </button>
@@ -599,7 +599,7 @@ function EventCatalogContent() {
               <button
                 type="button"
                 onClick={retry}
-                className="inline-flex cursor-pointer items-center justify-center rounded-md bg-eventos-primary px-4 py-2 text-sm font-semibold text-eventos-on-primary hover:bg-eventos-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary"
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-eventos-primary px-4 py-2 text-base font-semibold text-eventos-on-primary hover:bg-eventos-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary sm:min-h-10 sm:text-sm"
               >
                 Reintentar carga
               </button>

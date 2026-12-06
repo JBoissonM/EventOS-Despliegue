@@ -153,14 +153,14 @@ export function Navbar({ userRole, userId }: NavbarProps) {
           Event-Os
         </span>
 
-        <div className="hidden items-center gap-3 lg:flex 2xl:gap-6">
+        <div className="hidden items-center gap-2 lg:flex xl:gap-4 2xl:gap-6">
           <div className="flex items-center gap-1 xl:gap-2">
             {navLinks.map((link) => (
               <NavLink
                 key={`${link.to}-${link.label}`}
                 to={link.to}
                 className={({ isActive }) =>
-                  `rounded-md px-2 py-2 text-sm text-eventos-navbar-link transition-colors hover:text-eventos-on-primary hover:underline ${keyboardFocus} ${isActive ? "font-semibold underline underline-offset-4" : ""}`
+                  `inline-flex min-h-10 items-center rounded-md px-2.5 py-2 text-sm text-eventos-navbar-link transition-colors hover:text-eventos-on-primary hover:underline xl:text-base ${keyboardFocus} ${isActive ? "font-semibold underline underline-offset-4" : ""}`
                 }
               >
                 {link.label}
@@ -172,9 +172,9 @@ export function Navbar({ userRole, userId }: NavbarProps) {
             <Link
               to="/perfil"
               aria-label="Perfil de usuario"
-              className={`inline-flex h-10 w-10 items-center justify-center rounded-md text-eventos-navbar-link transition-colors hover:text-eventos-on-primary ${keyboardFocus}`}
+              className={`inline-flex h-11 w-11 items-center justify-center rounded-md text-eventos-navbar-link transition-colors hover:text-eventos-on-primary ${keyboardFocus}`}
             >
-              <CircleUserRound size={27} aria-hidden="true" />
+              <CircleUserRound size={26} aria-hidden="true" />
             </Link>
           </div>
         </div>
@@ -207,7 +207,7 @@ export function Navbar({ userRole, userId }: NavbarProps) {
               to={link.to}
               onClick={() => setMobileMenuOpen(false)}
               className={({ isActive }) =>
-                `rounded-md px-3 py-3 text-sm text-eventos-navbar-link transition-colors hover:bg-eventos-action-hover hover:text-eventos-on-primary ${keyboardFocus} ${isActive ? "bg-eventos-action-hover font-semibold" : ""}`
+                `flex min-h-11 items-center rounded-md px-3 py-2.5 text-base text-eventos-navbar-link transition-colors hover:bg-eventos-action-hover hover:text-eventos-on-primary ${keyboardFocus} ${isActive ? "bg-eventos-action-hover font-semibold" : ""}`
               }
             >
               {link.label}
@@ -216,9 +216,9 @@ export function Navbar({ userRole, userId }: NavbarProps) {
           <Link
             to="/perfil"
             onClick={() => setMobileMenuOpen(false)}
-            className={`mt-2 flex items-center gap-2 rounded-md border-t border-eventos-navbar-divider px-3 py-3 text-sm text-eventos-navbar-link transition-colors hover:bg-eventos-action-hover hover:text-eventos-on-primary ${keyboardFocus}`}
+            className={`mt-2 flex min-h-11 items-center gap-2.5 rounded-md border-t border-eventos-navbar-divider px-3 py-2.5 text-base text-eventos-navbar-link transition-colors hover:bg-eventos-action-hover hover:text-eventos-on-primary ${keyboardFocus}`}
           >
-            <CircleUserRound size={21} aria-hidden="true" />
+            <CircleUserRound size={22} aria-hidden="true" />
             Perfil de usuario
           </Link>
         </div>

@@ -22,8 +22,8 @@ const variantStyles = {
 };
 
 const sizeStyles = {
-  sm: "min-h-9 px-3 text-xs",
-  md: "min-h-10 px-4 text-sm",
+  sm: "min-h-11 px-3.5 text-sm sm:min-h-9 sm:px-3 sm:text-xs",
+  md: "min-h-11 px-4 text-base sm:min-h-10 sm:text-sm",
   lg: "min-h-12 px-6 text-base",
 };
 

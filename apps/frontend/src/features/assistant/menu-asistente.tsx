@@ -200,7 +200,7 @@ export function MenuAsistente() {
       <div className="space-y-10 text-eventos-body-text">
         <section>
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-            <h2 className="flex items-center gap-2 text-xl font-bold text-eventos-ink">
+            <h2 className="flex items-center gap-2 text-eventos-heading font-bold text-eventos-ink">
               Eventos Próximos
               <InfoTooltip
                 ariaLabel="Información sobre eventos próximos"
@@ -229,7 +229,7 @@ export function MenuAsistente() {
               <button
                 type="button"
                 onClick={retry}
-                className="rounded-md bg-eventos-primary px-4 py-2 text-sm font-semibold text-eventos-on-primary hover:bg-eventos-action-hover"
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-eventos-primary px-4 py-2 text-base font-semibold text-eventos-on-primary hover:bg-eventos-action-hover sm:min-h-10 sm:text-sm"
               >
                 Reintentar
               </button>
@@ -258,7 +258,7 @@ export function MenuAsistente() {
                 <button
                   type="button"
                   onClick={retry}
-                  className="rounded-md bg-eventos-primary px-4 py-2 text-sm font-semibold text-eventos-on-primary hover:bg-eventos-action-hover"
+                  className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-eventos-primary px-4 py-2 text-base font-semibold text-eventos-on-primary hover:bg-eventos-action-hover sm:min-h-10 sm:text-sm"
                 >
                   Reintentar carga
                 </button>
@@ -282,13 +282,13 @@ export function MenuAsistente() {
             eventosProximos.length === 0 &&
             failedCount === 0 && (
             <div className="rounded-xl border border-dashed border-eventos-panel-border bg-eventos-surface px-5 py-12 text-center">
-              <p className="text-lg font-bold text-eventos-ink">
+              <p className="text-eventos-heading font-bold text-eventos-ink">
                 Sin eventos próximos
               </p>
 
               <Link
                 to="/asistente/cartelera"
-                className="mt-3 inline-block text-sm font-semibold text-eventos-primary hover:underline"
+                className="mt-3 inline-flex min-h-11 items-center text-base font-semibold text-eventos-primary hover:underline sm:min-h-9 sm:text-sm"
               >
                 Ir a la cartelera
               </Link>
@@ -298,7 +298,7 @@ export function MenuAsistente() {
 
         <section className="space-y-5 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <h2 className="flex items-center gap-2 text-xl font-bold text-eventos-ink">
+            <h2 className="flex items-center gap-2 text-eventos-heading font-bold text-eventos-ink">
               Mi Agenda
               <InfoTooltip
                 ariaLabel="Información sobre mi agenda"
@@ -345,7 +345,7 @@ export function MenuAsistente() {
               <button
                 type="button"
                 onClick={agenda.refresh}
-                className="rounded-md bg-eventos-primary px-4 py-2 text-sm font-semibold text-eventos-on-primary hover:bg-eventos-action-hover"
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-eventos-primary px-4 py-2 text-base font-semibold text-eventos-on-primary hover:bg-eventos-action-hover sm:min-h-10 sm:text-sm"
               >
                 Reintentar
               </button>
@@ -385,17 +385,17 @@ export function MenuAsistente() {
 
           {agenda.status === "success" && agendaItems.length === 0 && (
             <div className="rounded-xl border border-dashed border-eventos-panel-border bg-eventos-surface px-5 py-12 text-center">
-              <p className="text-lg font-bold text-eventos-ink">
+              <p className="text-eventos-heading font-bold text-eventos-ink">
                 Sin eventos agendados
               </p>
 
-              <p className="mt-2 text-sm text-eventos-muted-text">
+              <p className="mt-2 text-sm sm:text-base text-eventos-muted-text">
                 No tienes asistencias activas próximas.
               </p>
 
               <Link
                 to="/asistente/cartelera"
-                className="mt-3 inline-block text-sm font-semibold text-eventos-primary hover:underline"
+                className="mt-3 inline-flex min-h-11 items-center text-base font-semibold text-eventos-primary hover:underline sm:min-h-9 sm:text-sm"
               >
                 Explorar eventos
               </Link>

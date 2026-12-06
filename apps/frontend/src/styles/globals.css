@@ -60,6 +60,9 @@
   --color-eventos-navbar-link: #E7E5E4;
   --color-eventos-navbar-focus: var(--color-eventos-on-primary);
   --text-eventos-brand: clamp(1.5rem, 1.25rem + 1vw, 1.875rem);
+  --text-eventos-title: clamp(1.375rem, 1.15rem + 1vw, 1.875rem);
+  --text-eventos-heading: clamp(1.125rem, 1.02rem + 0.5vw, 1.375rem);
+  --text-eventos-card-title: clamp(1.0625rem, 1rem + 0.35vw, 1.1875rem);
 }
 
 /* Ocultar el botón nativo de mostrar contraseña en Microsoft Edge e Internet Explorer */
@@ -69,6 +72,15 @@ input::-ms-clear {
 }
 
 @layer base {
+  html {
+    font-size: 16px;
+  }
+
+  body {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
   select,
   option {
     font-family: var(--font-merriweather);
