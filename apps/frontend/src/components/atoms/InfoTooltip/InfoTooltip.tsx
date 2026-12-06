@@ -196,13 +196,13 @@ export function InfoTooltip({
           }
           setFocused(false);
         }}
-        className={`inline-flex cursor-pointer items-center justify-center rounded-full p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary ${
-          pinned
-            ? "bg-secondary/15 text-secondary"
-            : "text-secondary hover:bg-secondary/10 hover:text-secondary/80"
+        className={`relative inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-all before:absolute before:-inset-2 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 sm:before:inset-0 ${
+          isOpen
+            ? "border-secondary bg-secondary text-white shadow-[0_0_0_4px_rgba(27,88,95,0.24)]"
+            : "border-secondary/45 bg-secondary/12 text-secondary shadow-[0_0_0_3px_rgba(27,88,95,0.12),0_0_10px_rgba(27,88,95,0.22)] hover:border-secondary hover:bg-secondary/20 hover:shadow-[0_0_0_4px_rgba(27,88,95,0.2)]"
         }`}
       >
-        <Info size={15} aria-hidden="true" />
+        <Info size={18} strokeWidth={2.2} aria-hidden="true" />
       </button>
 
       {isOpen &&
@@ -222,7 +222,7 @@ export function InfoTooltip({
                 ? { top: `${position.top}px`, left: `${position.left}px` }
                 : { top: "-9999px", left: "-9999px", visibility: "hidden" }
             }
-            className={`fixed z-[70] max-w-[calc(100vw-24px)] rounded-lg border border-eventos-panel-border bg-white p-3 font-merriweather text-xs font-normal leading-relaxed text-eventos-body-text shadow-xl ${widthClassName}`}
+            className={`fixed z-[70] max-w-[calc(100vw-24px)] rounded-lg border border-eventos-panel-border bg-white p-3.5 font-merriweather text-sm font-normal leading-relaxed text-eventos-body-text shadow-xl ${widthClassName}`}
           >
             {content}
           </div>,
