@@ -195,7 +195,12 @@ export class ReservationsService {
         }
 
         if (recinto.idEstadoRecinto !== EstadoRecinto.HABILITADO) {
-            throw new ConflictException('El recinto asignado a este evento no se encuentra habilitado.');
+            // Con código para que el frontend lo distinga de un error de servidor o de base de datos
+            throw errorRetencion(
+                ConflictException,
+                'RECINTO_INHABILITADO',
+                'El recinto asignado a este evento no se encuentra habilitado.',
+            );
         }
 
         const aforoRealRecinto = await this.obtenerAforoRealRecinto(
@@ -377,8 +382,16 @@ export class ReservationsService {
             where: { idRecinto: subEvento.idRecinto } 
         });
         
-        if (!recinto || recinto.idEstadoRecinto !== EstadoRecinto.HABILITADO) {
+        if (!recinto) {
             throw new ConflictException('El recinto del evento no está disponible.');
+        }
+
+        if (recinto.idEstadoRecinto !== EstadoRecinto.HABILITADO) {
+            throw errorRetencion(
+                ConflictException,
+                'RECINTO_INHABILITADO',
+                'El recinto asignado a este evento no se encuentra habilitado.',
+            );
         }
         
         const requiereAsiento =

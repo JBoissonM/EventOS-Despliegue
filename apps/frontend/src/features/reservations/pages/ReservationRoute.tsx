@@ -60,6 +60,7 @@ export function ReservationRoute() {
     isLoading,
     isRefreshing,
     error: availabilityError,
+    errorKind: availabilityErrorKind,
     refresh,
   } = useReservationAvailability(
     validIds ? activityId : null,
@@ -150,7 +151,7 @@ export function ReservationRoute() {
     );
   }
 
-  if (isLoading && !availability) {
+  if (isLoading && !availability && !availabilityError) {
     return (
       <p
         role="status"
@@ -158,6 +159,36 @@ export function ReservationRoute() {
       >
         Consultando disponibilidad...
       </p>
+    );
+  }
+
+  if (
+    (!availability ||
+      availability.idSubEvento !== activity.idSubEvento) &&
+    availabilityErrorKind === "recinto-inhabilitado"
+  ) {
+    // No es un fallo temporal: no se ofrece "Reintentar". La página se sigue
+    // actualizando sola y se recupera si el recinto vuelve a habilitarse.
+    return (
+      <section className="mx-auto max-w-3xl space-y-4 p-6 text-eventos-body-text">
+        <h1 className="text-2xl font-bold text-eventos-ink">
+          Reservaciones no disponibles
+        </h1>
+
+        <p role="status">{availabilityError}</p>
+
+        <p>
+          Por ahora no es posible reservar en esta actividad. Esta página se
+          actualizará sola cuando el recinto vuelva a estar habilitado.
+        </p>
+
+        <Link
+          to={backPath}
+          className="font-semibold text-eventos-primary underline"
+        >
+          {backLabel}
+        </Link>
+      </section>
     );
   }
 
@@ -180,9 +211,10 @@ export function ReservationRoute() {
           <button
             type="button"
             onClick={refresh}
-            className="rounded-md bg-eventos-primary px-4 py-2 font-semibold text-eventos-on-primary"
+            disabled={isLoading}
+            className="rounded-md bg-eventos-primary px-4 py-2 font-semibold text-eventos-on-primary disabled:opacity-60"
           >
-            Reintentar
+            {isLoading ? "Consultando..." : "Reintentar"}
           </button>
 
           <Link
