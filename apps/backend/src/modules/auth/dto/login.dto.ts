@@ -1,5 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 
 export class LoginDto {
   @ApiProperty({ example: 'organizador@ipn.mx' })
@@ -10,6 +17,9 @@ export class LoginDto {
   correo: string;
 
   @ApiProperty({ example: 'Admin123!' })
+  @Matches(/^\S*$/, {
+    message: 'La contraseña no puede contener espacios.',
+  })
   @MaxLength(72, { message: 'Credenciales incorrectas o inexistentes.' })
   @IsNotEmpty({ message: 'Por favor, completa todos los campos obligatorios.' })
   @IsString({ message: 'Por favor, completa todos los campos obligatorios.' })

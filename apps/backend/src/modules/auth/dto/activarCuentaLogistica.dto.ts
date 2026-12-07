@@ -58,6 +58,9 @@ export class ActivarCuentaLogisticaDto {
   apellidoMa?: string;
 
   @ApiProperty({ example: 'Password123!' })
+  @Matches(/^\S*$/, {
+    message: 'La contraseña no puede contener espacios.',
+  })
   @IsNotEmpty({ message: 'La contraseña es obligatoria.' })
   @IsString({ message: 'La contraseña debe ser una cadena de texto.' })
   @MinLength(8, {

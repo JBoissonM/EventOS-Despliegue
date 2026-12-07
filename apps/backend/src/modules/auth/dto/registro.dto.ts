@@ -11,7 +11,7 @@ import {
 } from 'class-validator';
 
 const SOLO_LETRAS_REGEX = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/;
-const PASSWORD_COMPLEJIDAD_REGEX = /^(?=.*[a-zA-Z])(?=.*\d).{8,72}$/;
+const PASSWORD_COMPLEJIDAD_REGEX = /^(?=.*[a-zA-Z])(?=.*\d)\S{8,72}$/;
 
 export class RegistroDto {
   @ApiProperty({ description: 'Nombre del usuario', example: 'Juan' })
@@ -95,6 +95,9 @@ export class RegistroDto {
   @ApiProperty({
     description: 'Contraseña de la cuenta',
     example: 'Password123!',
+  })
+  @Matches(/^\S*$/, {
+    message: 'La contraseña no puede contener espacios.',
   })
   @Matches(PASSWORD_COMPLEJIDAD_REGEX, {
     message:

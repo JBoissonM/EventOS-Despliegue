@@ -8,6 +8,7 @@ import {
   IsString,
   Matches,
   MaxLength,
+  Min,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -43,14 +44,14 @@ export class CrearSubEventoDto implements SubeventoPayload {
   })
   idModalidadAcceso?: ModalidadAcceso;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ nullable: true, minimum: 2 })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
     value === undefined || value === null || value === '' ? null : Number(value),
   )
   @IsInt({ message: 'El cupo máximo de asistentes debe ser un número entero.' })
-  @IsPositive({
-    message: 'El cupo máximo de asistentes debe ser un número positivo mayor a cero.',
+  @Min(2, {
+    message: 'El cupo máximo de asistentes debe ser de al menos 2 personas.',
   })
   cupoMaximo?: number | null;
 
@@ -73,4 +74,3 @@ export class CrearSubEventoDto implements SubeventoPayload {
   })
   horaFin: string;
 }
-
