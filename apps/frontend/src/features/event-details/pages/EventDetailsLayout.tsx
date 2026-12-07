@@ -54,16 +54,24 @@ export function EventDetailsLayout() {
       setRevalidacion((actual) => actual + 1);
     };
 
+    const sincronizarEntrePestanas = (evento: StorageEvent) => {
+      if (evento.key === "token" || evento.key === null) {
+        solicitarRevalidacion();
+      }
+    };
+
     window.addEventListener(
       SESSION_REVALIDATION_EVENT,
       solicitarRevalidacion,
     );
+    window.addEventListener("storage", sincronizarEntrePestanas);
 
     return () => {
       window.removeEventListener(
         SESSION_REVALIDATION_EVENT,
         solicitarRevalidacion,
       );
+      window.removeEventListener("storage", sincronizarEntrePestanas);
     };
   }, []);
 
