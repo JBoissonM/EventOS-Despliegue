@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { Info } from "lucide-react";
+import { CircleHelp, Info } from "lucide-react";
 
 export interface InfoTooltipProps {
   content: ReactNode;
@@ -16,6 +16,8 @@ export interface InfoTooltipProps {
   align?: "auto" | "left" | "center" | "right";
   side?: "auto" | "top" | "bottom";
   widthClassName?: string;
+  variant?: "icon" | "ayuda";
+  triggerText?: string;
   className?: string;
 }
 
@@ -32,6 +34,8 @@ export function InfoTooltip({
   align = "auto",
   side = "auto",
   widthClassName = "w-72 sm:w-80",
+  variant = "icon",
+  triggerText = "Ayuda",
   className = "",
 }: InfoTooltipProps) {
   const tooltipId = useId();
@@ -196,13 +200,24 @@ export function InfoTooltip({
           }
           setFocused(false);
         }}
-        className={`inline-flex cursor-pointer items-center justify-center rounded-full p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary ${
-          pinned
-            ? "bg-secondary/15 text-secondary"
-            : "text-secondary hover:bg-secondary/10 hover:text-secondary/80"
+        className={`relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors before:absolute before:-inset-2.5 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 sm:before:inset-0 ${
+          variant === "ayuda"
+            ? "h-6 gap-1 px-2 text-xs font-semibold"
+            : "size-6"
+        } ${
+          isOpen
+            ? "border-secondary bg-secondary text-white shadow-sm"
+            : "border-secondary/30 bg-secondary/8 text-secondary hover:border-secondary/60 hover:bg-secondary/15"
         }`}
       >
-        <Info size={15} aria-hidden="true" />
+        {variant === "ayuda" ? (
+          <>
+            <CircleHelp size={14} strokeWidth={2} aria-hidden="true" />
+            <span>{triggerText}</span>
+          </>
+        ) : (
+          <Info size={16} strokeWidth={2} aria-hidden="true" />
+        )}
       </button>
 
       {isOpen &&
@@ -222,7 +237,7 @@ export function InfoTooltip({
                 ? { top: `${position.top}px`, left: `${position.left}px` }
                 : { top: "-9999px", left: "-9999px", visibility: "hidden" }
             }
-            className={`fixed z-[70] max-w-[calc(100vw-24px)] rounded-lg border border-eventos-panel-border bg-white p-3 font-merriweather text-xs font-normal leading-relaxed text-eventos-body-text shadow-xl ${widthClassName}`}
+            className={`fixed z-[70] max-w-[calc(100vw-24px)] rounded-lg border border-eventos-panel-border bg-white p-3.5 font-merriweather text-sm font-normal leading-relaxed text-eventos-body-text shadow-xl ${widthClassName}`}
           >
             {content}
           </div>,

@@ -76,7 +76,7 @@ export function TicketCard({
         </div>
 
         <div className="space-y-1">
-          <h2 className="break-words text-base font-bold text-eventos-ink md:text-lg">
+          <h2 className="break-words text-eventos-card-title font-bold text-eventos-ink">
             {eventName}
           </h2>
 
@@ -87,7 +87,7 @@ export function TicketCard({
           )}
         </div>
 
-        <dl className="space-y-2 text-xs text-eventos-body-text sm:text-sm">
+        <dl className="space-y-2 text-sm text-eventos-body-text md:text-base">
           <div>
             <dt className="font-semibold text-eventos-ink">Fecha</dt>
             <dd>{date}</dd>
@@ -113,7 +113,7 @@ export function TicketCard({
       </div>
 
       {!supportsQr && (
-        <p className="text-xs text-eventos-muted-text">
+        <p className="text-sm text-eventos-muted-text">
           Registro nominal sin código QR: tu acceso se valida con tu nombre en lista.
         </p>
       )}

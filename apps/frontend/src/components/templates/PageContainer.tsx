@@ -8,7 +8,7 @@ export function PageContainer({
                                 children,
                               }: PageContainerProps) {
   return (
-    <div className="mx-auto w-full max-w-7xl font-merriweather">
+    <div className="mx-auto w-full min-w-0 max-w-7xl font-merriweather">
       {children}
     </div>
   );

@@ -413,3 +413,146 @@ describe('EventosService - Acceso a Eventos Privados e Internos con boleto previ
     expect(movimientos[0].correoUsuario).toBeNull();
   });
 });
+
+describe('EventosService - Cartelera pública sin N+1 (obtenerEventosPublicos)', () => {
+  it('incluye subEventos vigentes con fecha y recinto sin perder campos base, y filtra subEventos privados no invitados', async () => {
+    const fechaFutura = '2099-12-10';
+    const eventosMock = [
+      {
+        idEvento: 10,
+        nombre: 'Congreso Público',
+        descripcion: 'Evento abierto',
+        poster: 'congreso.jpg',
+        idAlcance: AlcanceEvento.PUBLICO,
+        idEstadoEvento: EstadoEvento.ACEPTADO,
+        idOrganizador: 99,
+        subEventos: [
+          {
+            idSubEvento: 101,
+            nombre: 'Charla 1',
+            estado: EstadoSubEvento.ACEPTADO,
+            idModalidadAcceso: ModalidadAcceso.ACCESO_LIBRE,
+            fecha: {
+              fecha: fechaFutura,
+              horaInicio: '10:00:00',
+              horaFin: '12:00:00',
+            },
+            recinto: {
+              idRecinto: 1,
+              nombre: 'Auditorio',
+              aforo: 242,
+            },
+          },
+          {
+            idSubEvento: 102,
+            nombre: 'Charla Cancelada',
+            estado: EstadoSubEvento.CANCELADO,
+            idModalidadAcceso: ModalidadAcceso.QR_GENERAL,
+            fecha: {
+              fecha: fechaFutura,
+              horaInicio: '13:00:00',
+              horaFin: '14:00:00',
+            },
+            recinto: {
+              idRecinto: 2,
+              nombre: 'Sala 14',
+              aforo: 100,
+            },
+          },
+        ],
+      },
+      {
+        idEvento: 20,
+        nombre: 'Taller Privado',
+        descripcion: 'Solo invitados',
+        poster: null,
+        idAlcance: AlcanceEvento.PRIVADO,
+        idEstadoEvento: EstadoEvento.ACEPTADO,
+        idOrganizador: 99,
+        subEventos: [
+          {
+            idSubEvento: 201,
+            nombre: 'Sesión A Invitada',
+            estado: EstadoSubEvento.ACEPTADO,
+            idModalidadAcceso: ModalidadAcceso.QR_GENERAL,
+            fecha: {
+              fecha: fechaFutura,
+              horaInicio: '09:00:00',
+              horaFin: '11:00:00',
+            },
+            recinto: {
+              idRecinto: 2,
+              nombre: 'Sala 14',
+              aforo: 100,
+            },
+          },
+          {
+            idSubEvento: 202,
+            nombre: 'Sesión B No Invitada',
+            estado: EstadoSubEvento.ACEPTADO,
+            idModalidadAcceso: ModalidadAcceso.QR_GENERAL,
+            fecha: {
+              fecha: fechaFutura,
+              horaInicio: '12:00:00',
+              horaFin: '14:00:00',
+            },
+            recinto: {
+              idRecinto: 2,
+              nombre: 'Sala 14',
+              aforo: 100,
+            },
+          },
+        ],
+      },
+    ];
+
+    const service = new EventosService(
+      { find: async () => eventosMock } as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {
+        query: async () => [{ idEvento: 20, idSubEvento: 201 }],
+      } as any,
+      { resolvePublicUrl: (k: string | null) => (k ? `https://cdn/${k}` : null) } as any,
+    );
+
+    const cartelera = await service.obtenerEventosPublicos({
+      sub: 50,
+      tipoCuenta: TipoCuentaUsuario.EXTERNO,
+    });
+
+    expect(cartelera).toHaveLength(2);
+
+    const publico = cartelera.find((e) => e.idEvento === 10)!;
+    expect(publico.fechaProxima).toBe(fechaFutura);
+    expect(publico.totalSubeventos).toBe(1);
+    expect(publico.esAccesoLibre).toBe(true);
+    expect(publico.subEventos).toEqual([
+      {
+        idSubEvento: 101,
+        nombre: 'Charla 1',
+        estado: EstadoSubEvento.ACEPTADO,
+        idModalidadAcceso: ModalidadAcceso.ACCESO_LIBRE,
+        fecha: {
+          fecha: fechaFutura,
+          horaInicio: '10:00:00',
+          horaFin: '12:00:00',
+        },
+        recinto: {
+          idRecinto: 1,
+          nombre: 'Auditorio',
+          aforo: 242,
+        },
+        ponentes: [],
+      },
+    ]);
+
+    const privado = cartelera.find((e) => e.idEvento === 20)!;
+    expect(privado.totalSubeventos).toBe(1);
+    expect(privado.subEventos).toHaveLength(1);
+    expect(privado.subEventos[0].idSubEvento).toBe(201);
+  });
+});

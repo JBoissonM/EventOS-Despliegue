@@ -27,12 +27,12 @@ export function PageHeader({
       )}
 
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold text-eventos-ink">
+        <h1 className="text-eventos-title font-bold leading-tight text-eventos-ink">
           {title}
         </h1>
 
         {description && (
-          <p className="text-sm text-eventos-muted-text">
+          <p className="text-base leading-relaxed text-eventos-muted-text">
             {description}
           </p>
         )}

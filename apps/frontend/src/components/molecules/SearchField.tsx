@@ -24,11 +24,11 @@ export function SearchField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="h-11 w-full min-w-0 rounded-lg border border-eventos-panel-border bg-eventos-surface py-2 pl-3 pr-10 text-sm text-eventos-ink placeholder:text-eventos-placeholder-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary"
+        className="h-11 w-full min-w-0 rounded-lg border border-eventos-panel-border bg-eventos-surface py-2 pl-3 pr-10 text-base text-eventos-ink placeholder:text-eventos-placeholder-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary sm:text-sm"
       />
 
       <Search
-        size={19}
+        size={20}
         aria-hidden="true"
         className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-eventos-muted-text"
       />

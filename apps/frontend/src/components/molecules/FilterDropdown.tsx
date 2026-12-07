@@ -67,14 +67,14 @@ export function FilterDropdown({
       <summary
         ref={summaryRef}
         aria-label={`${label}: ${selectedLabel}`}
-        className="flex h-11 w-full cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-eventos-panel-border bg-eventos-surface px-3 text-sm text-eventos-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary [&::-webkit-details-marker]:hidden"
+        className="flex h-11 w-full cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-eventos-panel-border bg-eventos-surface px-3 text-base text-eventos-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary sm:text-sm [&::-webkit-details-marker]:hidden"
       >
         <span className="min-w-0 truncate">
           {selectedLabel}
         </span>
 
         <ChevronDown
-          size={18}
+          size={20}
           aria-hidden="true"
           className="shrink-0"
         />
@@ -100,7 +100,7 @@ export function FilterDropdown({
 
                 summaryRef.current?.focus();
               }}
-              className="block w-full rounded-md px-3 py-2 text-left text-sm break-words text-eventos-ink hover:bg-eventos-primary-light focus-visible:outline-2 focus-visible:outline-eventos-primary aria-pressed:bg-eventos-primary-light"
+              className="flex min-h-11 w-full items-center rounded-md px-3 py-2 text-left text-base break-words text-eventos-ink hover:bg-eventos-primary-light focus-visible:outline-2 focus-visible:outline-eventos-primary aria-pressed:bg-eventos-primary-light sm:min-h-9 sm:text-sm"
             >
               {option.label}
             </button>

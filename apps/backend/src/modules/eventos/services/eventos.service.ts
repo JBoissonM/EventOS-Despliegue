@@ -106,24 +106,33 @@ export class EventosService {
         usuarioActual?.tipoCuenta === TipoCuentaUsuario.SUBDIRECCION ||
         usuarioActual?.tipoCuenta === TipoCuentaUsuario.ADMINISTRADOR);
 
-    let eventosPrivadosInvitados = new Set<number>();
+    const subeventosInvitadosPorEvento = new Map<number, Set<number>>();
     if (tieneSesion) {
       const invitadosRaw = await this.dataSource.query(
-        `SELECT DISTINCT se."idEvento"
+        `SELECT se."idEvento", se."idSubEvento"
          FROM "invitacionEvento" ie
          INNER JOIN "subEvento" se ON ie."idSubEvento" = se."idSubEvento"
          WHERE ie."idUsuario" = $1
            AND se.estado <> $2`,
         [usuarioActual!.sub, EstadoSubEvento.CANCELADO],
       );
-      eventosPrivadosInvitados = new Set(
-        invitadosRaw.map((r: any) => Number(r.idEvento)),
-      );
+      for (const r of invitadosRaw as Array<{ idEvento: number; idSubEvento?: number }>) {
+        const idEvento = Number(r.idEvento);
+        if (!subeventosInvitadosPorEvento.has(idEvento)) {
+          subeventosInvitadosPorEvento.set(idEvento, new Set<number>());
+        }
+        if (r.idSubEvento !== undefined && r.idSubEvento !== null) {
+          subeventosInvitadosPorEvento.get(idEvento)!.add(Number(r.idSubEvento));
+        }
+      }
     }
 
     const cartelera = [];
 
     for (const evento of eventos) {
+      let restringirPorInvitacionPrivada = false;
+      let idsSubEventosInvitados: Set<number> | undefined;
+
       if (evento.idAlcance === AlcanceEvento.PRIVADO) {
         if (!tieneSesion) {
           continue;
@@ -132,10 +141,12 @@ export class EventosService {
         const esDirectivo =
           usuarioActual?.tipoCuenta === TipoCuentaUsuario.SUBDIRECCION ||
           usuarioActual?.tipoCuenta === TipoCuentaUsuario.ADMINISTRADOR;
-        const estaInvitado = eventosPrivadosInvitados.has(evento.idEvento);
+        idsSubEventosInvitados = subeventosInvitadosPorEvento.get(evento.idEvento);
+        const estaInvitado = Boolean(idsSubEventosInvitados);
         if (!esOrganizador && !esDirectivo && !estaInvitado) {
           continue;
         }
+        restringirPorInvitacionPrivada = !esOrganizador && !esDirectivo;
       }
 
       if (!tieneSesion && evento.idAlcance !== AlcanceEvento.PUBLICO) {
@@ -148,6 +159,14 @@ export class EventosService {
 
       const subeventosVigentes = (evento.subEventos || []).filter((sub) => {
         if (sub.estado === EstadoSubEvento.CANCELADO) return false;
+        if (
+          restringirPorInvitacionPrivada &&
+          idsSubEventosInvitados &&
+          idsSubEventosInvitados.size > 0 &&
+          !idsSubEventosInvitados.has(sub.idSubEvento)
+        ) {
+          return false;
+        }
         if (!sub.fecha || sub.fecha.fecha < fechaHoy) return false;
         return true;
       });
@@ -186,6 +205,27 @@ export class EventosService {
             }
           : null,
         totalSubeventos: subeventosVigentes.length,
+        subEventos: subeventosVigentes.map((sub) => ({
+          idSubEvento: sub.idSubEvento,
+          nombre: sub.nombre,
+          estado: sub.estado,
+          idModalidadAcceso: sub.idModalidadAcceso,
+          fecha: sub.fecha
+            ? {
+                fecha: sub.fecha.fecha,
+                horaInicio: sub.fecha.horaInicio,
+                horaFin: sub.fecha.horaFin,
+              }
+            : null,
+          recinto: sub.recinto
+            ? {
+                idRecinto: sub.recinto.idRecinto,
+                nombre: sub.recinto.nombre,
+                aforo: sub.recinto.aforo,
+              }
+            : null,
+          ponentes: [],
+        })),
       });
     }
 
