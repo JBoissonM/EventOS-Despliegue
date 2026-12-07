@@ -5,7 +5,7 @@ const MAX_LONGITUD_SUBEVENTO_EN_ARCHIVO = 50;
  * Solo deja letras y números ASCII separados por guiones (sin acentos, comillas ni
  * caracteres prohibidos en Windows).
  * Mantener igual que construirNombreArchivoBoleto en
- * apps/backend/src/modules/reservas/services/ticket-pdf.service.ts
+ * apps/backend/src/common/utils/nombre-archivo-boleto.util.ts
  */
 export function construirNombreArchivoBoleto(
   nombreSubEvento: string | null | undefined,
