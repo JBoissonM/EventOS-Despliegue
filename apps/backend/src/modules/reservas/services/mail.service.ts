@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 import PDFDocument from 'pdfkit';
 import { ModalidadAcceso } from '@eventos/shared';
+import { construirNombreArchivoBoleto } from '../../../common/utils/nombre-archivo-boleto.util';
 
 export interface DatosCorreoBoleto {
   destinatario: string;
@@ -171,7 +172,7 @@ export class MailService {
       try {
         const pdfBuffer = await this.generarPDFBoleto(datos);
         attachments.push({
-          filename: `Boleto_EventOS_${datos.idBoleto}.pdf`,
+          filename: construirNombreArchivoBoleto(datos.nombreSubEvento, datos.idBoleto),
           content: pdfBuffer,
           contentType: 'application/pdf',
         });
