@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { Info } from "lucide-react";
+import { CircleHelp, Info } from "lucide-react";
 
 export interface InfoTooltipProps {
   content: ReactNode;
@@ -16,6 +16,8 @@ export interface InfoTooltipProps {
   align?: "auto" | "left" | "center" | "right";
   side?: "auto" | "top" | "bottom";
   widthClassName?: string;
+  variant?: "icon" | "ayuda";
+  triggerText?: string;
   className?: string;
 }
 
@@ -32,6 +34,8 @@ export function InfoTooltip({
   align = "auto",
   side = "auto",
   widthClassName = "w-72 sm:w-80",
+  variant = "icon",
+  triggerText = "Ayuda",
   className = "",
 }: InfoTooltipProps) {
   const tooltipId = useId();
@@ -196,13 +200,24 @@ export function InfoTooltip({
           }
           setFocused(false);
         }}
-        className={`relative inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-all before:absolute before:-inset-2 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 sm:before:inset-0 ${
+        className={`relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border transition-all before:absolute before:-inset-2 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 sm:before:inset-0 ${
+          variant === "ayuda"
+            ? "h-7 gap-1 px-2.5 text-xs font-semibold"
+            : "size-7"
+        } ${
           isOpen
             ? "border-secondary bg-secondary text-white shadow-[0_0_0_4px_rgba(27,88,95,0.24)]"
             : "border-secondary/45 bg-secondary/12 text-secondary shadow-[0_0_0_3px_rgba(27,88,95,0.12),0_0_10px_rgba(27,88,95,0.22)] hover:border-secondary hover:bg-secondary/20 hover:shadow-[0_0_0_4px_rgba(27,88,95,0.2)]"
         }`}
       >
-        <Info size={18} strokeWidth={2.2} aria-hidden="true" />
+        {variant === "ayuda" ? (
+          <>
+            <CircleHelp size={16} strokeWidth={2.2} aria-hidden="true" />
+            <span>{triggerText}</span>
+          </>
+        ) : (
+          <Info size={18} strokeWidth={2.2} aria-hidden="true" />
+        )}
       </button>
 
       {isOpen &&

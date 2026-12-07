@@ -16,6 +16,7 @@ interface FormFieldProps {
   tooltip?: ReactNode;
   editable?: ReactNode;
   tooltipLabel?: string;
+  tooltipVariant?: "icon" | "ayuda";
 }
 
 export function FormField({
@@ -31,11 +32,12 @@ export function FormField({
   tooltip,
   editable,
   tooltipLabel,
+  tooltipVariant = "icon",
 }: FormFieldProps) {
   return (
     <div className="flex min-w-0 flex-col justify-start gap-1.5">
       {label && (
-        <div className="mb-1 flex min-h-6 items-center gap-1.5">
+        <div className="mb-1 flex min-h-7 flex-wrap items-center gap-2">
           <Label
             className={`!mb-0 ${className}`}
             htmlFor={htmlFor}
@@ -54,6 +56,7 @@ export function FormField({
           {tooltip && (
             <InfoTooltip
               content={tooltip}
+              variant={tooltipVariant}
               ariaLabel={tooltipLabel ?? `Información sobre ${label}`}
             />
           )}
@@ -64,7 +67,7 @@ export function FormField({
       {!readOnly && (
         <span
           aria-live="polite"
-          className={`font-merriweather mt-1 block min-h-5 text-[12px] leading-4 ${
+          className={`font-merriweather mt-1 block min-h-5 text-[13px] leading-5 sm:text-sm ${
             errorMessage ? "text-eventos-error" : "text-black"
           }`}
         >

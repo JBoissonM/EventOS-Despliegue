@@ -60,12 +60,12 @@ export function ModalidadAccesoHelp({
       role="note"
       className={
         embedded
-          ? `flex items-start gap-2 text-xs leading-relaxed text-eventos-body-text ${className}`
-          : `flex items-start gap-2.5 rounded-md border border-eventos-panel-border bg-eventos-panel-surface px-3.5 py-2.5 text-xs leading-relaxed text-eventos-body-text ${className}`
+          ? `flex items-start gap-2 text-sm leading-relaxed text-eventos-body-text ${className}`
+          : `flex items-start gap-2.5 rounded-md border border-eventos-panel-border bg-eventos-panel-surface px-3.5 py-2.5 text-sm leading-relaxed text-eventos-body-text ${className}`
       }
     >
       <Info
-        size={16}
+        size={18}
         className="mt-0.5 shrink-0 text-eventos-secondary"
         aria-hidden="true"
       />
