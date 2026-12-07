@@ -23,8 +23,9 @@ export function ActivityInformationCard({
   activity,
   returnPath,
 }: ActivityInformationCardProps) {
-  const { availability, isLoading, error, refresh } =
+  const { availability, isLoading, error, errorKind, refresh } =
     useReservationAvailability(activity.idSubEvento);
+  const venueDisabled = errorKind === "recinto-inhabilitado";
   const cupos =
     availability?.idSubEvento === activity.idSubEvento
       ? availability.lugaresDisponibles
@@ -48,9 +49,11 @@ export function ActivityInformationCard({
     currentAvailability.lugaresDisponibles > 0;
   const noAvailability =
     !isLoading &&
-    !error &&
-    currentAvailability !== null &&
-    (backendDeniesReservation || currentAvailability.lugaresDisponibles <= 0);
+    (venueDisabled ||
+      (!error &&
+        currentAvailability !== null &&
+        (backendDeniesReservation ||
+          currentAvailability.lugaresDisponibles <= 0)));
   const loginPath = getAuthPathWithReturnUrl("/login", returnPath);
 
   const data = [
@@ -128,11 +131,17 @@ export function ActivityInformationCard({
             Consultando disponibilidad...
           </p>
         )}
-        {error && (
+        {error && !isLoading && venueDisabled && (
+          <p role="status" className="text-sm font-semibold text-eventos-error-strong">
+            {error}
+          </p>
+        )}
+        {error && !isLoading && !venueDisabled && (
           <div className="space-y-2">
             <p className="text-sm text-eventos-error-strong">
               No se pudo consultar la disponibilidad.
             </p>
+            <p className="text-sm text-eventos-body-text">{error}</p>
             <button
               type="button"
               onClick={refresh}
