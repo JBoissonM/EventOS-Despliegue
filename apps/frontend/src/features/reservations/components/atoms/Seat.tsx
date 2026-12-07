@@ -12,7 +12,7 @@ export interface SeatProps {
 
 const statusLabels: Record<SeatStatus, string> = {
   available: "disponible",
-  held: "apartado temporalmente",
+  held: "en proceso, retenido temporalmente",
   occupied: "ocupado",
   selected: "seleccionado",
 };
