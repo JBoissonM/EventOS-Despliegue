@@ -197,6 +197,7 @@ export function DetalleVerificacion() {
         <div className="space-y-4 font-merriweather">
           <PageHeader
             title="Verificación de usuario"
+            description="Consulta el detalle y documento probatorio de la solicitud seleccionada"
             back={{ to: "/subdireccion/verificaciones", label: "Volver a solicitudes" }}
           />
           <div className="bg-red-50 border border-red-200 text-red-700 p-6 rounded-xl">
