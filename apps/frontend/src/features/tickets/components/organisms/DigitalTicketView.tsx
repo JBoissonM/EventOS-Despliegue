@@ -155,11 +155,18 @@ export function DigitalTicketView({
         </div>
 
         {requiresQr ? (
-          <QRDisplay
-            imageUrl={qrImageUrl}
-            isUsable={isActive}
-            unavailableMessage={qrUnavailableMessage}
-          />
+          <div className="min-w-0 space-y-3">
+            <QRDisplay
+              imageUrl={qrImageUrl}
+              isUsable={isActive}
+              unavailableMessage={qrUnavailableMessage}
+            />
+            {isActive && qrImageUrl && (
+              <p className="mx-auto max-w-sm text-center text-sm font-medium text-eventos-body-text">
+                Muestra este código QR al personal de logística en la entrada.
+              </p>
+            )}
+          </div>
         ) : (
           <FeedbackNotice variant="warning" title="Registro nominal sin código QR">
             Esta actividad utiliza registro simple y no genera código QR ni boleto en PDF. Tu asistencia se valida directamente en la lista de acceso.

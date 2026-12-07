@@ -15,7 +15,7 @@ const legendItems: LegendItem[] = [
     },
     {
         status: "held",
-        label: "Apartado",
+        label: "En proceso",
         color: "bg-eventos-warning",
     },
     {
@@ -51,6 +51,9 @@ export function SeatLegend() {
           </span>
             </div>
           ))}
+          <p className="w-full text-xs text-eventos-muted-text">
+            En proceso: asiento retenido temporalmente durante un máximo de cinco minutos.
+          </p>
       </div>
     );
 }

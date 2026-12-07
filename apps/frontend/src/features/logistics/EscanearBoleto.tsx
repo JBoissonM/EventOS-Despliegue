@@ -21,6 +21,8 @@ export function EscanearBoleto() {
   const [errorCamara, setErrorCamara] = useState<string | null>(null);
   
   const [isReady, setIsReady] = useState<boolean>(false);
+  const [guideSize, setGuideSize] = useState<number | null>(null);
+  const [cameraStarted, setCameraStarted] = useState(false);
   const [requiereEscaneoQR, setRequiereEscaneoQR] = useState<boolean | null>(null);
   const [etiquetaModalidad, setEtiquetaModalidad] = useState<string>("");
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
@@ -170,6 +172,10 @@ export function EscanearBoleto() {
   useEffect(() => {
     if (!isReady || requiereEscaneoQR !== true) return;
 
+    setGuideSize(null);
+    setCameraStarted(false);
+    setErrorCamara(null);
+
     const scannerId = "reader-qr";
     const html5QrCode = new Html5Qrcode(scannerId);
     scannerRef.current = html5QrCode;
@@ -208,6 +214,8 @@ export function EscanearBoleto() {
 
             boxSize = Math.max(50, Math.min(boxSize, minEdge - 24));
 
+            if (!isCancelled) setGuideSize(boxSize);
+
             return {
               width: boxSize,
               height: boxSize,
@@ -222,6 +230,8 @@ export function EscanearBoleto() {
       .then(() => {
         if (isCancelled) {
           detenerInstancia();
+        } else {
+          setCameraStarted(true);
         }
       })
       .catch((err) => {
@@ -270,7 +280,18 @@ export function EscanearBoleto() {
     <div className="fixed inset-0 w-screen h-screen bg-black font-merriweather text-white flex flex-col justify-between overflow-hidden">
       
       <div className="absolute inset-0 w-full h-full z-0 overflow-hidden bg-black flex items-center justify-center">
-        {isReady && <div id="reader-qr" className="w-full max-w-lg overflow-hidden" />}
+        {isReady && (
+          <div className="relative w-full max-w-lg">
+            <div id="reader-qr" className="w-full overflow-hidden" />
+            {cameraStarted && guideSize !== null && !errorCamara && !estadoEscaneo && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-lg border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.8)]"
+                style={{ width: guideSize, height: guideSize }}
+              />
+            )}
+          </div>
+        )}
       </div>
 
       <main className="relative z-10 flex-1 flex flex-col items-center justify-between px-4 py-8 max-w-md mx-auto w-full text-center pointer-events-none">
@@ -290,7 +311,7 @@ export function EscanearBoleto() {
 
         <div className="w-full flex flex-col items-center space-y-4 pointer-events-auto">
           <p className="text-xs italic text-gray-200 drop-shadow bg-black/50 px-4 py-1.5 rounded-full">
-            "Centra el código QR del boleto dentro del marco"
+            Coloca el código QR del boleto dentro del recuadro. Mantén la cámara estable.
           </p>
 
           <div className="w-full max-w-xs">

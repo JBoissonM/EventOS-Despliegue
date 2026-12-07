@@ -80,8 +80,8 @@ export function ActivityInformationCard({
     {
       label: "Cupos restantes",
       value:
-        cupos !== null
-          ? `${cupos}/${activity.recinto?.aforo ?? "?"}`
+        !isLoading && !error && cupos !== null
+          ? `${cupos}/${currentAvailability?.cupoEfectivo ?? activity.cupoEfectivo ?? activity.recinto?.aforo ?? "?"}`
           : "Por confirmar",
       Icon: UsersRound,
     },

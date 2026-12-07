@@ -145,10 +145,7 @@ export function PrivateSubEventRoute() {
     },
     {
       label: "Cupos disponibles",
-      value:
-        data.recinto?.aforo !== undefined
-          ? `${data.cupoDisponible}/${data.recinto.aforo}`
-          : String(data.cupoDisponible),
+      value: String(data.cupoDisponible),
       Icon: UsersRound,
     },
   ];

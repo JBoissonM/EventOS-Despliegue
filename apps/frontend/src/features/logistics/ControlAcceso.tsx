@@ -81,6 +81,19 @@ export function ControlAcceso() {
     cargarDatosControl();
   }, [idSubEvento]);
 
+  const requiresQr = data?.requiereEscaneoQR !== false;
+  const isSimpleRegistration = data?.idModalidadAcceso === ModalidadAcceso.REGISTRO_SIMPLE;
+  const displayList = isSimpleRegistration
+    ? (data?.listaReservados ?? data?.listaAsistentes ?? [])
+    : (data?.listaAsistentes ?? []);
+  const {
+    currentPage: paginaActual,
+    setCurrentPage: setPaginaActual,
+    pageSize,
+    totalItems,
+    paginatedItems: asistentesPaginados,
+  } = usePagination(displayList, 10, idSubEvento);
+
   if (loading) {
     return (
       <PageContainer>
@@ -104,18 +117,6 @@ export function ControlAcceso() {
     );
   }
 
-  const requiresQr = data?.requiereEscaneoQR !== false;
-  const isSimpleRegistration = data?.idModalidadAcceso === ModalidadAcceso.REGISTRO_SIMPLE;
-  const displayList = isSimpleRegistration
-    ? (data?.listaReservados ?? data?.listaAsistentes ?? [])
-    : (data?.listaAsistentes ?? []);
-  const {
-    currentPage: paginaActual,
-    setCurrentPage: setPaginaActual,
-    pageSize,
-    totalItems,
-    paginatedItems: asistentesPaginados,
-  } = usePagination(displayList, 10, idSubEvento);
   const enteredCount = data?.totalIngresados ?? data?.aforoActual ?? 0;
   const enrolledCount = data?.totalInscritos ?? 0;
   const maxCapacity = data?.aforoMaximo ?? 50;

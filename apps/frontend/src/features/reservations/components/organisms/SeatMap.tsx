@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { DoorOpen, LogOut } from "lucide-react";
 import type { EstadoAsientoMapa } from "@eventos/shared";
 import { Seat } from "../atoms/Seat";
@@ -30,6 +31,14 @@ export function SeatMap({
   aisleAfter = [],
   venueName,
 }: SeatMapProps) {
+  const gesture = useRef<{ x: number; y: number; blocked: boolean } | null>(null);
+
+  const markMoved = (x: number, y: number) => {
+    const current = gesture.current;
+    if (current && Math.hypot(x - current.x, y - current.y) >= 8) {
+      current.blocked = true;
+    }
+  };
   const rows = [...new Set(seats.map((seat) => seat.fila))].sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
   const seatNumbers = seats.map((seat) => seat.numero);
   const minNumber = seatNumbers.length ? Math.min(...seatNumbers) : 0;
@@ -56,7 +65,7 @@ export function SeatMap({
             Elige un asiento disponible en el plano del auditorio.
           </p>
           <p className="text-sm lg:hidden">
-            Desliza horizontalmente para explorar el mapa completo.
+            Desliza horizontalmente para explorar el mapa. Toca un asiento para seleccionarlo.
           </p>
           {pendingSeatId !== null && (
             <p role="status" className="text-sm font-semibold text-eventos-secondary">
@@ -86,35 +95,51 @@ export function SeatMap({
           </div>
 
           <div
-            className="flex items-center justify-between px-2 text-eventos-secondary"
-            aria-label="Salidas laterales representadas en el plano"
+            className="max-w-full overflow-x-auto overscroll-x-contain pb-3"
+            onPointerDownCapture={(event) => {
+              if (event.pointerType !== "touch" && event.pointerType !== "pen") {
+                gesture.current = null;
+                return;
+              }
+              if (!event.isPrimary) {
+                if (gesture.current) gesture.current.blocked = true;
+                return;
+              }
+              gesture.current = {
+                x: event.clientX,
+                y: event.clientY,
+                blocked: false,
+              };
+            }}
+            onPointerMoveCapture={(event) => {
+              markMoved(event.clientX, event.clientY);
+            }}
+            onPointerUpCapture={(event) => {
+              markMoved(event.clientX, event.clientY);
+            }}
+            onPointerCancelCapture={() => {
+              if (gesture.current) gesture.current.blocked = true;
+            }}
+            onClickCapture={(event) => {
+              if (event.detail > 0 && gesture.current?.blocked) {
+                event.preventDefault();
+                event.stopPropagation();
+              }
+              gesture.current = null;
+            }}
           >
-            <span
-              role="img"
-              aria-label="Salida lateral izquierda"
-              title="Salida lateral izquierda"
-            >
-              <LogOut
-                aria-hidden="true"
-                className="h-6 w-6 rotate-180"
-              />
-            </span>
-
-            <span
-              role="img"
-              aria-label="Salida lateral derecha"
-              title="Salida lateral derecha"
-            >
-              <LogOut
-                aria-hidden="true"
-                className="h-6 w-6"
-              />
-            </span>
-          </div>
-
-          <div className="max-w-full overflow-x-auto overscroll-x-contain pb-3">
             <div className="mx-auto w-max max-w-none">
               <div className="rounded-lg border border-eventos-panel-border p-4">
+                <div className="mb-4 flex items-center justify-between gap-4 text-eventos-secondary">
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-eventos-panel-border bg-eventos-secondary-light px-2 py-1.5 text-xs font-semibold">
+                    <LogOut aria-hidden="true" className="h-5 w-5 rotate-180" />
+                    Salida
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-eventos-panel-border bg-eventos-secondary-light px-2 py-1.5 text-xs font-semibold">
+                    Salida
+                    <LogOut aria-hidden="true" className="h-5 w-5" />
+                  </span>
+                </div>
                 <div className="space-y-1.5">
                 {rows.map((row) => (
                   <div key={row} role="group" aria-label={`Fila ${row}`} className="flex items-center gap-3">

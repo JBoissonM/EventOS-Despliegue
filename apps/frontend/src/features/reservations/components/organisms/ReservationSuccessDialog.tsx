@@ -1,5 +1,6 @@
 
 import { useEffect, useId, useRef } from "react";
+import { Link } from "react-router";
 import { type ModalidadAcceso, esModalidadConQr } from "@eventos/shared";
 import { Button } from "../../../../components/atoms/Button/Button";
 
@@ -54,7 +55,7 @@ export function ReservationSuccessDialog({
         onClose();
       }}
       className="
-        m-auto w-full max-w-md rounded-xl
+        m-auto w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-xl
         border-0 bg-eventos-surface p-6 text-eventos-ink
         shadow-xl backdrop:bg-eventos-ink/50
       "
@@ -104,14 +105,32 @@ export function ReservationSuccessDialog({
           </p>
         </div>
 
-        {qr && (
+        {requiresQr && qr && (
           <div className="mx-auto max-w-44 space-y-2 text-center">
             <img className="mx-auto w-full rounded-md border border-eventos-panel-border" src={qr.startsWith("data:image/") ? qr : `data:image/png;base64,${qr}`} alt={`Código QR del boleto ${ticketId ?? "reservado"}`} />
-            <p className="text-xs text-eventos-muted-text">Conserva este código para el acceso a la actividad.</p>
+            <p className="text-xs text-eventos-muted-text">Muestra este código QR al personal de logística en la entrada.</p>
           </div>
         )}
 
+        <div className="space-y-2 text-center text-sm text-eventos-body-text">
+          <p>
+            {requiresQr
+              ? "Tu boleto está disponible en Mis boletos."
+              : "Tu registro está disponible en Mis boletos."}
+          </p>
+          <p className="text-xs text-eventos-muted-text">
+            Revisa también tu correo electrónico y la carpeta de spam para consultar la confirmación.
+          </p>
+        </div>
+
         <div className="flex flex-wrap justify-center gap-3">
+          <Link
+            to="/asistente/boletos"
+            onClick={onClose}
+            className="inline-flex min-h-11 items-center justify-center rounded-md bg-eventos-primary px-5 py-2 font-semibold text-eventos-on-primary hover:bg-eventos-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary"
+          >
+            Ir a Mis boletos
+          </Link>
           {onViewTicket && Boolean(qr) && requiresQr && (
             <Button
               text="Ver código QR"
@@ -122,6 +141,7 @@ export function ReservationSuccessDialog({
 
           <Button
             text="Aceptar"
+            variant="outline"
             onClick={onClose}
           />
         </div>
