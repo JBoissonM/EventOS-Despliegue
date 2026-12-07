@@ -1,7 +1,4 @@
-import {
-  ModalidadAcceso,
-  permiteCupoConfigurable,
-} from "@eventos/shared";
+import { ModalidadAcceso, permiteCupoConfigurable } from "@eventos/shared";
 import { Input } from "../atoms/Input/Input";
 import { FormField } from "./FormField";
 
@@ -20,6 +17,9 @@ interface CupoMaximoFieldProps {
   onChangeValue: (valor: string) => void;
   onBlur?: () => void;
 }
+
+const SOLO_DIGITOS_REGEX = /^\d*$/;
+const NOTACION_CIENTIFICA_REGEX = /[eE+\-.,]/;
 
 export function CupoMaximoField({
   id,
@@ -67,7 +67,7 @@ export function CupoMaximoField({
       : esLibre
         ? "En Acceso libre no aplica límite de registros digitales."
         : esConfigurable && aforoRecinto && aforoRecinto > 0
-          ? `Aforo físico del recinto: ${aforoRecinto} lugares. Puedes reducir el cupo si tu actividad requiere menos asistentes.`
+          ? `Aforo físico del recinto: ${aforoRecinto} lugares. Puedes reducir el cupo si tu actividad lo requiere. Pero debes tener al menos 5 asistentes`
           : undefined;
 
   return (
@@ -83,7 +83,7 @@ export function CupoMaximoField({
       <Input
         id={id}
         type={esConfigurable ? "number" : "text"}
-        min={esConfigurable ? 1 : undefined}
+        min={esConfigurable ? 5 : undefined}
         max={
           esConfigurable && aforoRecinto && aforoRecinto > 0
             ? aforoRecinto
@@ -95,7 +95,35 @@ export function CupoMaximoField({
         value={valorMostrado}
         disabled={readOnly || disabled || !esConfigurable}
         hasError={hasError}
-        onChange={(e) => onChangeValue(e.currentTarget.value)}
+        onChange={(e) => {
+          const nuevoValor = e.currentTarget.value;
+          if (esConfigurable && !SOLO_DIGITOS_REGEX.test(nuevoValor)) {
+            return;
+          }
+          onChangeValue(nuevoValor);
+        }}
+        onKeyDown={(e) => {
+          if (
+            esConfigurable &&
+            !e.ctrlKey &&
+            !e.metaKey &&
+            !e.altKey &&
+            NOTACION_CIENTIFICA_REGEX.test(e.key)
+          ) {
+            e.preventDefault();
+          }
+        }}
+        onPaste={(e) => {
+          if (!esConfigurable) return;
+          const textoPegado = e.clipboardData.getData("text");
+          if (!SOLO_DIGITOS_REGEX.test(textoPegado)) {
+            e.preventDefault();
+            const soloDigitos = textoPegado.replace(/\D/g, "");
+            if (soloDigitos) {
+              onChangeValue(soloDigitos);
+            }
+          }
+        }}
         onBlur={onBlur}
       />
     </FormField>

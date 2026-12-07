@@ -6,6 +6,7 @@ import { CardSubevento } from "./CardSubevento";
 import { esLaboratorioRecinto } from "@eventos/shared";
 
 export function SeccionSubeventos({
+  hayFechaUrgente,
   subEventos,
   erroresSubeventos: subeventErrors,
   subeventoTocado: subeventTouched,
@@ -45,10 +46,21 @@ export function SeccionSubeventos({
         descripcion={`Selecciona el recinto, la fecha, el horario y la modalidad de acceso. El sistema validará que el espacio no esté ocupado en ese horario. Si tu evento dura varios días o tiene varias sesiones, usa el botón [Agregar nueva fecha] para registrar cada bloque. Con varias fechas, cada subevento debe tener su propio nombre y descripción.
         `}
       />
+      <div>
+        {hayFechaUrgente && (
+          <div className="space-y-2 border border-eventos-error bg-red-50 p-4 rounded-md shadow-md">
+            <span className="font-merriweather text-sm font-bold text-gray-900">
+              La fecha que seleccionaste se encuentra dentro de los próximos 7
+              días. Esto quiere decir que tu evento será catalogado como urgente
+              y deberás ingresar un motivo explicando porque requieres esa fecha
+              al momento de enviar tu solicitud.
+            </span>
+          </div>
+        )}
+      </div>
 
       {subEventos.map((subevento, index) => {
         const isDeleting = deletingId === subevento.id;
-
         return (
           <div
             key={subevento.id}

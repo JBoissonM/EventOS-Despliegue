@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, Ref, useRef, useState, type MouseEvent } from "react";
 import { Calendar } from "lucide-react";
 
 export interface DateInputProps {
@@ -15,6 +15,7 @@ export interface DateInputProps {
   onBlur?: () => void;
   "aria-label"?: string;
   calendarAriaLabel?: string;
+  ref?: Ref<HTMLInputElement>;
 }
 
 /** Convierte una fecha ISO (YYYY-MM-DD) al formato visual dd/mm/aaaa. */
@@ -94,6 +95,7 @@ export function DateInput({
   onBlur,
   "aria-label": ariaLabel,
   calendarAriaLabel = "Abrir calendario",
+  ref,
 }: DateInputProps) {
   const isoNormalizado = /^(\d{4}-\d{2}-\d{2})/.exec(value)?.[1] ?? "";
   const [texto, setTexto] = useState(() => isoADisplay(isoNormalizado));
@@ -175,6 +177,7 @@ export function DateInput({
   return (
     <div className="relative w-full min-w-0">
       <input
+        ref={ref}
         id={id}
         name={name}
         type="text"

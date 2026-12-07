@@ -18,6 +18,7 @@ import {
 import { ModalMotivoUrgente } from "../../components/organisms/ModalMotivoUrgente/ModalMotivoUrgente";
 import { API_BASE_URL, apiRequest } from "../../lib/apiClient";
 import { PageHeader } from "../../components/organisms/PageHeader/PageHeader";
+import { PageContainer } from "../../components/templates/PageContainer";
 
 export type SubeventoFormData = SubeventoPayload & { id: number };
 
@@ -28,6 +29,7 @@ export interface FormularioSolicitudData {
   descripcion: string;
   rutaPoster: File | null;
   subEventos: SubeventoFormData[];
+  hayFechaUrgente: boolean;
 }
 
 interface EstadoPerfilVerificacion {
@@ -55,6 +57,7 @@ export interface PropsValidacionFormulario {
 }
 
 export interface PropsSubeventosFormulario {
+  hayFechaUrgente: boolean;
   mostrarLaboratorios: boolean;
   subEventos: SubeventoFormData[];
   erroresSubeventos: ErroresSubevento[];
@@ -98,7 +101,7 @@ function validarFormulario(form: FormularioSolicitudData): ErroresFormulario {
 
   if (!form.rutaPoster) {
     errors.rutaPoster =
-      "El banner del evento es obligatorio. Debe estar en formato .jpg y con una resolución de 2048 x 1152 píxeles.";
+      "El banner del evento es obligatorio. Debe ser JPG, JPEG o PNG con proporción 16:9 y resolución mínima de 1280 x 720 píxeles.";
   }
 
   if (!form.descripcion.trim()) {
@@ -174,35 +177,21 @@ function validarSubeventos(
     const errors: ErroresSubevento = {};
 
     if (subEventos.length > 1) {
-      if (index === 0) {
-        if (subevento.nombre.trim().length > 150) {
-          errors.nombre =
-            "El nombre del subevento no debe exceder los 150 caracteres";
-        }
-        if (
-          subevento.descripcion.trim().length < 10 &&
-          subevento.descripcion.trim().length >= 1
-        ) {
-          errors.descripcion =
-            "La descripción del subevento debe tener al menos 10 caracteres";
-        }
-      } else {
-        if (!subevento.nombre.trim()) {
-          errors.nombre = "El nombre del subevento es obligatorio";
-        } else if (subevento.nombre.trim().length > 150) {
-          errors.nombre =
-            "El nombre del subevento no debe exceder los 150 caracteres";
-        }
+      if (!subevento.nombre.trim()) {
+        errors.nombre = "El nombre del subevento es obligatorio";
+      } else if (subevento.nombre.trim().length > 150) {
+        errors.nombre =
+          "El nombre del subevento no debe exceder los 150 caracteres";
+      }
 
-        if (!subevento.descripcion.trim()) {
-          errors.descripcion = "La descripción del subevento es obligatoria";
-        } else if (subevento.descripcion.trim().length < 10) {
-          errors.descripcion =
-            "La descripción del subevento debe tener al menos 10 caracteres";
-        } else if (subevento.descripcion.trim().length > 500) {
-          errors.descripcion =
-            "La descripción del subevento no debe exceder los 500 caracteres";
-        }
+      if (!subevento.descripcion.trim()) {
+        errors.descripcion = "La descripción del subevento es obligatoria";
+      } else if (subevento.descripcion.trim().length < 10) {
+        errors.descripcion =
+          "La descripción del subevento debe tener al menos 10 caracteres";
+      } else if (subevento.descripcion.trim().length > 500) {
+        errors.descripcion =
+          "La descripción del subevento no debe exceder los 500 caracteres";
       }
     }
 
@@ -317,6 +306,7 @@ export function SolicitudEvento() {
     descripcion: "",
     rutaPoster: null,
     subEventos: [crearSubevento()],
+    hayFechaUrgente: false,
   });
 
   const [touched, setTouched] = useState<CamposTocados>({});
@@ -329,6 +319,7 @@ export function SolicitudEvento() {
   );
 
   const [mensajeError, setMensajeError] = useState("");
+  const [enviandoSolicitud, setEnviandoSolicitud] = useState(false);
   const [posterValidationError, setPosterValidationError] = useState("");
   const [posterResetKey, setPosterResetKey] = useState(0);
   const posterValidationRequest = useRef(0);
@@ -346,6 +337,11 @@ export function SolicitudEvento() {
     errors.rutaPoster = posterValidationError;
   }
   const subeventErrors = validarSubeventos(form.subEventos, aforoPorRecinto);
+
+  const hayFechaUrgente = form.subEventos.some((subevento) => {
+    const dias = diferenciaFechas(subevento.fecha);
+    return dias !== null && dias >= 0 && dias <= 7;
+  });
 
   useEffect(() => {
     let activo = true;
@@ -431,6 +427,15 @@ export function SolicitudEvento() {
       return;
     }
 
+    const tiposPermitidos = ["image/jpeg", "image/png"];
+    const nombreValido = /\.(jpe?g|png)$/i.test(poster.name);
+    if (!tiposPermitidos.includes(poster.type) && !nombreValido) {
+      setPosterValidationError(
+        "El banner debe estar en formato JPG, JPEG o PNG.",
+      );
+      return;
+    }
+
     setPosterValidationError("Validando las dimensiones del póster...");
 
     try {
@@ -440,11 +445,21 @@ export function SolicitudEvento() {
 
       if (requestId !== posterValidationRequest.current) return;
 
-      setPosterValidationError(
-        width === 2048 && height === 1152
-          ? ""
-          : `El póster debe medir exactamente 2048 x 1152 píxeles. La imagen seleccionada mide ${width} x ${height} píxeles.`,
-      );
+      const resolucionMinimaValida = width >= 1280 && height >= 720;
+      const relacionAspecto = width / height;
+      const es16Novenos = Math.abs(relacionAspecto - 16 / 9) <= 0.02;
+
+      if (!resolucionMinimaValida) {
+        setPosterValidationError(
+          `El banner debe tener una resolución mínima de 1280 x 720 píxeles. La imagen seleccionada mide ${width} x ${height} píxeles.`,
+        );
+      } else if (!es16Novenos) {
+        setPosterValidationError(
+          `El banner debe mantener una relación de aspecto 16:9 (ej. 1280 x 720 o 1920 x 1080). La imagen seleccionada mide ${width} x ${height} píxeles.`,
+        );
+      } else {
+        setPosterValidationError("");
+      }
     } catch {
       if (requestId !== posterValidationRequest.current) return;
       setPosterValidationError("No se pudo leer la imagen del póster.");
@@ -604,11 +619,6 @@ export function SolicitudEvento() {
       return;
     }
 
-    const hayFechaUrgente = form.subEventos.some((subevento) => {
-      const dias = diferenciaFechas(subevento.fecha);
-      return dias !== null && dias >= 0 && dias <= 7;
-    });
-
     if (hayFechaUrgente && !isSubdireccion && !isJefeAcademia) {
       setModalUrgente(true);
       return;
@@ -618,6 +628,8 @@ export function SolicitudEvento() {
   };
 
   const confirmarModal = async () => {
+    if (enviandoSolicitud) return;
+
     if (estadoVerificacion !== "verificado") {
       setEstadoVerificacion("requerida");
       setModal(null);
@@ -625,83 +637,93 @@ export function SolicitudEvento() {
     }
 
     setMensajeError("");
-    setModal(null);
+    setEnviandoSolicitud(true);
 
-    const datos = new FormData();
+    try {
+      const datos = new FormData();
 
-    datos.append("nombre", form.nombre.trim());
-    datos.append("descripcion", form.descripcion.trim());
-    datos.append("justificacion", form.justificacion.trim());
-    datos.append("idAlcance", form.idAlcance);
-    if (motivoUrgente.trim()) {
-      datos.append("motivoUrgencia", motivoUrgente.trim());
-    }
-    datos.append(
-      "subeventos",
-      JSON.stringify(
-        form.subEventos.map((subevento): SubeventoPayload => {
-          const modalidad = esLaboratorioRecinto(subevento.idRecinto)
-            ? ModalidadAcceso.QR_GENERAL
-            : (subevento.idModalidadAcceso ?? ModalidadAcceso.ACCESO_LIBRE);
-          const aforo = aforoPorRecinto[subevento.idRecinto] ?? 0;
-          return {
-            nombre: subevento.nombre.trim() || form.nombre.trim(),
-            descripcion:
-              subevento.descripcion.trim() || form.descripcion.trim(),
-            idRecinto: Number(subevento.idRecinto),
-            fecha: subevento.fecha,
-            horaInicio: subevento.horaInicio,
-            horaFin: subevento.horaFin,
-            idModalidadAcceso: modalidad,
-            cupoMaximo: normalizarCupoMaximo(
-              subevento.cupoMaximo,
-              aforo,
-              modalidad,
-            ),
-          };
-        }),
-      ),
-    );
+      datos.append("nombre", form.nombre.trim());
+      datos.append("descripcion", form.descripcion.trim());
+      datos.append("justificacion", form.justificacion.trim());
+      datos.append("idAlcance", form.idAlcance);
+      if (motivoUrgente.trim()) {
+        datos.append("motivoUrgencia", motivoUrgente.trim());
+      }
+      datos.append(
+        "subeventos",
+        JSON.stringify(
+          form.subEventos.map((subevento): SubeventoPayload => {
+            const modalidad = esLaboratorioRecinto(subevento.idRecinto)
+              ? ModalidadAcceso.QR_GENERAL
+              : (subevento.idModalidadAcceso ?? ModalidadAcceso.ACCESO_LIBRE);
+            const aforo = aforoPorRecinto[subevento.idRecinto] ?? 0;
+            return {
+              nombre: subevento.nombre.trim() || form.nombre.trim(),
+              descripcion:
+                subevento.descripcion.trim() || form.descripcion.trim(),
+              idRecinto: Number(subevento.idRecinto),
+              fecha: subevento.fecha,
+              horaInicio: subevento.horaInicio,
+              horaFin: subevento.horaFin,
+              idModalidadAcceso: modalidad,
+              cupoMaximo: normalizarCupoMaximo(
+                subevento.cupoMaximo,
+                aforo,
+                modalidad,
+              ),
+            };
+          }),
+        ),
+      );
 
-    if (form.rutaPoster) {
-      datos.append("poster", form.rutaPoster);
-    }
+      if (form.rutaPoster) {
+        datos.append("poster", form.rutaPoster);
+      }
 
-    const token = localStorage.getItem("token");
+      const token = localStorage.getItem("token");
 
-    const response = await fetch(`${API_BASE_URL}/solicitudes`, {
-      method: "POST",
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      body: datos,
-    });
+      const response = await fetch(`${API_BASE_URL}/solicitudes`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        body: datos,
+      });
 
-    if (!response.ok) {
-      const data = await response.json();
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        setMensajeError(
+          typeof data.message === "string"
+            ? data.message
+            : "No se pudo enviar la solicitud.",
+        );
+        setModal("error");
+        return;
+      }
+
+      setForm({
+        nombre: "",
+        idAlcance: "",
+        justificacion: "",
+        descripcion: "",
+        rutaPoster: null,
+        subEventos: [crearSubevento()],
+        hayFechaUrgente: false,
+      });
+      setTouched({});
+      setSubeventTouched([{}]);
+      posterValidationRequest.current += 1;
+      setPosterValidationError("");
+      setPosterResetKey((prev) => prev + 1);
+      setMotivoUrgente("");
+      setMensajeError("");
+      setModal("exito");
+    } catch {
       setMensajeError(
-        typeof data.message === "string"
-          ? data.message
-          : "No se pudo enviar la solicitud.",
+        "No se pudo conectar con el servidor para enviar la solicitud. Intenta nuevamente.",
       );
       setModal("error");
-      return;
+    } finally {
+      setEnviandoSolicitud(false);
     }
-
-    setForm({
-      nombre: "",
-      idAlcance: "",
-      justificacion: "",
-      descripcion: "",
-      rutaPoster: null,
-      subEventos: [crearSubevento()],
-    });
-    setTouched({});
-    setSubeventTouched([{}]);
-    posterValidationRequest.current += 1;
-    setPosterValidationError("");
-    setPosterResetKey((prev) => prev + 1);
-    setMotivoUrgente("");
-    setMensajeError("");
-    setModal("exito");
   };
 
   const usuarioRaw = localStorage.getItem("usuario");
@@ -715,167 +737,222 @@ export function SolicitudEvento() {
   const isSubdireccion = tipoCuenta.includes("subdireccion");
   const isJefeAcademia = Boolean(usuario.esJefeAcademia);
 
-  return (
-    <section className="mx-auto w-full max-w-8xl space-y-6 px-4 sm:px-6 lg:px-8">
-      <PageHeader
-        title="Solicitud de evento"
-        description="Llena el siguiente formulario para hacer una solicitud"
-        back={
-          isSubdireccion
-            ? {
-                to: "/subdireccion/menu-principal",
-                label: "Volver a menú principal",
-              }
-            : {
-                to: "/organizador/mis-eventos",
-                label: "Volver a mis eventos",
-              }
-        }
-      />
-      {estadoVerificacion === "cargando" && (
-        <p
-          role="status"
-          className="rounded-lg bg-gray-50 px-4 py-6 text-gray-600"
-        >
-          Cargando formulario...
-        </p>
-      )}
-      {estadoVerificacion === "verificado" && (
-        <form onSubmit={handleSubmit} className="space-y-7">
-          <SeccionDatosEvento
-            form={form}
-            posterResetKey={posterResetKey}
-            actualizarCampo={updateField}
-            actualizarPoster={updatePoster}
-            errores={errors}
-            touched={touched}
-            esTocado={markTouched}
-          />
-          <SeccionSubeventos
-            subEventos={form.subEventos}
-            erroresSubeventos={subeventErrors}
-            subeventoTocado={subeventTouched}
-            updateSubevento={updateSubevento}
-            markSubeventoTouched={markSubeventoTouched}
-            addSubevento={addSubevento}
-            removeSubevento={removeSubevento}
-            mostrarLaboratorios
-          />
-          <div className="flex sm:justify-start">
-            <Button
-              text="Solicitar evento"
-              type="submit"
-              className="w-full sm:w-auto"
-              onClick={
-                tipoCuenta.includes("subdireccion")
-                  ? () => {
-                      setModal("confirmacion");
-                    }
-                  : undefined
-              }
-            />
-          </div>
+  const pasosTutorial = [
+    {
+      value: "1",
+      label:
+        "Llena los datos generales: el nombre de tu evento, su banner, descripción y justificación",
+    },
+    {
+      value: "2",
+      label:
+        "Continua con el espacio -> fecha -> horario -> modalidad de acceso -> aforo",
+    },
+    {
+      value: "3",
+      label:
+        "Si lo requieres, puedes agregar más de una fecha. Pero debes de agregar el nombre y descripción a cada actividad",
+    },
+    {
+      value: 4,
+      label:
+        "Envía tu solicitud. Si la fecha de tu evento se encuentre entre los 7 días posteriores, será catalogado como urgente ",
+    },
+  ];
 
-          <Modal
-            titulo={
-              modal === "error"
-                ? `Error`
-                : modal === "exito"
-                  ? `Operación exitosa`
-                  : `Confirmar solicitud`
-            }
-            contenido={
-              modal === "error"
-                ? mensajeError ||
-                  "Por favor, completa todos los campos obligatorios resaltados para continuar"
-                : modal === "exito"
-                  ? `La solicitud se ha procesado éxitosamente ${isSubdireccion || isJefeAcademia ? "y fue aprobada automáticamente" : "y será evaluada por Subdirección de Servicios Académicos"}`
-                  : "¿Desea enviar la solicitud de este evento?"
-            }
-            mostrarModal={modal !== null}
-            cerrarModal={() => {
-              setModal(null);
-              setMotivoUrgente("");
-            }}
+  const cerrarModalPrincipal = () => {
+    if (enviandoSolicitud) return;
+    const fueExito = modal === "exito";
+    setModal(null);
+    setMotivoUrgente("");
+    if (fueExito) {
+      navigate("/organizador/mis-eventos");
+    }
+  };
+
+  return (
+    <PageContainer>
+      <section className="space-y-6">
+        <PageHeader
+          title="Solicitud de evento"
+          description="Llena el siguiente formulario para hacer una solicitud"
+          back={
+            isSubdireccion
+              ? {
+                  to: "/subdireccion/menu-principal",
+                  label: "Volver a menú principal",
+                }
+              : {
+                  to: "/organizador/mis-eventos",
+                  label: "Volver a mis eventos",
+                }
+          }
+        />
+        {estadoVerificacion === "cargando" && (
+          <p
+            role="status"
+            className="rounded-lg bg-gray-50 px-4 py-6 text-gray-600"
           >
-            <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
-              {modal === "error" || modal === "exito" ? (
-                <Button
-                  text="Aceptar"
-                  onClick={() => setModal(null)}
-                  className="w-full sm:w-auto"
-                />
-              ) : (
-                <>
-                  <Button
-                    text="Cancelar"
-                    variant="danger"
-                    onClick={() => {
-                      setModal(null);
-                      setMotivoUrgente("");
-                    }}
-                    className="w-full sm:w-auto"
-                  />
+            Cargando formulario...
+          </p>
+        )}
+        <div id="contenedorBoxTutorial" className="w-full">
+          <details
+            id="contenedorBoxTutorial"
+            className="rounded-lg border border-secondary bg-white px-4 py-2.5 text-sm"
+          >
+            <summary className="cursor-pointer font-semibold text-eventos-primary select-none">
+              ¿Cómo crear mi evento?
+            </summary>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-gray-700">
+              {pasosTutorial.map((paso) => (
+                <li key={paso.value}>{paso.label}</li>
+              ))}
+            </ol>
+          </details>
+        </div>
+
+        {estadoVerificacion === "verificado" && (
+          <form onSubmit={handleSubmit} className="space-y-7">
+            <SeccionDatosEvento
+              form={form}
+              posterResetKey={posterResetKey}
+              actualizarCampo={updateField}
+              actualizarPoster={updatePoster}
+              errores={errors}
+              touched={touched}
+              esTocado={markTouched}
+            />
+            <SeccionSubeventos
+              subEventos={form.subEventos}
+              erroresSubeventos={subeventErrors}
+              subeventoTocado={subeventTouched}
+              updateSubevento={updateSubevento}
+              markSubeventoTouched={markSubeventoTouched}
+              addSubevento={addSubevento}
+              removeSubevento={removeSubevento}
+              mostrarLaboratorios
+              hayFechaUrgente={hayFechaUrgente}
+            />
+            <div className="flex sm:justify-end">
+              <Button
+                text="Solicitar evento"
+                type="submit"
+                loading={enviandoSolicitud}
+                loadingText="Enviando solicitud..."
+                disabled={enviandoSolicitud}
+                className="w-full sm:w-auto"
+                onClick={
+                  tipoCuenta.includes("subdireccion")
+                    ? () => {
+                        setModal("confirmacion");
+                      }
+                    : undefined
+                }
+              />
+            </div>
+            <Modal
+              titulo={
+                modal === "error"
+                  ? `Error`
+                  : modal === "exito"
+                    ? `Operación exitosa`
+                    : `Confirmar solicitud`
+              }
+              contenido={
+                modal === "error"
+                  ? mensajeError ||
+                    "Por favor, completa todos los campos obligatorios resaltados para continuar"
+                  : modal === "exito"
+                    ? `La solicitud se ha procesado éxitosamente ${isSubdireccion || isJefeAcademia ? "y fue aprobada automáticamente" : "y será evaluada por Subdirección de Servicios Académicos"}`
+                    : "¿Desea enviar la solicitud de este evento?"
+              }
+              mostrarModal={modal !== null}
+              cerrarModal={cerrarModalPrincipal}
+            >
+              <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
+                {modal === "error" || modal === "exito" ? (
                   <Button
                     text="Aceptar"
-                    variant="success"
-                    onClick={confirmarModal}
+                    onClick={cerrarModalPrincipal}
                     className="w-full sm:w-auto"
                   />
-                </>
-              )}
-            </div>
-          </Modal>
-
-          {modalUrgente && !tipoCuenta.includes("subdireccion") && (
-            <ModalMotivoUrgente
-              mostrar={modalUrgente}
-              motivo={motivoUrgente}
-              onMotivoChange={setMotivoUrgente}
-              cerrar={() => {
-                setModalUrgente(false);
-                setMotivoUrgente("");
-              }}
-              continuar={() => {
-                setModalUrgente(false);
-                setModal("confirmacion");
-              }}
-            />
-          )}
-        </form>
-      )}
-      <Modal
-        titulo={
-          estadoVerificacion === "requerida"
-            ? "Verificación necesaria"
-            : "No se pudo verificar tu cuenta"
-        }
-        contenido={
-          estadoVerificacion === "requerida"
-            ? "Necesitas tener tu cuenta verificada para solicitar un evento. Verifica tu identidad para continuar."
-            : errorVerificacion
-        }
-        mostrarModal={
-          estadoVerificacion === "requerida" || estadoVerificacion === "error"
-        }
-        cerrarModal={() => navigate("/perfil")}
-      >
-        <div className="flex justify-end gap-3">
-          <Button
-            text="Ir a mi perfil"
-            variant="secondary"
-            type="button"
-            onClick={() => navigate("/perfil")}
-          />
-          {estadoVerificacion === "requerida" && (
+                ) : (
+                  <>
+                    <Button
+                      text="Cancelar"
+                      variant="danger"
+                      disabled={enviandoSolicitud}
+                      onClick={() => {
+                        if (enviandoSolicitud) return;
+                        setModal(null);
+                        setMotivoUrgente("");
+                      }}
+                      className="w-full sm:w-auto"
+                    />
+                    <Button
+                      text="Aceptar"
+                      variant="success"
+                      loading={enviandoSolicitud}
+                      loadingText="Enviando solicitud..."
+                      disabled={enviandoSolicitud}
+                      onClick={confirmarModal}
+                      className="w-full sm:w-auto"
+                    />
+                  </>
+                )}
+              </div>
+            </Modal>
+            {modalUrgente && !tipoCuenta.includes("subdireccion") && (
+              <ModalMotivoUrgente
+                mostrar={modalUrgente}
+                motivo={motivoUrgente}
+                onMotivoChange={setMotivoUrgente}
+                cerrar={() => {
+                  setModalUrgente(false);
+                  setMotivoUrgente("");
+                }}
+                continuar={() => {
+                  setModalUrgente(false);
+                  setModal("confirmacion");
+                }}
+              />
+            )}
+          </form>
+        )}
+        <Modal
+          titulo={
+            estadoVerificacion === "requerida"
+              ? "Verificación necesaria"
+              : "No se pudo verificar tu cuenta"
+          }
+          contenido={
+            estadoVerificacion === "requerida"
+              ? "Necesitas tener tu cuenta verificada para solicitar un evento. Verifica tu identidad para continuar."
+              : errorVerificacion
+          }
+          mostrarModal={
+            estadoVerificacion === "requerida" || estadoVerificacion === "error"
+          }
+          cerrarModal={() => navigate("/perfil")}
+        >
+          <div className="flex justify-end gap-3">
             <Button
-              text="Ir a verificación"
+              text="Ir a mi perfil"
+              variant="secondary"
               type="button"
-              onClick={() => navigate("/verificacion")}
+              onClick={() => navigate("/perfil")}
             />
-          )}
-        </div>
-      </Modal>
-    </section>
+            {estadoVerificacion === "requerida" && (
+              <Button
+                text="Ir a verificación"
+                type="button"
+                onClick={() => navigate("/verificacion")}
+              />
+            )}
+          </div>
+        </Modal>
+      </section>
+    </PageContainer>
   );
 }
