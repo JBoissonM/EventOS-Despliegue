@@ -332,8 +332,8 @@ export function EditLogisticsSection({
   );
 
   return (
-    <div id="contenedorDerecha" className="w-full h-full min-w-0 space-y-4">
-      <article className="grid min-w-0 h-full content-start grid-cols-1 gap-x-6 gap-y-5 rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:grid-cols-2 sm:p-6">
+    <div id="contenedorDerecha" className="w-full min-w-0 space-y-4">
+      <article className="grid min-w-0 content-start grid-cols-1 gap-x-6 gap-y-5 rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:grid-cols-2 sm:p-6">
         {mostrarBanner && (
           <div className="flex min-w-0 flex-col gap-2">
             <FormField
@@ -371,10 +371,12 @@ export function EditLogisticsSection({
             <Select
               id="campoEspacio"
               placeholder="Selecciona una opción"
-              options={ordenarRecintosLogicamente(opcionesRecinto).map((recinto) => ({
-                value: String(recinto.idRecinto),
-                label: recinto.nombre,
-              }))}
+              options={ordenarRecintosLogicamente(opcionesRecinto).map(
+                (recinto) => ({
+                  value: String(recinto.idRecinto),
+                  label: recinto.nombre,
+                }),
+              )}
               value={valores.idRecinto}
               disabled={deshabilitado || Boolean(errorRecintos)}
               hasError={Boolean(intentoGuardar && errores?.idRecinto)}
