@@ -59,7 +59,7 @@ export class CustomThrottlerGuard extends ThrottlerGuard {
       {
         name: 'default',
         ttl: 60000,
-        limit: 100,
+        limit: 500,
       },
     ]),
     TypeOrmModule.forRoot({
@@ -71,7 +71,7 @@ export class CustomThrottlerGuard extends ThrottlerGuard {
     AuthModule,
     EventosModule,
     RecintosModule,
-    ReservationsModule, 
+    ReservationsModule,
     UsuariosModule,
     LogisticaModule,
   ],

@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsNotEmpty, IsString, Matches } from 'class-validator';
 import { RestablecerContrasenaPayload } from '@eventos/shared';
 
 export class RestablecerContrasenaDto implements RestablecerContrasenaPayload {
@@ -17,6 +17,9 @@ export class RestablecerContrasenaDto implements RestablecerContrasenaPayload {
     example: 'NuevaPassword2026',
     required: true,
   })
+  @Matches(/^\S*$/, {
+    message: 'La contraseña no puede contener espacios.',
+  })
   @IsNotEmpty({
     message: 'Todos los campos son obligatorios.',
   })
@@ -27,6 +30,9 @@ export class RestablecerContrasenaDto implements RestablecerContrasenaPayload {
     description: 'Confirmación idéntica de la nueva contraseña',
     example: 'NuevaPassword2026',
     required: true,
+  })
+  @Matches(/^\S*$/, {
+    message: 'La contraseña no puede contener espacios.',
   })
   @IsNotEmpty({
     message: 'Todos los campos son obligatorios.',
