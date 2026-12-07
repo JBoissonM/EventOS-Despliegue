@@ -5,6 +5,7 @@ import { TicketPdfPreviewDialog } from "../components/molecules/TicketPdfPreview
 import { ticketsService } from "../services/tickets.service";
 import type { TicketDetailResponse } from "../services/tickets.service";
 import { mapTicketStatus } from "../utils/mapTicketsStatus";
+import { construirNombreArchivoBoleto } from "../utils/nombreArchivoBoleto";
 import { formatEventDate } from "../../event-details/utils/formatEventDate";
 import { ApiError } from "../../../lib/apiClient";
 
@@ -86,7 +87,7 @@ function DigitalTicketContent({ idBoleto }: { idBoleto?: string }) {
       const url = URL.createObjectURL(pdf);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `eventos-boleto-${id}.pdf`;
+      link.download = construirNombreArchivoBoleto(detail?.subEvento.nombre, id);
       document.body.appendChild(link);
       link.click();
       link.remove();

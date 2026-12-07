@@ -90,10 +90,10 @@ export class ReservationsController {
     @Param('idBoleto', ParseIntPipe) idBoleto: number,
   ): Promise<StreamableFile> {
     const idUsuario = this.obtenerIdUsuarioAutenticado(req);
-    const contenido = await this.ticketPdfService.generar(idUsuario, idBoleto);
+    const { contenido, nombreArchivo } = await this.ticketPdfService.generar(idUsuario, idBoleto);
     return new StreamableFile(contenido, {
       type: 'application/pdf',
-      disposition: `attachment; filename="eventos-boleto-${idBoleto}.pdf"`,
+      disposition: `attachment; filename="${nombreArchivo}"`,
     });
   }
 

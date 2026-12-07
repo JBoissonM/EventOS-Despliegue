@@ -9,6 +9,33 @@ import { ReservationsService } from './reservations.service';
 const safeText = (text: string) =>
   text.normalize('NFC').replace(/[^\u0020-\u007e\u00a0-\u00ff]/g, '?');
 
+const MAX_LONGITUD_SUBEVENTO_EN_ARCHIVO = 50;
+
+/**
+ * Nombre descriptivo para la descarga del boleto: Boleto-EventOS-{subevento}-{idBoleto}.pdf
+ * Solo deja letras y números ASCII separados por guiones (sin acentos, comillas ni
+ * caracteres prohibidos en Windows) para que el header Content-Disposition sea válido.
+ * Mantener igual que apps/frontend/src/features/tickets/utils/nombreArchivoBoleto.ts
+ */
+export function construirNombreArchivoBoleto(
+  nombreSubEvento: string | null | undefined,
+  idBoleto: number,
+): string {
+  const subEvento = (nombreSubEvento ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, MAX_LONGITUD_SUBEVENTO_EN_ARCHIVO)
+    .replace(/-+$/, '');
+  return `Boleto-EventOS-${subEvento || 'Actividad'}-${idBoleto}.pdf`;
+}
+
+export interface BoletoPdfGenerado {
+  contenido: Uint8Array;
+  nombreArchivo: string;
+}
+
 function drawLines(page: PDFPage, font: PDFFont, value: string, x: number, y: number, maxWidth: number, size: number, limit: number): number {
   const words = safeText(value).split(/\s+/).filter(Boolean);
   const lines: string[] = [];
@@ -53,7 +80,7 @@ export class TicketPdfService {
     private readonly usuarioRepo: Repository<UsuarioEntity>,
   ) {}
 
-  async generar(idUsuario: number, idBoleto: number): Promise<Uint8Array> {
+  async generar(idUsuario: number, idBoleto: number): Promise<BoletoPdfGenerado> {
     const detalle = await this.reservationsService.obtenerDetalleBoleto(idUsuario, idBoleto);
     if (!esModalidadConQr(detalle.subEvento.idModalidadAcceso)) {
       throw new ConflictException('Esta modalidad no genera boleto digital con código QR.');
@@ -77,7 +104,7 @@ export class TicketPdfService {
       ? `Asiento ${detalle.asiento.fila}${detalle.asiento.numero}`
       : 'Admisión general — Sin asiento asignado';
     const documento = await PDFDocument.create();
-    documento.setTitle(`EventOS - Boleto ${idBoleto}`);
+    documento.setTitle(`EventOS - Boleto ${idBoleto}`); //cambiar
     documento.setAuthor('EventOS');
     documento.setSubject('Boleto digital para evento');
     const pagina = documento.addPage([595, 842]);
@@ -109,6 +136,10 @@ export class TicketPdfService {
     pagina.drawText('Válido únicamente para la actividad indicada. No compartas tu código de acceso.', {
       x: 42, y: 203, size: 9, font: fuente, color: gris,
     });
-    return documento.save();
+    const contenido = await documento.save();
+    return {
+      contenido,
+      nombreArchivo: construirNombreArchivoBoleto(detalle.subEvento.nombre, idBoleto),
+    };
   }
 }
