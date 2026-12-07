@@ -100,13 +100,16 @@ export function SeccionDatosEvento({
             htmlFor="campoPoster"
             required
             tooltip={TOOLTIP_BANNER_EVENTO}
-            mensajeAyuda="El banner debe estar en formato jpg y con una resolución de 2048 x 1152 píxeles"
             errorMessage={touched.rutaPoster ? errors.rutaPoster : undefined}
           >
+            <p className="text-xs text-gray-600 font-merriweather">
+              Formatos permitidos: JPG, JPEG o PNG · Proporción 16:9 ·
+              Resolución mínima: 1280 x 720 px.
+            </p>
             <InputFile
               key={posterResetKey}
               id="campoPoster"
-              accept=".jpg"
+              accept=".jpg,.jpeg,.png"
               hasError={Boolean(touched.rutaPoster && errors.rutaPoster)}
               onChange={(e) => actualizarPoster(e.target.files?.[0] ?? null)}
               onBlur={() => markTouched("rutaPoster")}

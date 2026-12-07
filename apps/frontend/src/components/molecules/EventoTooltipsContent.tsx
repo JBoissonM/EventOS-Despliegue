@@ -16,7 +16,7 @@ export const TOOLTIP_ALCANCE_EVENTO = (
 );
 
 export const TOOLTIP_BANNER_EVENTO =
-  "Usa una imagen horizontal en formato JPG (2048 x 1152 px recomendado) para evitar recortes en la cartelera.";
+  "Usa una imagen horizontal en formato JPG, JPEG o PNG con proporción 16:9 y resolución mínima de 1280 x 720 px para evitar recortes en la cartelera.";
 
 export const TOOLTIP_FECHA_ANTICIPACION =
   "Las fechas dentro de los próximos 7 días se consideran evento urgente y requieren justificación para Subdirección.";

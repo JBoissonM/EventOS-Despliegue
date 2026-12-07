@@ -6,7 +6,15 @@ export interface InputFileProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,
   "type" | "placeholder"
 > {
-  accept: "image/*" | ".pdf" | ".docx" | ".jpg" | ".csv";
+  accept:
+    | "image/*"
+    | ".pdf"
+    | ".docx"
+    | ".jpg"
+    | ".csv"
+    | ".jpeg"
+    | ".png"
+    | ".jpg,.jpeg,.png";
   placeholder?: string;
   hasError?: boolean;
 }
@@ -43,7 +51,7 @@ export function InputFile({
           : "cursor-pointer bg-white"
       } ${
         hasError
-          ? "border-eventos-error focus:border-eventos-error focus:ring-red-200"
+          ? "border-eventos-error focus-within:border-eventos-error focus-within:ring-red-200"
           : "border-secondary focus-within:ring-blue-100"
       } ${className}`}
     >

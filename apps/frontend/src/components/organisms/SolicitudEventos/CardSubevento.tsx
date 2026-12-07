@@ -22,7 +22,6 @@ import { SpaceRequerimentsDialog } from "../../organisms/SpaceRequirementsDialog
 import { useEffect, useRef, useState } from "react";
 import { ModalSubevento } from "../ModalSubevento/ModalSubevento";
 import { apiRequest } from "../../../lib/apiClient";
-import type { Ref } from "react";
 
 interface CardSubeventoProps {
   subevento: SubeventoFormData;
@@ -223,6 +222,8 @@ export function CardSubevento(props: CardSubeventoProps) {
   const updateSubeventoRef = useRef(props.updateSubevento);
   updateSubeventoRef.current = props.updateSubevento;
 
+  const fechaRef = useRef(subevento.fecha);
+  const fechaInputRef = useRef<HTMLInputElement>(null);
   const espacioSelectRef = useRef<HTMLSelectElement>(null);
   const horaInicioSelectRef = useRef<HTMLSelectElement>(null);
   const horaFinSelectRef = useRef<HTMLSelectElement>(null);
@@ -230,7 +231,7 @@ export function CardSubevento(props: CardSubeventoProps) {
   const navegacionFlechas = useRef(false);
 
   const enfocarSiguiente = (
-    ref: React.RefObject<HTMLSelectElement | null>,
+    ref: React.RefObject<HTMLSelectElement | HTMLInputElement | null>,
   ) => {
     requestAnimationFrame(() => {
       const el = ref.current;
@@ -242,7 +243,7 @@ export function CardSubevento(props: CardSubeventoProps) {
 
   const manejarTecladoSelect = (
     e: React.KeyboardEvent<HTMLSelectElement>,
-    siguienteRef: React.RefObject<HTMLSelectElement | null>,
+    siguienteRef: React.RefObject<HTMLSelectElement | HTMLInputElement | null>,
   ) => {
     if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       navegacionFlechas.current = true;
@@ -257,7 +258,7 @@ export function CardSubevento(props: CardSubeventoProps) {
   const manejarCambioConAutoFoco = (
     campo: CampoSubevento,
     valor: string,
-    siguienteRef: React.RefObject<HTMLSelectElement | null>,
+    siguienteRef: React.RefObject<HTMLSelectElement | HTMLInputElement | null>,
   ) => {
     props.updateSubevento(index, campo, valor);
     if (!navegacionFlechas.current && valor) {
@@ -364,10 +365,12 @@ export function CardSubevento(props: CardSubeventoProps) {
     return () => controller.abort();
   }, [index, subevento.fecha, subevento.idRecinto]);
 
-  const opcionesRecintos = ordenarRecintosLogicamente(espacios).map((recinto) => ({
-    value: String(recinto.idRecinto),
-    label: recinto.nombre,
-  }));
+  const opcionesRecintos = ordenarRecintosLogicamente(espacios).map(
+    (recinto) => ({
+      value: String(recinto.idRecinto),
+      label: recinto.nombre,
+    }),
+  );
 
   const recintoSeleccionado = espacios.find(
     (recinto) => recinto.idRecinto === Number(subevento.idRecinto),
@@ -416,41 +419,83 @@ export function CardSubevento(props: CardSubeventoProps) {
     const max15Dias = sumarDias(fechaInicio, 14);
     maxFecha = max15Dias < FECHA_FIN_SEMESTRE ? max15Dias : FECHA_FIN_SEMESTRE;
   }
+
+  const esLab = esLaboratorioRecinto(subevento.idRecinto);
+  const pasos = [
+    {
+      label: "el espacio",
+      listo: Boolean(subevento.idRecinto) && !errors.idRecinto,
+    },
+    { label: "la fecha", listo: Boolean(subevento.fecha) && !errors.fecha },
+    {
+      label: "la hora de inicio",
+      listo: Boolean(subevento.horaInicio) && !errors.horaInicio,
+    },
+    {
+      label: "la hora de finalización",
+      listo: Boolean(subevento.horaFin) && !errors.horaFin,
+    },
+    ...(!esLab
+      ? [
+          {
+            label: "la modalidad de acceso",
+            listo:
+              subevento.idModalidadAcceso !== undefined &&
+              !errors.idModalidadAcceso,
+          },
+        ]
+      : []),
+    ...(props.canEdit
+      ? [
+          {
+            label: "el nombre y descripción",
+            listo:
+              Boolean(subevento.nombre.trim()) &&
+              Boolean(subevento.descripcion.trim()) &&
+              !errors.nombre &&
+              !errors.descripcion,
+          },
+        ]
+      : []),
+  ];
+  const totalPasos = pasos.length;
+  const pasosCompletados = pasos.filter((p) => p.listo).length;
+  const pasosFaltantes = totalPasos - pasosCompletados;
+  const porcentaje =
+    totalPasos > 0 ? Math.round((pasosCompletados / totalPasos) * 100) : 0;
+  const pasoPendiente = pasos.find((p) => !p.listo);
+
   return (
     <div
-      className={`grid min-w-0 grid-cols-1 gap-4 bg-eventos-primary-light rounded-md p-4 ${mostrarLaboratorios || props.canEdit || props.canRemove ? "sm:grid-cols-3 lg:grid-rows-[auto_minmax(115px,auto)_minmax(100px,auto)]" : "sm:grid-cols-2"} sm:grid-cols-3 sm:p-6 lg:px-10 lg:py-8`}
+      className={`grid space-y-3 min-w-0 grid-cols-1 gap-4 bg-eventos-primary-light rounded-md p-4 ${mostrarLaboratorios || props.canEdit || props.canRemove ? "sm:grid-cols-3 lg:grid-rows-[auto_auto_minmax(115px,auto)_minmax(100px,auto)]" : "sm:grid-cols-2"} sm:grid-cols-3 sm:p-6 lg:px-10 lg:py-8`}
     >
-      <FormField
-        label="Fecha"
-        htmlFor={`selectFecha-${index}`}
-        required
-        tooltip={TOOLTIP_FECHA_ANTICIPACION}
-        mensajeAyuda={
-          index > 0 && !fechaInicio
-            ? "Selecciona primero la fecha del primer bloque"
-            : index > 0
-              ? "Máximo 15 días a partir de la fecha de inicio"
-              : undefined
-        }
-        errorMessage={touched.fecha ? errors.fecha : undefined}
-      >
-        <DateInput
-          id={`selectFecha-${index}`}
-          min={minFecha}
-          max={maxFecha}
-          value={subevento.fecha}
-          disabled={index > 0 && !fechaInicio}
-          hasError={Boolean(touched.fecha && errors.fecha)}
-          onValueChange={(fecha) => {
-            props.updateSubevento(index, "fecha", fecha);
-            if (fecha) {
-              enfocarSiguiente(espacioSelectRef);
-            }
-          }}
-          onBlur={() => props.markSubeventoTouched(index, "fecha")}
-        />
-      </FormField>
-
+      <div className="col-span-full flex flex-col gap-2 rounded-lg">
+        <p className="text-sm font-bold text-gray-900">
+          {pasosFaltantes === 0
+            ? `Completado`
+            : `Paso ${pasosCompletados + 1} de ${totalPasos}`}
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-gray-700">
+          <span className="text-sm text-black">
+            {pasoPendiente
+              ? `Selecciona ${pasoPendiente.label}`
+              : "¡Actividad completa!"}
+          </span>
+          <span>{porcentaje}%</span>
+        </div>
+        <div
+          role="progressbar"
+          aria-valuenow={porcentaje}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          className="h-2 w-full overflow-hidden rounded-full bg-white"
+        >
+          <div
+            className="h-full rounded-full bg-eventos-primary transition-all duration-300"
+            style={{ width: `${porcentaje}%` }}
+          />
+        </div>
+      </div>
       <FormField
         label="Espacio"
         htmlFor={`selectRecinto-${index}`}
@@ -484,18 +529,45 @@ export function CardSubevento(props: CardSubeventoProps) {
           value={subevento.idRecinto ? String(subevento.idRecinto) : ""}
           hasError={Boolean(touched.idRecinto && errors.idRecinto)}
           onChange={(e) =>
-            manejarCambioConAutoFoco(
-              "idRecinto",
-              e.target.value,
-              horaInicioSelectRef,
-            )
+            manejarCambioConAutoFoco("idRecinto", e.target.value, fechaInputRef)
           }
           onBlur={() => props.markSubeventoTouched(index, "idRecinto")}
           ref={espacioSelectRef}
           onMouseDown={() => {
             navegacionFlechas.current = false;
           }}
-          onKeyDown={(e) => manejarTecladoSelect(e, horaInicioSelectRef)}
+          onKeyDown={(e) => manejarTecladoSelect(e, fechaInputRef)}
+        />
+      </FormField>
+      <FormField
+        label="Fecha"
+        htmlFor={`selectFecha-${index}`}
+        required
+        tooltip={TOOLTIP_FECHA_ANTICIPACION}
+        mensajeAyuda={
+          index > 0 && !fechaInicio
+            ? "Selecciona primero la fecha del primer bloque"
+            : index > 0
+              ? "Máximo 15 días a partir de la fecha de inicio"
+              : undefined
+        }
+        errorMessage={touched.fecha ? errors.fecha : undefined}
+      >
+        <DateInput
+          id={`selectFecha-${index}`}
+          min={minFecha}
+          max={maxFecha}
+          value={subevento.fecha}
+          disabled={index > 0 && !fechaInicio}
+          hasError={Boolean(touched.fecha && errors.fecha)}
+          onValueChange={(fecha) => {
+            props.updateSubevento(index, "fecha", fecha);
+            if (fecha) {
+              enfocarSiguiente(horaInicioSelectRef);
+            }
+          }}
+          onBlur={() => props.markSubeventoTouched(index, "fecha")}
+          ref={fechaInputRef}
         />
       </FormField>
 
@@ -538,6 +610,21 @@ export function CardSubevento(props: CardSubeventoProps) {
           onKeyDown={(e) => manejarTecladoSelect(e, horaFinSelectRef)}
         />
       </FormField>
+
+      <CupoMaximoField
+        id={`inputCupoMaximo-${index}`}
+        idRecinto={subevento.idRecinto}
+        aforoRecinto={recintoSeleccionado?.aforo}
+        idModalidadAcceso={subevento.idModalidadAcceso}
+        value={subevento.cupoMaximo}
+        required
+        errorMessage={touched.cupoMaximo ? errors.cupoMaximo : undefined}
+        hasError={Boolean(touched.cupoMaximo && errors.cupoMaximo)}
+        onChangeValue={(valor) => {
+          props.updateSubevento(index, "cupoMaximo", valor);
+        }}
+        onBlur={() => props.markSubeventoTouched(index, "cupoMaximo")}
+      />
 
       <FormField
         label="Modalidad de acceso"
@@ -601,21 +688,6 @@ export function CardSubevento(props: CardSubeventoProps) {
         />
       </FormField>
 
-      <CupoMaximoField
-        id={`inputCupoMaximo-${index}`}
-        idRecinto={subevento.idRecinto}
-        aforoRecinto={recintoSeleccionado?.aforo}
-        idModalidadAcceso={subevento.idModalidadAcceso}
-        value={subevento.cupoMaximo}
-        required
-        errorMessage={touched.cupoMaximo ? errors.cupoMaximo : undefined}
-        hasError={Boolean(touched.cupoMaximo && errors.cupoMaximo)}
-        onChangeValue={(valor) => {
-          props.updateSubevento(index, "cupoMaximo", valor);
-        }}
-        onBlur={() => props.markSubeventoTouched(index, "cupoMaximo")}
-      />
-
       <FormField
         label="Hora de fin"
         htmlFor={`selectHoraFinal-${index}`}
@@ -673,6 +745,7 @@ export function CardSubevento(props: CardSubeventoProps) {
               <Button
                 text="Agregar nombre y descripción del subevento"
                 id={`botonVerInformacion-${subevento.id}`}
+                variant="primary"
                 type="button"
                 className="w-full sm:w-auto whitespace-nowrap"
                 onClick={() => setMostrarModalSubevento(true)}

@@ -14,6 +14,7 @@ import {
   CalendarDays,
   Clock,
   Users,
+  QrCode,
 } from "lucide-react";
 import { Badge } from "../../components/atoms/Badge/Badge";
 import Button from "../../components/atoms/Button/Button";
@@ -676,8 +677,9 @@ export function DetallesSolicitud() {
                   </div>
 
                   <div>
-                    <div className="text-md font-semibold text-gray-800">
-                      Modalidad de acceso
+                    <div className="flex items-center gap-1.5 text-md font-semibold text-gray-800">
+                      <QrCode size={20} className="text-gray-700 shrink-0" />
+                      <span>Modalidad</span>
                     </div>
 
                     <div className="flex items-center gap-1.5 mt-1">
