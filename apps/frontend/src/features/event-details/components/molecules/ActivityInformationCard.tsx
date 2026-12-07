@@ -26,6 +26,9 @@ export function ActivityInformationCard({
   const { availability, isLoading, error, errorKind, refresh } =
     useReservationAvailability(activity.idSubEvento);
   const venueDisabled = errorKind === "recinto-inhabilitado";
+  const requiresReservation =
+    esModalidadConRegistro(activity.idModalidadAcceso) &&
+    activity.idModalidadAcceso !== ModalidadAcceso.ACCESO_LIBRE;
   const cupos =
     availability?.idSubEvento === activity.idSubEvento
       ? availability.lugaresDisponibles
@@ -131,7 +134,8 @@ export function ActivityInformationCard({
             Consultando disponibilidad...
           </p>
         )}
-        {error && !isLoading && venueDisabled && (
+        {/* Solo para acceso libre: no tiene cuadro de reservación donde mostrar el motivo */}
+        {error && !isLoading && venueDisabled && !requiresReservation && (
           <p role="status" className="text-sm font-semibold text-eventos-error-strong">
             {error}
           </p>
@@ -151,8 +155,7 @@ export function ActivityInformationCard({
             </button>
           </div>
         )}
-        {!esModalidadConRegistro(activity.idModalidadAcceso) ||
-        activity.idModalidadAcceso === ModalidadAcceso.ACCESO_LIBRE ? (
+        {!requiresReservation ? (
           <p className="rounded-md bg-eventos-secondary-light p-4 text-sm text-eventos-secondary">
             Acceso libre hasta completar el aforo del recinto.
           </p>
@@ -173,8 +176,9 @@ export function ActivityInformationCard({
                 role="status"
                 className="mt-3 text-sm font-semibold text-eventos-error-strong"
               >
-                No es posible realizar reservaciones para esta actividad en este
-                momento.
+                {venueDisabled
+                  ? "No es posible realizar reservaciones para esta actividad en este momento porque el recinto asignado no está habilitado."
+                  : "No es posible realizar reservaciones para esta actividad en este momento."}
               </p>
             )}
             {canReserve && !hasSession && (
