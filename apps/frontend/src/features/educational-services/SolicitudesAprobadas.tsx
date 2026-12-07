@@ -11,6 +11,7 @@ import { formatearFechaDdMmAaaa } from "../../utils/fechaHorario";
 import { PageHeader } from "../../components/organisms/PageHeader/PageHeader";
 import { PageContainer } from "../../components/templates/PageContainer";
 import { SearchField } from "../../components/molecules/SearchField";
+import { Pagination } from "../../components/molecules/Pagination";
 import {
   FilterDropdown,
   type FilterOption,
@@ -306,6 +307,12 @@ export function SolicitudesAprobadas() {
   const [orden, setOrden] = useState<SortOption>("aprobacion_desc");
   const [rangeStart, setRangeStart] = useState("");
   const [rangeEnd, setRangeEnd] = useState("");
+  const [paginaActual, setPaginaActual] = useState(1);
+  const TAMANO_PAGINA = 10;
+
+  useEffect(() => {
+    setPaginaActual(1);
+  }, [busqueda, filtroFecha, filtroAlcance, orden, rangeStart, rangeEnd]);
 
   const hasFilters =
     busqueda.trim() !== "" ||
@@ -628,17 +635,29 @@ export function SolicitudesAprobadas() {
             </div>
           )}
         {!cargando && !error && solicitudesFiltradas.length > 0 && (
-          <div
-            id="contenedorTabla"
-            className="rounded-md mx-auto w-full max-w-7xl overflow-x-auto shadow-md p-5 border border-gray-200 bg-white"
-          >
-            <Table
-              columnas={columnas}
-              filas={solicitudesFiltradas}
-              obtenerClave={(solicitud) => solicitud.idEvento}
-              className="table-auto w-full text-left [&_tbody_tr]:py-4 [&_thead_tr]:h-[80px]"
+          <>
+            <div
+              id="contenedorTabla"
+              className="rounded-md mx-auto w-full max-w-7xl overflow-x-auto shadow-md p-5 border border-gray-200 bg-white"
+            >
+              <Table
+                columnas={columnas}
+                filas={solicitudesFiltradas.slice(
+                  (paginaActual - 1) * TAMANO_PAGINA,
+                  paginaActual * TAMANO_PAGINA,
+                )}
+                obtenerClave={(solicitud) => solicitud.idEvento}
+                className="table-auto w-full text-left [&_tbody_tr]:py-4 [&_thead_tr]:h-[80px]"
+              />
+            </div>
+            <Pagination
+              currentPage={paginaActual}
+              totalItems={solicitudesFiltradas.length}
+              pageSize={TAMANO_PAGINA}
+              onPageChange={setPaginaActual}
+              itemLabel="solicitudes"
             />
-          </div>
+          </>
         )}
         <Modal
           titulo="Cancelación de evento"

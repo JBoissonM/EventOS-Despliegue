@@ -1,9 +1,12 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "../../components/atoms/Button/Button";
 import { PageContainer } from "../../components/templates/PageContainer";
 import { PageHeader } from "../../components/organisms/PageHeader/PageHeader";
 import { SearchField } from "../../components/molecules/SearchField";
+import { FilterDropdown } from "../../components/molecules/FilterDropdown";
+import { ClearFiltersButton } from "../../components/molecules/ClearFiltersButton";
+import { Pagination } from "../../components/molecules/Pagination";
 import { Table, type Columna } from "../../components/organisms/Table/Table";
 import { API_BASE_URL } from "../../lib/apiClient";
 import type { SolicitudVerificacionItem } from "@eventos/shared";
@@ -13,8 +16,11 @@ export function ListaVerificaciones() {
   const navigate = useNavigate();
   const [solicitudes, setSolicitudes] = useState<SolicitudVerificacionItem[]>([]);
   const [busqueda, setBusqueda] = useState("");
+  const [filtroPerfil, setFiltroPerfil] = useState("");
+  const [paginaActual, setPaginaActual] = useState(1);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const TAMANO_PAGINA = 10;
 
   const getToken = () => {
     const usuario = JSON.parse(localStorage.getItem("usuario") || "{}");
@@ -54,7 +60,29 @@ export function ListaVerificaciones() {
     cargarSolicitudes();
   }, [cargarSolicitudes]);
 
+  useEffect(() => {
+    setPaginaActual(1);
+  }, [busqueda, filtroPerfil]);
+
+  const perfilesDisponibles = useMemo(
+    () =>
+      [...new Set(solicitudes.map((item) => item.perfilSolicita).filter(Boolean))].sort((a, b) =>
+        a.localeCompare(b, "es"),
+      ),
+    [solicitudes],
+  );
+
+  const hasFilters = busqueda.trim() !== "" || filtroPerfil !== "";
+
+  const resetFilters = () => {
+    setBusqueda("");
+    setFiltroPerfil("");
+  };
+
   const solicitudesFiltradas = solicitudes.filter((item) => {
+    if (filtroPerfil && item.perfilSolicita !== filtroPerfil) {
+      return false;
+    }
     if (!busqueda.trim()) return true;
     const term = busqueda.toLowerCase().trim();
     return (
@@ -113,12 +141,29 @@ export function ListaVerificaciones() {
             />
           </div>
 
-          <div className="w-full min-w-0 space-y-3 xl:max-w-xl">
-            <SearchField
-              value={busqueda}
-              onChange={setBusqueda}
-              placeholder="Buscar por rol o solicitante..."
-            />
+          <div className="w-full min-w-0 space-y-3 xl:max-w-2xl">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]">
+              <SearchField
+                value={busqueda}
+                onChange={setBusqueda}
+                placeholder="Buscar por rol o solicitante..."
+              />
+              <FilterDropdown
+                label="Perfil"
+                allLabel="Todos los perfiles"
+                value={filtroPerfil}
+                options={perfilesDisponibles.map((perfil) => ({
+                  value: perfil,
+                  label: perfil,
+                }))}
+                onChange={setFiltroPerfil}
+              />
+            </div>
+            {hasFilters && (
+              <div className="flex justify-end">
+                <ClearFiltersButton onClick={resetFilters} />
+              </div>
+            )}
           </div>
         </div>
 
@@ -141,27 +186,39 @@ export function ListaVerificaciones() {
           <div className="flex min-h-87.5 flex-col items-center justify-center text-center space-y-3 bg-white border border-gray-200 rounded-xl p-8 shadow-sm">
             <UserCheck className="w-16 h-16 text-gray-400" />
             <p className="font-merriweather text-xl font-semibold text-gray-800">
-              {busqueda.trim()
-                ? "No se encontraron solicitudes que coincidan con la búsqueda."
+              {hasFilters
+                ? "No se encontraron solicitudes que coincidan con los filtros."
                 : "No hay solicitudes de verificación de cuentas pendientes."}
             </p>
             <p className="text-sm text-gray-500 max-w-md">
-              {busqueda.trim()
-                ? "Intenta buscando por otro nombre o rol de solicitante."
+              {hasFilters
+                ? "Intenta modificando la búsqueda o el filtro de perfil."
                 : "Las nuevas solicitudes de alumnos, profesores, empresas o externos aparecerán aquí para su validación."}
             </p>
           </div>
         )}
 
         {!cargando && !error && solicitudesFiltradas.length > 0 && (
-          <div className="mx-auto w-full overflow-x-auto shadow-sm rounded-lg border border-gray-200 bg-white">
-            <Table
-              columnas={columnas}
-              filas={solicitudesFiltradas}
-              obtenerClave={(item) => item.idVerificacion}
-              className="table-auto min-w-full text-center [&_tbody_tr]:h-20 [&_thead_tr]:h-17.5 [&_thead_tr]:border-b [&_thead_tr]:border-gray-300 [&_tbody_tr]:border-b [&_tbody_tr]:border-gray-200"
+          <>
+            <div className="mx-auto w-full overflow-x-auto shadow-sm rounded-lg border border-gray-200 bg-white">
+              <Table
+                columnas={columnas}
+                filas={solicitudesFiltradas.slice(
+                  (paginaActual - 1) * TAMANO_PAGINA,
+                  paginaActual * TAMANO_PAGINA,
+                )}
+                obtenerClave={(item) => item.idVerificacion}
+                className="table-auto min-w-full text-center [&_tbody_tr]:h-20 [&_thead_tr]:h-17.5 [&_thead_tr]:border-b [&_thead_tr]:border-gray-300 [&_tbody_tr]:border-b [&_tbody_tr]:border-gray-200"
+              />
+            </div>
+            <Pagination
+              currentPage={paginaActual}
+              totalItems={solicitudesFiltradas.length}
+              pageSize={TAMANO_PAGINA}
+              onPageChange={setPaginaActual}
+              itemLabel="solicitudes"
             />
-          </div>
+          </>
         )}
       </section>
     </PageContainer>
