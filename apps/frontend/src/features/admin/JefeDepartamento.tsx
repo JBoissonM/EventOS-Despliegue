@@ -1,8 +1,10 @@
 import { Button } from "../../components/atoms/Button/Button";
 import { useJefeDepartamento } from "../admin/hooks/useJefeDepartamento";
+import { usePagination } from "../../hooks/usePagination";
 import { PageContainer } from "../../components/templates/PageContainer";
 import { PageHeader } from "../../components/organisms/PageHeader/PageHeader";
 import { SearchField } from "../../components/molecules/SearchField";
+import { Pagination } from "../../components/molecules/Pagination";
 
 export function JefeDepartamento() {
   const {
@@ -20,6 +22,14 @@ export function JefeDepartamento() {
     cerrarModal,
     ejecutarAccion,
   } = useJefeDepartamento();
+
+  const {
+    currentPage: paginaActual,
+    setCurrentPage: setPaginaActual,
+    pageSize,
+    totalItems,
+    paginatedItems: listaPaginada,
+  } = usePagination(listaActual, 10, `${activeTab}\0${busqueda}`);
 
   return (
     <PageContainer>
@@ -92,7 +102,7 @@ export function JefeDepartamento() {
                     <td colSpan={4} className="text-center py-6 text-gray-500">No se encontraron registros.</td>
                   </tr>
                 ) : (
-                  listaActual.map((item) => (
+                  listaPaginada.map((item) => (
                     <tr key={item.idUsuario} className="border-b border-gray-200 hover:bg-gray-50 text-sm">
                       <td className="py-3 px-4">{item.boleta}</td>
                       <td className="py-3 px-4">{item.nombre}</td>
@@ -109,6 +119,15 @@ export function JefeDepartamento() {
                 )}
               </tbody>
             </table>
+            {!loading && totalItems > 0 && (
+              <Pagination
+                currentPage={paginaActual}
+                totalItems={totalItems}
+                pageSize={pageSize}
+                onPageChange={setPaginaActual}
+                itemLabel={activeTab === "asignar" ? "candidatos" : "jefes"}
+              />
+            )}
           </div>
         </div>
       </div>

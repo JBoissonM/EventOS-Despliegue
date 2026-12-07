@@ -10,7 +10,7 @@ import { Pagination } from "../../components/molecules/Pagination";
 import { Table, type Columna } from "../../components/organisms/Table/Table";
 import { API_BASE_URL } from "../../lib/apiClient";
 import type { SolicitudVerificacionItem } from "@eventos/shared";
-import { UserCheck, Clock } from "lucide-react";
+import { User, UserCheck, Clock } from "lucide-react";
 
 export function ListaVerificaciones() {
   const navigate = useNavigate();
@@ -98,11 +98,19 @@ export function ListaVerificaciones() {
       id: "nombre",
       encabezado: "Nombre del solicitante",
       render: (item) => (
-        <span className="font-merriweather font-medium text-gray-900 text-base">
-          {item.nombre}
-        </span>
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#5F1B36]/10 text-[#5F1B36]"
+          >
+            <User className="h-4 w-4" />
+          </span>
+          <span className="font-merriweather font-medium text-gray-900 text-base">
+            {item.nombre}
+          </span>
+        </div>
       ),
-      className: "px-6 py-4 text-center font-merriweather text-base font-medium text-gray-900",
+      className: "px-6 py-4 text-left font-merriweather text-base font-medium text-gray-900",
     },
     {
       id: "rol",
