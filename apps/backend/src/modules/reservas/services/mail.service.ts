@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
-import PDFDocument from 'pdfkit';
+import { generarPDFBoleto } from '../../../common/utils/boleto-pdf.util';
 import { ModalidadAcceso } from '@eventos/shared';
 import { construirNombreArchivoBoleto } from '../../../common/utils/nombre-archivo-boleto.util';
 
@@ -37,106 +37,6 @@ export class MailService {
     });
   }
 
-  // Generación del PDF con diseño idéntico al HTML
-  private async generarPDFBoleto(datos: DatosCorreoBoleto): Promise<Buffer> {
-    return new Promise((resolve, reject) => {
-      const doc = new PDFDocument({ size: 'LETTER', margin: 0 });
-      const chunks: Buffer[] = [];
-
-      doc.on('data', (chunk) => chunks.push(chunk));
-      doc.on('end', () => resolve(Buffer.concat(chunks)));
-      doc.on('error', reject);
-
-      const startX = 40;
-      let y = 40;
-      const width = 532; 
-
-
-      const heightContenedor = datos.qrBase64 ? 660 : 420;
-      
-      doc.save();
-      doc.roundedRect(startX, y, width, heightContenedor, 12).clip();
-
-      doc.rect(startX, y, width, 70).fill('#6b1d2f');
-      doc.font('Helvetica-Bold').fontSize(22).fillColor('#ffffff');
-      doc.text('Confirmación de Reserva - EventOS', startX, y + 25, { width: width, align: 'center' });
-
-      doc.restore();
-      doc.roundedRect(startX, y, width, heightContenedor, 12).lineWidth(1).strokeColor('#e2e8f0').stroke();
-
-      y += 100;
-
-
-      doc.font('Helvetica').fontSize(14).fillColor('#334155');
-      doc.text(`Hola `, startX + 30, y, { continued: true })
-         .font('Helvetica-Bold').text(`${datos.nombreAsistente},`);
-      
-      y += 25;
-      doc.font('Helvetica').fontSize(12);
-      doc.text('Tu lugar ha sido reservado exitosamente. A continuación encontrarás los detalles de tu boleto:', startX + 30, y, { width: width - 60 });
-
-      y += 40;
-
-      const tableY = y;
-      doc.roundedRect(startX + 30, tableY, width - 60, 170, 8).fill('#f8fafc');
-      
-      y += 20;
-      const col1X = startX + 45;
-      const col2X = startX + 140;
-      const rowHeight = 24;
-
-      const textoAsiento = datos.asiento
-        ? `Fila ${datos.asiento.fila}, Asiento ${datos.asiento.numero}`
-        : 'Admisión general — Sin asiento asignado';
-
-      const fields = [
-          { label: 'Folio:', value: `#${datos.idBoleto}` },
-          { label: 'Evento:', value: datos.nombreEvento },
-          { label: 'Actividad:', value: datos.nombreSubEvento },
-          { label: 'Horario:', value: `${datos.fecha} (${datos.horaInicio} - ${datos.horaFin})` },
-          { label: 'Recinto:', value: datos.nombreRecinto },
-          { label: 'Lugar:', value: textoAsiento },
-      ];
-
-      fields.forEach(f => {
-          doc.font('Helvetica-Bold').fillColor('#1e293b').text(f.label, col1X, y);
-          doc.font('Helvetica').fillColor('#334155').text(f.value, col2X, y);
-          y += rowHeight;
-      });
-
-      y = tableY + 170 + 30;
-
-
-      if (datos.qrBase64) {
-          doc.font('Helvetica-Bold').fillColor('#1e293b').text('Presenta este código QR en el acceso:', startX, y, { width: width, align: 'center' });
-          y += 25;
-          
-          const base64Data = datos.qrBase64.replace(/^data:image\/png;base64,/, '');
-          const imageBuffer = Buffer.from(base64Data, 'base64');
-          const qrSize = 180;
-          const qrX = startX + (width - qrSize) / 2;
-          
-
-          doc.rect(qrX - 5, y - 5, qrSize + 10, qrSize + 10).lineWidth(1).strokeColor('#e2e8f0').stroke();
-          doc.image(imageBuffer, qrX, y, { width: qrSize, height: qrSize });
-          
-          y += qrSize + 40;
-      } else {
-          doc.font('Helvetica-Oblique').fillColor('#64748b')
-             .text('Esta actividad es de acceso libre y no requiere presentar código QR en la entrada.', startX, y, { width: width, align: 'center' });
-          y += 50;
-      }
-
-
-      doc.moveTo(startX + 30, y).lineTo(startX + width - 30, y).lineWidth(1).strokeColor('#e2e8f0').stroke();
-      y += 15;
-      doc.font('Helvetica').fontSize(10).fillColor('#64748b');
-      doc.text('Si no puedes asistir, recuerda cancelar tu reservación desde la sección "Mis Boletos" en la plataforma.', startX + 30, y, { width: width - 60, align: 'center' });
-
-      doc.end();
-    });
-  }
-
   async enviarCorreoConfirmacionReserva(datos: DatosCorreoBoleto): Promise<void> {
     const attachments: nodemailer.SendMailOptions['attachments'] = [];
     const timestamp = new Date().getTime();
@@ -170,7 +70,7 @@ export class MailService {
       `;
 
       try {
-        const pdfBuffer = await this.generarPDFBoleto(datos);
+        const pdfBuffer = await generarPDFBoleto(datos);
         attachments.push({
           filename: construirNombreArchivoBoleto(datos.nombreSubEvento, datos.idBoleto),
           content: pdfBuffer,
