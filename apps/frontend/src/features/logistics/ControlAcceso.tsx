@@ -8,6 +8,8 @@ import { Button } from "../../components/atoms/Button/Button";
 import { CardMetricas } from "../../components/molecules/CardMetricas";
 import { FeedbackNotice } from "../../components/molecules/FeedbackNotice";
 import { ModalidadAccesoHelp } from "../../components/molecules/ModalidadAccesoHelp";
+import { Pagination } from "../../components/molecules/Pagination";
+import { usePagination } from "../../hooks/usePagination";
 import { PageContainer } from "../../components/templates/PageContainer";
 import { PageHeader } from "../../components/organisms/PageHeader/PageHeader";
 
@@ -107,6 +109,13 @@ export function ControlAcceso() {
   const displayList = isSimpleRegistration
     ? (data?.listaReservados ?? data?.listaAsistentes ?? [])
     : (data?.listaAsistentes ?? []);
+  const {
+    currentPage: paginaActual,
+    setCurrentPage: setPaginaActual,
+    pageSize,
+    totalItems,
+    paginatedItems: asistentesPaginados,
+  } = usePagination(displayList, 10, idSubEvento);
   const enteredCount = data?.totalIngresados ?? data?.aforoActual ?? 0;
   const enrolledCount = data?.totalInscritos ?? 0;
   const maxCapacity = data?.aforoMaximo ?? 50;
@@ -197,7 +206,7 @@ export function ControlAcceso() {
               </h3>
             </div>
 
-            <div className="overflow-x-auto max-h-100 overflow-y-auto">
+            <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead className="sticky top-0 z-10 bg-gray-50 border-b border-gray-300 text-sm font-bold text-gray-700">
                   <tr>
@@ -207,9 +216,9 @@ export function ControlAcceso() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200 text-sm">
-                  {displayList.length > 0 ? (
-                    displayList.map((asistente, index) => (
-                      <tr key={asistente.idBoleto ?? index} className="hover:bg-gray-50/50">
+                  {asistentesPaginados.length > 0 ? (
+                    asistentesPaginados.map((asistente, index) => (
+                      <tr key={asistente.idBoleto ?? `${paginaActual}-${index}`} className="hover:bg-gray-50/50">
                         <td className="p-3 text-gray-900 font-medium">{asistente.nombre}</td>
                         <td className="p-3 text-gray-600">{asistente.ocupacion}</td>
                         {isSimpleRegistration && (
@@ -229,6 +238,16 @@ export function ControlAcceso() {
                 </tbody>
               </table>
             </div>
+
+            {totalItems > 0 && (
+              <Pagination
+                currentPage={paginaActual}
+                totalItems={totalItems}
+                pageSize={pageSize}
+                onPageChange={setPaginaActual}
+                itemLabel={isSimpleRegistration ? "inscritos" : "asistentes"}
+              />
+            )}
           </div>
         </div>
       </div>

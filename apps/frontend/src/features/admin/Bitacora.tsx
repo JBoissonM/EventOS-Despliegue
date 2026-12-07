@@ -1,9 +1,11 @@
 import { Button } from "../../components/atoms/Button/Button";
 import { Modal } from "../../components/molecules/Modal";
 import { useBitacoraGeneral } from "../admin/hooks/useBitacoraGeneral";
+import { usePagination } from "../../hooks/usePagination";
 import { PageContainer } from "../../components/templates/PageContainer";
 import { PageHeader } from "../../components/organisms/PageHeader/PageHeader";
 import { SearchField } from "../../components/molecules/SearchField";
+import { Pagination } from "../../components/molecules/Pagination";
 
 export function BitacoraGeneral() {
   const {
@@ -15,6 +17,14 @@ export function BitacoraGeneral() {
     handleExportar,
     cerrarModalExito,
   } = useBitacoraGeneral();
+
+  const {
+    currentPage: paginaActual,
+    setCurrentPage: setPaginaActual,
+    pageSize,
+    totalItems,
+    paginatedItems: bitacoraPaginada,
+  } = usePagination(bitacora, 10, busqueda);
 
   return (
     <PageContainer>
@@ -66,7 +76,7 @@ export function BitacoraGeneral() {
                   <td colSpan={5} className="text-center py-6 text-gray-500">No se encontraron movimientos registrados.</td>
                 </tr>
               ) : (
-                bitacora.map((item, index) => (
+                bitacoraPaginada.map((item, index) => (
                   <tr key={item.idBitacoraEvento || index} className="border-b border-gray-200 hover:bg-gray-50 text-sm">
                     <td className="py-3 px-4">{item.evento}</td>
                     <td className="py-3 px-4">{item.estado}</td>
@@ -78,6 +88,15 @@ export function BitacoraGeneral() {
               )}
             </tbody>
           </table>
+          {!loading && totalItems > 0 && (
+            <Pagination
+              currentPage={paginaActual}
+              totalItems={totalItems}
+              pageSize={pageSize}
+              onPageChange={setPaginaActual}
+              itemLabel="movimientos"
+            />
+          )}
         </div>
         
         <div className="text-center">     

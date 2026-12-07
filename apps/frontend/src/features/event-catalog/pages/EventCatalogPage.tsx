@@ -21,6 +21,7 @@ import { FilterDropdown, type FilterOption } from "../../../components/molecules
 import { DateRangeFields } from "../../../components/molecules/DateRangeFields";
 import { ClearFiltersButton } from "../../../components/molecules/ClearFiltersButton";
 import { FeedbackNotice } from "../../../components/molecules/FeedbackNotice";
+import { Pagination } from "../../../components/molecules/Pagination";
 import { PageState } from "../../../components/organisms/PageState/PageState";
 
 import { ApiError, apiRequest } from "../../../lib/apiClient";
@@ -232,6 +233,11 @@ function EventCatalogContent() {
       ? readIsoDate(searchParams.get("hasta"))
       : "";
 
+  const rawPage = Number(searchParams.get("pagina") ?? "1");
+  const currentPage =
+    Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+  const PAGE_SIZE = 9;
+
   const invalidDateRange =
     dateFilter === "personalizado" &&
     rangeStart !== "" &&
@@ -275,9 +281,24 @@ function EventCatalogContent() {
       }
     }
 
+    next.delete("pagina");
+
     setSearchParams(next, {
       replace: true,
       preventScrollReset: true,
+    });
+  };
+
+  const setCatalogPage = (page: number) => {
+    const next = new URLSearchParams(searchParams);
+    if (page <= 1) {
+      next.delete("pagina");
+    } else {
+      next.set("pagina", String(page));
+    }
+    setSearchParams(next, {
+      replace: false,
+      preventScrollReset: false,
     });
   };
 
@@ -377,7 +398,7 @@ function EventCatalogContent() {
   const resetFilters = () => {
     const next = new URLSearchParams(searchParams);
 
-    for (const key of ["q", "periodo", "espacio", "desde", "hasta"]) {
+    for (const key of ["q", "periodo", "espacio", "desde", "hasta", "pagina"]) {
       next.delete(key);
     }
 
@@ -639,15 +660,27 @@ function EventCatalogContent() {
             {filteredEvents.length} eventos encontrados
           </p>
           <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredEvents.map((event) => (
-              <CatalogEventCard
-                key={event.idEvento}
-                event={event}
-                catalogReturnTo={catalogUrl}
-                onOpenDetails={saveCatalogScroll}
-              />
-            ))}
+            {filteredEvents
+              .slice(
+                (Math.min(currentPage, Math.max(1, Math.ceil(filteredEvents.length / PAGE_SIZE))) - 1) * PAGE_SIZE,
+                Math.min(currentPage, Math.max(1, Math.ceil(filteredEvents.length / PAGE_SIZE))) * PAGE_SIZE,
+              )
+              .map((event) => (
+                <CatalogEventCard
+                  key={event.idEvento}
+                  event={event}
+                  catalogReturnTo={catalogUrl}
+                  onOpenDetails={saveCatalogScroll}
+                />
+              ))}
           </div>
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredEvents.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setCatalogPage}
+            itemLabel="eventos"
+          />
         </>
       )}
     </PageContainer>

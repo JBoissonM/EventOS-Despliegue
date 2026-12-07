@@ -22,6 +22,7 @@ import { CupoMaximoField } from "../../../components/molecules/CupoMaximoField";
 import {
   TOOLTIP_ALCANCE_EVENTO,
   TOOLTIP_BANNER_EVENTO,
+  TOOLTIP_FECHA_ANTICIPACION,
 } from "../../../components/molecules/EventoTooltipsContent";
 import { FormField } from "../../../components/molecules/FormField";
 import { ModalidadAccesoHelp } from "../../../components/molecules/ModalidadAccesoHelp";
@@ -431,6 +432,9 @@ export function EditLogisticsSection({
           <FormField
             className="!font-bold !text-black"
             label="Fecha"
+            htmlFor="campoFecha"
+            tooltip={TOOLTIP_FECHA_ANTICIPACION}
+            mensajeAyuda="Cambiar fecha, espacio u horario genera solicitud para Subdirección."
             errorMessage={intentoGuardar ? errores?.fecha : undefined}
           >
             <DateInput
@@ -653,8 +657,11 @@ export function EditLogisticsSection({
             <div className="relative">
               <FormField
                 label="Beneficio politécnico"
+                htmlFor="campoJustificacion"
                 className="!font-bold !text-black"
                 editable
+                tooltip="Describe el aporte académico, cultural o comunitario del evento para la comunidad del IPN."
+                mensajeAyuda="Máximo 500 caracteres"
                 errorMessage={
                   intentoGuardar
                     ? !justificacion.trim()

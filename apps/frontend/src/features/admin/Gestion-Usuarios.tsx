@@ -1,9 +1,11 @@
 import { Button } from "../../components/atoms/Button/Button";
 import { useGestionUsuarios } from "../admin/hooks/useGestionUsuarios";
+import { usePagination } from "../../hooks/usePagination";
 import { PageContainer } from "../../components/templates/PageContainer";
 import { PageHeader } from "../../components/organisms/PageHeader/PageHeader";
 import { SearchField } from "../../components/molecules/SearchField";
 import { FilterDropdown, type FilterOption } from "../../components/molecules/FilterDropdown";
+import { Pagination } from "../../components/molecules/Pagination";
 
 const rolOptions: FilterOption[] = [
   { value: "Estudiante", label: "Estudiante" },
@@ -32,6 +34,14 @@ export function GestionUsuarios() {
     cerrarModalExito,
     confirmarCambioEstatus,
   } = useGestionUsuarios();
+
+  const {
+    currentPage: paginaActual,
+    setCurrentPage: setPaginaActual,
+    pageSize,
+    totalItems,
+    paginatedItems: usuariosPaginados,
+  } = usePagination(usuarios, 10, `${busqueda}\0${filtroRol}`);
 
   return (
     <PageContainer>
@@ -86,7 +96,7 @@ export function GestionUsuarios() {
                 <td colSpan={5} className="text-center py-6 text-gray-500">No se encontraron registros con este criterio.</td>
               </tr>
             ) : (
-              usuarios.map((usuario) => (
+              usuariosPaginados.map((usuario) => (
                 <tr key={usuario.idUsuario} className="border-b border-gray-200 hover:bg-gray-50 text-sm">
                   <td className="py-3 px-4">{usuario.nombre}</td>
                   <td className="py-3 px-4">{usuario.correo}</td>
@@ -116,6 +126,15 @@ export function GestionUsuarios() {
             )}
           </tbody>
         </table>
+        {!loading && totalItems > 0 && (
+          <Pagination
+            currentPage={paginaActual}
+            totalItems={totalItems}
+            pageSize={pageSize}
+            onPageChange={setPaginaActual}
+            itemLabel="cuentas"
+          />
+        )}
       </div>
 
       {modalConfirmacion && usuarioSeleccionado && (

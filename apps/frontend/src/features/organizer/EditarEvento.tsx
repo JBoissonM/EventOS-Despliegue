@@ -1267,15 +1267,17 @@ export function EditarEvento() {
                 <div className="relative">
                   <FormField
                     label="Nombre"
+                    htmlFor="campoNombre"
                     className="!font-bold !text-black"
                     editable
+                    tooltip="Título principal del evento visible en cartelera y reservas. Al guardarlo se aplica de inmediato."
+                    mensajeAyuda="Máximo 150 caracteres"
                     errorMessage={
                       !nombre.trim()
                         ? "El nombre del evento es obligatorio"
                         : ""
                     }
                   >
-                    <span className="text-xs">Máximo 150 caracteres</span>
                     <Input
                       id="campoNombre"
                       value={nombre}
@@ -1291,15 +1293,17 @@ export function EditarEvento() {
                   <div className="relative">
                     <FormField
                       label="Descripción"
+                      htmlFor="campoDescripcion"
                       className="!font-bold !text-black"
                       editable
+                      tooltip="Resumen breve de la temática y objetivos del evento que aparecerá en la ficha pública."
+                      mensajeAyuda="Máximo 500 caracteres"
                       errorMessage={
                         !descripcion.trim()
                           ? "La descripción es obligatoria"
                           : ""
                       }
                     >
-                      <span className="text-xs">Máximo 500 caracteres</span>
                       <TextArea
                         id="campoDescripcion"
                         value={descripcion}
