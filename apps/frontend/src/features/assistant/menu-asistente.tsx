@@ -8,10 +8,10 @@ import { useMyTickets } from "../tickets/hooks/useMyTickets";
 import { ticketsService } from "../tickets/services/tickets.service";
 import { mapTicketToCard } from "../tickets/utils/mapTicketToCard";
 import { ConfirmationDialog } from "../../components/organisms/ConfirmationDialog/ConfirmationDialog";
-import { ApiError } from "../../lib/apiClient";
+import { ApiError, apiRequest } from "../../lib/apiClient";
 import { PageContainer } from "../../components/templates/PageContainer";
 import { InfoTooltip } from "../../components/atoms/InfoTooltip/InfoTooltip";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { PageForwardLink } from "../../components/molecules/PageForwardLink";
 
 import { useCancellationClock } from "../tickets/hooks/useCancellationClock";
@@ -32,6 +32,71 @@ export function MenuAsistente() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const [clockNow, setClockNow] = useCancellationClock();
+  const [estadoCuenta, setEstadoCuenta] = useState<
+    "cargando" | "verificado" | "pendiente" | "oculto"
+  >(() =>
+    sessionStorage.getItem("eventos:asistente-franja-oculta") === "1"
+      ? "oculto"
+      : "cargando",
+  );
+
+  useEffect(() => {
+    if (estadoCuenta === "oculto") return;
+
+    const controller = new AbortController();
+    const token = localStorage.getItem("token");
+    if (!token) {
+      setEstadoCuenta("oculto");
+      return;
+    }
+
+    try {
+      const usuario = JSON.parse(localStorage.getItem("usuario") ?? "{}") as {
+        tipoCuenta?: string;
+        esJefeAcademia?: boolean;
+      };
+      const tipo = String(usuario.tipoCuenta ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+      if (
+        tipo.includes("subdireccion") ||
+        tipo.includes("administrador") ||
+        tipo.includes("admin") ||
+        Boolean(usuario.esJefeAcademia)
+      ) {
+        setEstadoCuenta("verificado");
+        return;
+      }
+    } catch {
+      // Continuar con consulta al servidor
+    }
+
+    void apiRequest<{ cuenta?: string | number; verificacionVigente?: boolean }>(
+      "usuarios/perfil",
+      { signal: controller.signal },
+    )
+      .then((perfil) => {
+        if (controller.signal.aborted) return;
+        const verificado =
+          perfil.cuenta === "Verificado" ||
+          Number(perfil.cuenta) === 2 ||
+          perfil.verificacionVigente === true;
+        setEstadoCuenta(verificado ? "verificado" : "pendiente");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setEstadoCuenta("oculto");
+        }
+      });
+
+    return () => controller.abort();
+  }, [estadoCuenta]);
+
+  const ocultarFranja = () => {
+    sessionStorage.setItem("eventos:asistente-franja-oculta", "1");
+    setEstadoCuenta("oculto");
+  };
 
   const eventosProximos = useMemo(() => {
     const partes = new Intl.DateTimeFormat("en-US", {
@@ -198,6 +263,78 @@ export function MenuAsistente() {
   return (
     <PageContainer>
       <div className="space-y-10 text-eventos-body-text">
+        {estadoCuenta === "pendiente" && (
+          <div
+            role="region"
+            aria-label="Aviso para proponer eventos"
+            className="flex flex-col gap-3 rounded-xl border border-alerta-margen bg-alerta-verificacion px-4 py-3.5 text-eventos-ink shadow-sm sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-sm font-semibold sm:text-base">
+                ¿Quieres proponer un evento? Verifica tu identidad una vez.
+              </p>
+              <p className="text-sm text-eventos-body-text">
+                Para solicitar fechas y recintos en ESCOM primero acredita tu cuenta.
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Link
+                to="/verificacion"
+                className="inline-flex min-h-11 items-center justify-center rounded-md bg-eventos-primary px-4 py-2 text-sm font-semibold text-eventos-on-primary transition-colors hover:bg-eventos-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary sm:min-h-10"
+              >
+                Verificar identidad
+              </Link>
+              <button
+                type="button"
+                aria-label="Ocultar aviso"
+                onClick={ocultarFranja}
+                className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-eventos-ink transition-colors hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary sm:h-10 sm:w-10"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {estadoCuenta === "verificado" && (
+          <div
+            role="region"
+            aria-label="Accesos rápidos de organizador"
+            className="flex flex-col gap-3 rounded-xl border border-eventos-panel-border bg-eventos-surface px-4 py-3.5 text-eventos-ink shadow-sm sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-sm font-semibold sm:text-base">
+                Tu cuenta verificada puede proponer actividades en ESCOM.
+              </p>
+              <p className="text-sm text-eventos-muted-text">
+                Gestiona tus solicitudes en Mis eventos o consulta tus reservas en Mis boletos.
+              </p>
+            </div>
+            <div className="flex flex-wrap shrink-0 items-center gap-2">
+              <Link
+                to="/solicitud-evento"
+                className="inline-flex min-h-11 items-center justify-center rounded-md bg-eventos-primary px-4 py-2 text-sm font-semibold text-eventos-on-primary transition-colors hover:bg-eventos-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary sm:min-h-10"
+              >
+                Solicitar evento
+              </Link>
+              <Link
+                to="/organizador/mis-eventos"
+                className="inline-flex min-h-11 items-center justify-center rounded-md border border-eventos-panel-border px-3.5 py-2 text-sm font-semibold text-eventos-ink transition-colors hover:bg-eventos-panel-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary sm:min-h-10"
+              >
+                Mis eventos
+              </Link>
+              <button
+                type="button"
+                aria-label="Ocultar aviso"
+                onClick={ocultarFranja}
+                className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-eventos-muted-text transition-colors hover:bg-eventos-panel-surface hover:text-eventos-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary sm:h-10 sm:w-10"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
+
         <section>
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <h2 className="flex items-center gap-2 text-eventos-heading font-bold text-eventos-ink">

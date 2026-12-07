@@ -149,9 +149,13 @@ export function Navbar({ userRole, userId }: NavbarProps) {
       }}
     >
       <div className="flex items-center justify-between gap-3">
-        <span className="shrink-0 text-eventos-brand font-bold tracking-wide text-eventos-on-primary">
+        <Link
+          to={navLinks[0]?.to ?? "/cartelera"}
+          onClick={() => setMobileMenuOpen(false)}
+          className={`shrink-0 rounded-md text-eventos-brand font-bold tracking-wide text-eventos-on-primary hover:opacity-90 ${keyboardFocus}`}
+        >
           Event-Os
-        </span>
+        </Link>
 
         <div className="hidden items-center gap-2 lg:flex xl:gap-4 2xl:gap-6">
           <div className="flex items-center gap-1 xl:gap-2">
@@ -219,7 +223,7 @@ export function Navbar({ userRole, userId }: NavbarProps) {
             className={`mt-2 flex min-h-11 items-center gap-2.5 rounded-md border-t border-eventos-navbar-divider px-3 py-2.5 text-base text-eventos-navbar-link transition-colors hover:bg-eventos-action-hover hover:text-eventos-on-primary ${keyboardFocus}`}
           >
             <CircleUserRound size={22} aria-hidden="true" />
-            Perfil de usuario
+            Perfil
           </Link>
         </div>
       </div>

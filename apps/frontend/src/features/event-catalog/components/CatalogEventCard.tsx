@@ -46,7 +46,7 @@ export function CatalogEventCard({
   ];
 
   return (
-    <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-eventos-panel-border bg-eventos-surface p-4 shadow-sm">
+    <article className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-eventos-panel-border bg-eventos-surface p-4 shadow-sm transition-shadow hover:shadow-md focus-within:ring-2 focus-within:ring-eventos-primary focus-within:ring-offset-2">
       <div className="mb-4 flex aspect-video items-center justify-center overflow-hidden rounded-md bg-eventos-panel-surface">
         {imageAvailable ? (
           <img
@@ -144,7 +144,7 @@ export function CatalogEventCard({
           state={catalogReturnTo ? { catalogReturnTo } : undefined}
           onClick={onOpenDetails}
           aria-label={`Ver detalles de ${event.nombre}`}
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-eventos-primary px-5 py-2.5 text-base font-semibold text-eventos-on-primary transition-colors hover:bg-eventos-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary sm:min-h-10 sm:w-auto sm:py-2 sm:text-sm"
+          className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-eventos-primary px-5 py-2.5 text-base font-semibold text-eventos-on-primary transition-colors hover:bg-eventos-action-hover focus-visible:outline-none after:absolute after:inset-0 sm:min-h-10 sm:w-auto sm:py-2 sm:text-sm"
         >
           Ver detalles
         </Link>
