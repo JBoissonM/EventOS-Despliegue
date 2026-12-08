@@ -93,6 +93,9 @@ export class AppModule implements OnModuleInit {
         `ALTER TABLE usuario ADD COLUMN IF NOT EXISTS "jtiSesionActiva" varchar(100);`,
       );
       await this.dataSource.query(
+        `ALTER TABLE usuario ADD COLUMN IF NOT EXISTS "motivoRechazoVerificacion" text;`,
+      );
+      await this.dataSource.query(
         `CREATE TABLE IF NOT EXISTS "tokenRevocado" (
           jti varchar(100) PRIMARY KEY,
           "expiraEn" timestamp NOT NULL

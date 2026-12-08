@@ -11,6 +11,8 @@ export function Perfil() {
     error,
     esVerificado,
     solicitudPendiente,
+    solicitudRechazada,
+    motivoRechazo,
     datosDinamicos,
     esPersonalDirectivoOAdmin,
     handleCerrarSesion,
@@ -55,6 +57,24 @@ export function Perfil() {
               </p>
             </div>
           </div>
+        ) : solicitudRechazada ? (
+          <div className="bg-red-50 border border-red-200 px-4 sm:px-7 py-3.5 sm:py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm rounded-lg mb-6">
+            <div className="space-y-1">
+              <p className="text-sm sm:text-[16px] font-semibold text-red-900">
+                Tu solicitud de verificación anterior fue rechazada
+              </p>
+              <p className="text-xs sm:text-sm text-red-800">
+                <span className="font-semibold">Motivo:</span>{" "}
+                {motivoRechazo || "No se especificó un motivo."}
+              </p>
+            </div>
+            <Button
+              text="Volver a verificar"
+              type="button"
+              onClick={handleIrAVerificacion}
+              className="text-xs sm:text-[14px] px-4 py-2 rounded-md transition-colors shadow shrink-0 w-full sm:w-auto"
+            />
+          </div>
         ) : (
           <div className="bg-alerta-verificacion border border-alerta-margen px-4 sm:px-7 py-3 sm:py-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm rounded-lg mb-6">
             <p className="text-sm sm:text-[16px] font-medium text-gray-900">
@@ -86,6 +106,8 @@ export function Perfil() {
                     ? "bg-green-50 text-green-700 border-green-200"
                     : solicitudPendiente
                     ? "bg-[#fff7d6] text-amber-800 border-[#fce5a8]"
+                    : solicitudRechazada
+                    ? "bg-red-50 text-red-700 border-red-200"
                     : "bg-gray-100 text-gray-700 border-gray-300"
                 }`}
               >
@@ -93,6 +115,8 @@ export function Perfil() {
                   ? "Verificado"
                   : solicitudPendiente
                   ? "En revisión"
+                  : solicitudRechazada
+                  ? "Rechazada"
                   : "Sin verificar"}
               </span>
             </div>
