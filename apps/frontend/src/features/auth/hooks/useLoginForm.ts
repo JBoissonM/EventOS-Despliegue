@@ -1,13 +1,35 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import ReCAPTCHA from "react-google-recaptcha";
-import { useNavigate, useSearchParams } from "react-router";
-import { API_BASE_URL } from "../../../lib/apiClient";
-import { getEventReturnPath } from "../../event-details/utils/eventReturnUrl";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { API_BASE_URL, consumirCierreSesionUnica } from "../../../lib/apiClient";
+import {
+  clearPendingReturnPath,
+  getEventReturnPath,
+  readPendingReturnPath,
+  savePendingReturnPath,
+} from "../../event-details/utils/eventReturnUrl";
 
 export function useLoginForm() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
-  const returnPath = getEventReturnPath(searchParams.get("returnUrl"));
+  const returnPath =
+    getEventReturnPath(
+      searchParams.get("returnTo") ??
+        searchParams.get("returnUrl") ??
+        (location.state as { returnTo?: string } | null)?.returnTo,
+    ) ?? readPendingReturnPath();
+
+  const [sesionCerradaPorOtroDispositivo] = useState<boolean>(() => {
+    const porState =
+      (location.state as { sesionReemplazada?: boolean } | null)?.sesionReemplazada === true;
+    const porStorage = consumirCierreSesionUnica();
+    return porState || porStorage;
+  });
+
+  useEffect(() => {
+    savePendingReturnPath(returnPath);
+  }, [returnPath]);
 
   const [formData, setFormData] = useState({
     correo: "",
@@ -56,6 +78,8 @@ export function useLoginForm() {
     if (name === "contrasena") {
       if (!value) {
         setErrors((prev) => ({ ...prev, contrasena: "La contraseña es requerida." }));
+      } else if (/\s/.test(value)) {
+        setErrors((prev) => ({ ...prev, contrasena: "La contraseña no debe contener espacios." }));
       } else {
         setErrors((prev) => ({ ...prev, contrasena: "" }));
       }
@@ -82,6 +106,9 @@ export function useLoginForm() {
 
     if (!formData.contrasena) {
       newContrasenaError = "La contraseña es requerida.";
+      hasError = true;
+    } else if (/\s/.test(formData.contrasena)) {
+      newContrasenaError = "La contraseña no debe contener espacios.";
       hasError = true;
     }
 
@@ -150,15 +177,16 @@ export function useLoginForm() {
 
       localStorage.setItem("token", data.access_token);
       localStorage.setItem("usuario", JSON.stringify(data.usuario));
+      clearPendingReturnPath();
 
       const rol = data.usuario?.tipoCuenta;
 
-      if (returnPath) {
-        navigate(returnPath, { replace: true });
-      } else if (rol === "admin" || rol === "Administrador") {
+      if (rol === "admin" || rol === "Administrador") {
         navigate("/menu-admin");
       } else if (rol === "Subdirección") {
-        navigate("/subdireccion/menu-principal"); 
+        navigate("/subdireccion/menu-principal");
+      } else if (returnPath) {
+        navigate(returnPath, { replace: true });
       } else {
         navigate("/menu-asistente");
       }
@@ -189,6 +217,7 @@ export function useLoginForm() {
     modalBloqueoAbierto,
     recaptchaRef,
     returnPath,
+    sesionCerradaPorOtroDispositivo,
     isCaptchaDisabled,
     handleChange,
     handleCaptchaChange,

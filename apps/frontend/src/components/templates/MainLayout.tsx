@@ -1,6 +1,11 @@
 import { useId, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { Menu, X } from "lucide-react";
+import {
+  getAuthPathWithReturnUrl,
+  getEventReturnPath,
+  savePendingReturnPath,
+} from "../../features/event-details/utils/eventReturnUrl";
 
 const keyboardFocus =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-navbar-focus";
@@ -12,10 +17,13 @@ export function MainLayout() {
   const { pathname } = useLocation();
   const enLogin = pathname === "/login";
   const enRegistro = pathname === "/registro";
+  const returnPath = getEventReturnPath(pathname);
+  const loginLink = getAuthPathWithReturnUrl("/login", returnPath);
+  const registroLink = getAuthPathWithReturnUrl("/registro", returnPath);
 
   return (
     <>
-      <header className="bg-eventos-primary shadow-sm font-merriweather">
+      <header className="sticky top-0 z-40 bg-eventos-primary shadow-sm font-merriweather">
         <nav
           aria-label="Navegación pública"
           className="w-full border-b border-eventos-navbar-divider bg-eventos-primary px-4 py-3 font-merriweather text-eventos-on-primary shadow-md sm:px-6 lg:px-8"
@@ -46,7 +54,8 @@ export function MainLayout() {
               </NavLink>
               {!enLogin && (
                 <Link
-                  to="/login"
+                  to={loginLink}
+                  onClick={() => savePendingReturnPath(returnPath)}
                   className={`inline-flex min-h-10 items-center rounded-md px-3 py-2 font-merriweather text-sm font-semibold text-eventos-on-primary transition-colors hover:bg-eventos-action-hover xl:text-base ${keyboardFocus}`}
                 >
                   Iniciar Sesión
@@ -54,7 +63,8 @@ export function MainLayout() {
               )}
               {!enRegistro && (
                 <Link
-                  to="/registro"
+                  to={registroLink}
+                  onClick={() => savePendingReturnPath(returnPath)}
                   className={`inline-flex min-h-10 items-center rounded-md bg-eventos-on-primary px-3 py-2 font-merriweather text-sm font-semibold text-eventos-primary shadow-sm transition-colors hover:bg-eventos-primary-light xl:text-base ${keyboardFocus}`}
                 >
                   Registrarse
@@ -95,8 +105,11 @@ export function MainLayout() {
               </NavLink>
               {!enLogin && (
                 <Link
-                  to="/login"
-                  onClick={() => setMobileMenuOpen(false)}
+                  to={loginLink}
+                  onClick={() => {
+                    savePendingReturnPath(returnPath);
+                    setMobileMenuOpen(false);
+                  }}
                   className={`flex min-h-11 items-center rounded-md px-3 py-2.5 text-base font-semibold text-eventos-navbar-link transition-colors hover:bg-eventos-action-hover hover:text-eventos-on-primary ${keyboardFocus}`}
                 >
                   Iniciar Sesión
@@ -104,8 +117,11 @@ export function MainLayout() {
               )}
               {!enRegistro && (
                 <Link
-                  to="/registro"
-                  onClick={() => setMobileMenuOpen(false)}
+                  to={registroLink}
+                  onClick={() => {
+                    savePendingReturnPath(returnPath);
+                    setMobileMenuOpen(false);
+                  }}
                   className={`mt-1 flex min-h-11 items-center justify-center rounded-md bg-eventos-on-primary px-3 py-2.5 text-center text-base font-semibold text-eventos-primary shadow-sm transition-colors hover:bg-eventos-primary-light ${keyboardFocus}`}
                 >
                   Registrarse

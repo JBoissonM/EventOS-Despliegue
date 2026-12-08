@@ -28,7 +28,7 @@ export function Verificacion() {
       <div className="space-y-6 font-merriweather text-gray-800 w-full p-0">
         <PageHeader
           title="Verificación de identidad"
-          description="Tu verificación se actualiza cada 3 meses y es necesaria para reservar boletos o solicitar eventos. Selecciona tu tipo de perfil y adjunta tu comprobante en formato PDF (máx. 5 MB) para acreditar tu cuenta."
+          description="Tu verificación se actualiza cada 3 meses y es necesaria para reservar boletos o solicitar eventos. Selecciona tu tipo de perfil y adjunta tu comprobante en formato PDF, JPG, JPEG o PNG (máx. 5 MB) para acreditar tu cuenta."
           back={{ to: "/perfil", label: "Volver al perfil" }}
         />
 
@@ -67,17 +67,17 @@ export function Verificacion() {
             </div>
           </div>
         ) : solicitudPendiente ? (
-          <div className="bg-white rounded-lg border border-amber-200 shadow-sm p-8 max-w-4xl mx-auto space-y-4">
-            <div className="bg-[#fff7d6] border border-[#fce5a8] p-5 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="bg-white rounded-lg border border-white shadow-sm p-8 max-w-4xl mx-auto space-y-4">
+            <div className="bg-white border border-white p-5 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <p className="font-semibold text-primary text-base">
+                <p className="font-semibold text-gray-900 text-base">
                   Solicitud en proceso de revisión
                 </p>
-                <p className="text-sm text-primary">
+                <p className="text-sm text-gray-700">
                   Tu solicitud de verificación fue enviada exitosamente y actualmente se encuentra en revisión por parte de Subdirección. Te notificaremos por correo electrónico una vez que sea evaluada.
                 </p>
               </div>
-              <span className="text-xs px-3 py-1.5 rounded-full font-semibold bg-amber-200 text-amber-900 shrink-0">
+              <span className="px-3 py-1 text-xs sm:text-[14px] font-semibold rounded-md border bg-[#fff7d6] text-amber-800 border-[#fce5a8] shrink-0">
                 En revisión
               </span>
             </div>
@@ -91,37 +91,45 @@ export function Verificacion() {
             </div>
           </div>
         ) : (
-          <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-8 max-w-4xl mx-auto">
+          <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6 sm:p-8 max-w-4xl mx-auto">
             <form onSubmit={handleSubmit} className="space-y-6">
-              
-              <FormField label="Tipo de perfil" htmlFor="tipoPerfil">
-                <Select
-                  id="tipoPerfil"
-                  value={tipoPerfil}
-                  onChange={handleTipoPerfilChange}
-                  placeholder=""
-                  options={[
-                    { value: "Estudiante", label: "Estudiante" },
-                    { value: "Externo", label: "Externo" },
-                    { value: "Empresa", label: "Empresa" },
-                    { value: "Profesor", label: "Profesor" },
-                  ]}
-                  className="-mb-5 w-full"
-                />
-              </FormField>
+              <div className="rounded-xl border-2 border-eventos-primary/35 bg-eventos-primary-light p-4 sm:p-5 space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-eventos-primary">
+                  Selecciona tu perfil
+                </p>
+                <FormField
+                  label="Tipo de perfil"
+                  htmlFor="tipoPerfil"
+                  mensajeAyuda="Elige el perfil con el que deseas acreditarte para mostrar los requisitos correspondientes."
+                >
+                  <Select
+                    id="tipoPerfil"
+                    value={tipoPerfil}
+                    onChange={handleTipoPerfilChange}
+                    placeholder=""
+                    options={[
+                      { value: "Estudiante", label: "Estudiante" },
+                      { value: "Externo", label: "Externo" },
+                      { value: "Empresa", label: "Empresa" },
+                      { value: "Profesor", label: "Profesor" },
+                    ]}
+                    className="w-full"
+                  />
+                </FormField>
+              </div>
 
               <div className="border-t border-gray-200 pt-4 space-y-4">
                 <h2 className="text-lg font-bold text-gray-900 font-merriweather">
                   Documentación
                 </h2>
                 <p className="text-[16px] text-gray-600 font-merriweather">
-                  {tipoPerfil === "Estudiante" && "Sube tu número de boleta y tu credencial vigente del IPN en formato PDF. Asegúrate de que los datos sean legibles."}
-                  {tipoPerfil === "Externo" && "Adjunta una identificación oficial vigente (INE, pasaporte o cédula profesional) en formato PDF para validar tu identidad."}
-                  {tipoPerfil === "Empresa" && "Indica el nombre de la empresa o dependencia que representas y adjunta el acta constitutiva en PDF."}
-                  {tipoPerfil === "Profesor" && "Sube tu número de empleado y tu credencial vigente del IPN en formato PDF. Asegúrate de que los datos sean legibles."}
+                  {tipoPerfil === "Estudiante" && "Sube tu número de boleta y tu credencial vigente del IPN en formato PDF, JPG, JPEG o PNG. Asegúrate de que los datos sean legibles."}
+                  {tipoPerfil === "Externo" && "Adjunta una identificación oficial vigente (INE, pasaporte o cédula profesional) en formato PDF, JPG, JPEG o PNG para validar tu identidad."}
+                  {tipoPerfil === "Empresa" && "Indica el nombre de la empresa o dependencia que representas y adjunta el acta constitutiva o comprobante en PDF, JPG, JPEG o PNG."}
+                  {tipoPerfil === "Profesor" && "Sube tu número de empleado y tu credencial vigente del IPN en formato PDF, JPG, JPEG o PNG. Asegúrate de que los datos sean legibles."}
                 </p>
 
-                <div className=" -mb-6 grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                   {tipoPerfil === "Empresa" && (
                     <FormField label="Nombre de empresa o dependencia" htmlFor="infoAdicional">
                       <Input id="infoAdicional" type="text" placeholder="Indica el nombre de la empresa" value={formData.infoAdicional} onChange={handleInfoAdicionalChange}/>
@@ -144,15 +152,27 @@ export function Verificacion() {
                     <FormField
                       label={
                         tipoPerfil === "Empresa"
-                          ? "Acta constitutiva"
+                          ? "Acta constitutiva o comprobante (PDF, JPG, PNG)"
                           : tipoPerfil === "Externo"
-                          ? "Credencial o identificación vigente (PDF)"
-                          : "Credencial Institucional (PDF)"
-                      } htmlFor="archivo">
-                      <InputFile id="archivo" accept=".pdf" placeholder="Sube tu archivo PDF aquí" onChange={handleFileChange}/>
+                          ? "Credencial o identificación vigente (PDF, JPG, PNG)"
+                          : "Credencial Institucional (PDF, JPG, PNG)"
+                      }
+                      htmlFor="archivo"
+                      mensajeAyuda="Formatos permitidos: .pdf, .jpg, .jpeg, .png (máx. 5 MB)."
+                    >
+                      <InputFile
+                        id="archivo"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        placeholder="Sube tu archivo (PDF, JPG, JPEG o PNG)"
+                        onChange={handleFileChange}
+                      />
                     </FormField>
                   </div>
                 </div>
+              </div>
+
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 font-merriweather">
+                Una vez que Subdirección evalúe tu solicitud, recibirás una notificación por <strong>correo electrónico</strong> informándote si tu verificación fue <strong>aprobada</strong> o <strong>rechazada</strong>.
               </div>
 
               <div className="pt-0">

@@ -16,7 +16,7 @@ export function EquipoItem({ equipo, onToggle }: EquipoItemProps) {
   const estaInhabilitado = !equipo.estado;
 
   return (
-    <div className="flex items-center justify-between py-2 border-b border-gray-100 last:border-b-0 max-w-md">
+    <div className="flex items-center justify-between py-2 border-b border-gray-100 last:border-b-0 w-full">
       <span className="text-sm font-medium text-gray-800 w-32">
         Equipo {equipo.numeroEquipo}
       </span>
