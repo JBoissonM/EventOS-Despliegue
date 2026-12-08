@@ -3,6 +3,8 @@ import { Navigate, Outlet } from "react-router";
 import {
   ApiError,
   apiRequest,
+  esMensajeSesionReemplazada,
+  registrarCierreSesionUnica,
   SESSION_REVALIDATION_EVENT,
 } from "../lib/apiClient";
 
@@ -72,6 +74,7 @@ function obtenerRutaPorRol(rol: string): string {
 export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
   const token = localStorage.getItem("token");
   const [estado, setEstado] = useState<EstadoSesion>({ tipo: "cargando" });
+  const [sesionReemplazada, setSesionReemplazada] = useState(false);
   const [intento, setIntento] = useState(0);
   const [revalidacion, setRevalidacion] = useState(0);
 
@@ -148,6 +151,10 @@ export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
           error instanceof ApiError &&
           (error.status === 401 || error.status === 403)
         ) {
+          if (esMensajeSesionReemplazada(error.message)) {
+            registrarCierreSesionUnica();
+            setSesionReemplazada(true);
+          }
           if (localStorage.getItem("token") === token) {
             localStorage.removeItem("token");
             localStorage.removeItem("usuario");
@@ -167,7 +174,13 @@ export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
   }, [token, intento, revalidacion]);
 
   if (estado.tipo === "sinSesion") {
-    return <Navigate to="/login" replace />;
+    return (
+      <Navigate
+        to="/login"
+        state={sesionReemplazada ? { sesionReemplazada: true } : undefined}
+        replace
+      />
+    );
   }
 
   if (

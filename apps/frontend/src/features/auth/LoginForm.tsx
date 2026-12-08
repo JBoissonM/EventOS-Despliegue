@@ -10,6 +10,8 @@ import { Modal } from "../../components/molecules/Modal";
 import { getAuthPathWithReturnUrl } from "../event-details/utils/eventReturnUrl";
 import { useLoginForm } from "../auth/hooks/useLoginForm";
 import { useLocation } from "react-router";
+import { useState } from "react";
+import { consumirCierreSesionUnica } from "../../lib/apiClient";
 
 export function LoginForm() {
   const {
@@ -31,9 +33,27 @@ export function LoginForm() {
 
   const cierreSesionNoConfirmado =
     location.state?.cierreSesionNoConfirmado === true;
+  const [sesionReemplazada] = useState(
+    () =>
+      location.state?.sesionReemplazada === true ||
+      consumirCierreSesionUnica(),
+  );
 
   return (
     <AuthLayout title="Iniciar Sesión" generalError={errors.general}>
+      {sesionReemplazada && (
+        <div
+          role="alert"
+          className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 font-merriweather text-sm text-amber-950"
+        >
+          <p className="font-semibold text-amber-900">
+            Tu sesión se cerró automáticamente
+          </p>
+          <p className="mt-1">
+            Se detectó un nuevo inicio de sesión con tu cuenta en otro dispositivo o navegador. Por seguridad, solo puede haber una sesión activa a la vez.
+          </p>
+        </div>
+      )}
       {cierreSesionNoConfirmado && (
         <div
           role="alert"

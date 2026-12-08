@@ -67,13 +67,13 @@ export function Registro() {
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 md:grid-rows-[auto_auto_auto_auto] gap-y-4 md:gap-y-6 md:gap-x-8 items-start font-merriweather">
-            <div className="md:col-start-1 md:row-start-1">
+            <div className="md:col-start-2 md:row-start-1 mt-6 pt-4 border-t border-gray-100 md:mt-0 md:pt-0 md:border-t-0">
               <h2 className="text-lg sm:text-[20px] font-merriweather font-semibold text-gray-900 pb-1 border-b border-gray-100 md:border-b-0">
                 Datos de la Cuenta
               </h2>
             </div>
 
-            <div className="md:col-start-1 md:row-start-2">
+            <div className="md:col-start-2 md:row-start-2">
               <FormField
                 label="Correo Electrónico"
                 htmlFor="correo"
@@ -102,7 +102,7 @@ export function Registro() {
               </FormField>
             </div>
 
-            <div className="md:col-start-1 md:row-start-3">
+            <div className="md:col-start-2 md:row-start-3">
               <PasswordField
                 id="contrasena"
                 name="contrasena"
@@ -121,7 +121,7 @@ export function Registro() {
               )}
             </div>
 
-            <div className="md:col-start-1 md:row-start-4">
+            <div className="md:col-start-2 md:row-start-4">
               <PasswordField
                 id="confirmarContrasena"
                 name="confirmarContrasena"
@@ -133,13 +133,13 @@ export function Registro() {
               />
             </div>
 
-            <div className="md:col-start-2 md:row-start-1 mt-6 pt-4 border-t border-gray-100 md:mt-0 md:pt-0 md:border-t-0">
+            <div className="md:col-start-1 md:row-start-1">
               <h2 className="text-lg sm:text-[20px] font-merriweather font-semibold text-gray-900 pb-1 border-b border-gray-100 md:border-b-0">
                 Datos Personales
               </h2>
             </div>
 
-            <div className="md:col-start-2 md:row-start-2">
+            <div className="md:col-start-1 md:row-start-2">
               <FormField
                 label="Nombre(s)"
                 htmlFor="nombre"
@@ -158,7 +158,7 @@ export function Registro() {
               </FormField>
             </div>
 
-            <div className="md:col-start-2 md:row-start-3">
+            <div className="md:col-start-1 md:row-start-3">
               <FormField
                 label="Apellido Paterno"
                 htmlFor="apellidoPa"
@@ -177,7 +177,7 @@ export function Registro() {
               </FormField>
             </div>
 
-            <div className="md:col-start-2 md:row-start-4">
+            <div className="md:col-start-1 md:row-start-4">
               <FormField
                 label="Apellido Materno"
                 htmlFor="apellidoMaterno"
@@ -279,10 +279,11 @@ export function Registro() {
             </p>
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-3.5 text-xs text-amber-900 space-y-1.5">
               <p className="leading-relaxed">
-                Abre el correo que te enviamos y presiona el botón{" "}
-                <strong>"Verificar mi correo y activar cuenta"</strong>. Una vez
-                confirmado, tu cuenta quedará dada de alta y podrás iniciar
-                sesión.
+                <strong>Paso 1:</strong> Abre el correo que te enviamos y presiona{" "}
+                <strong>"Verificar mi correo y activar cuenta"</strong>.
+              </p>
+              <p className="leading-relaxed">
+                <strong>Paso 2:</strong> Solo después de confirmar tu correo podrás iniciar sesión en Event-Os.
               </p>
               <p className="text-amber-800 italic pt-1 border-t border-amber-200/70">
                 * Recuerda revisar tu carpeta de spam o correo no deseado. El
@@ -291,7 +292,7 @@ export function Registro() {
             </div>
             <div className="flex justify-center pt-2">
               <Button
-                text="Entendido, ir al inicio de sesión"
+                text="Cerrar e ir al inicio de sesión"
                 type="button"
                 onClick={handleCerrarModalExito}
                 className="font-merriweather text-sm px-6 py-2.5 rounded-md transition-colors shadow"

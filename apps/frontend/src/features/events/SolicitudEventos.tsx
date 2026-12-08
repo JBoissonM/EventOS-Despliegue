@@ -864,7 +864,7 @@ export function SolicitudEvento() {
                   ? mensajeError ||
                     "Por favor, completa todos los campos obligatorios resaltados para continuar"
                   : modal === "exito"
-                    ? `La solicitud se ha procesado éxitosamente ${isSubdireccion || isJefeAcademia ? "y fue aprobada automáticamente" : "y será evaluada por Subdirección de Servicios Académicos"}`
+                    ? `La solicitud se ha procesado exitosamente ${isSubdireccion || isJefeAcademia ? "y fue aprobada automáticamente" : "y será evaluada por Subdirección de Servicios Académicos"}`
                     : "¿Desea enviar la solicitud de este evento?"
               }
               mostrarModal={modal !== null}
