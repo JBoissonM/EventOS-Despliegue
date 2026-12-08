@@ -95,10 +95,10 @@ Permitir al personal de logística escanear los códigos QR de los boletos de lo
 
 > **Condición:** Ocurre en el paso 2 de la trayectoria principal cuando el sistema detecta el evento seleccionado no se encuentra habilitado para realizar la validación de acceso.
 
-- **D-1.** Detecta que el actor no cuenta con una sesión válida o que el evento seleccionado no cumple con las condiciones necesarias para permitir el escaneo.
-- **D-2.** Muestra el mensaje **MSG-E-07** "Evento finalizado o inactivo.", cuando el evento no se encuentra habilitado para validar accesos.
-- **D-3.** Impide continuar con el proceso de escaneo para evitar validaciones no autorizadas.
-- **D-4.** Si el evento no está habilitado, regresa a la pantalla **UI05** "Detalles del Evento".
+- **D-1.** Detecta que el actor no cuenta con una sesión válida o que el subevento fue cancelado o no está asignado a su perfil (`CU-22`).
+- **D-2.** Muestra el mensaje **MSG-E-07** "Evento finalizado o inactivo." o el error de autorización cuando el evento no está habilitado o fue cancelado.
+- **D-3.** Impide continuar con el escaneo para evitar validaciones no autorizadas.
+- **D-4.** Permite regresar a **UI18** "Panel de Eventos Asignados" o **UI17** "Control de Acceso" *(nota v2.1: los subeventos aceptados cuya fecha ya pasó siguen visibles mientras no pasen a `Cancelado`)*.
 
 *Fin de la trayectoria.*
 

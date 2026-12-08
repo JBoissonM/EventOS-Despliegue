@@ -39,7 +39,7 @@ tags:
 
 1. Muestra la información actual del evento.
 2. Selecciona la opción editar información general del evento. [Trayectoria A] [Trayectoria B]
-3. Muestra UI15 Administración y Detalles del Evento (Único y Multi-actividad) y abre **UI16** Formulario de Modificación de Evento (Único y Multi-actividad) al editar detalles, ponentes (`CU-10`) o requerimientos técnicos (`CU-28`).
+3. Muestra UI15 Administración y Detalles del Evento y abre **UI16** Formulario de Modificación de Evento (único o multi-actividad) al editar detalles, ponentes (`CU-10`) o consultar el inventario de laboratorio en modo solo lectura (`CU-28`).
 
 *Fin de la trayectoria.*
 
@@ -56,7 +56,7 @@ tags:
 
 ### Trayectoria alternativa B:
 
-> **Condición:** El evento seleccionado se encuentra finalizado o inactivo al intentar editar sus detalles o requerimientos técnicos.
+> **Condición:** El evento seleccionado se encuentra finalizado o cancelado al intentar editar sus detalles.
 
 - **B-1.** Muestra en UI15 Panel de Administración y Detalles del Evento el MSG-E-07 Evento finalizado o inactivo.
 - **B-2.** Termina el caso de uso.

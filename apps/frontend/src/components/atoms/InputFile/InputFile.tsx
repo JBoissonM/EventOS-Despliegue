@@ -9,6 +9,7 @@ export interface InputFileProps extends Omit<
   accept:
     | "image/*"
     | ".pdf"
+    | ".pdf,.jpg,.jpeg,.png"
     | ".docx"
     | ".jpg"
     | ".csv"

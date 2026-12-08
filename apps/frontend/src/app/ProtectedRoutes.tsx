@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, Outlet } from "react-router";
+import { Navigate, Outlet, useLocation } from "react-router";
 import {
   ApiError,
   apiRequest,
@@ -7,6 +7,11 @@ import {
   registrarCierreSesionUnica,
   SESSION_REVALIDATION_EVENT,
 } from "../lib/apiClient";
+import {
+  getAuthPathWithReturnUrl,
+  getEventReturnPath,
+  savePendingReturnPath,
+} from "../features/event-details/utils/eventReturnUrl";
 
 interface ProtectedRouteProps {
   allowedRoles: string[];
@@ -72,6 +77,7 @@ function obtenerRutaPorRol(rol: string): string {
 }
 
 export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
+  const location = useLocation();
   const token = localStorage.getItem("token");
   const [estado, setEstado] = useState<EstadoSesion>({ tipo: "cargando" });
   const [sesionReemplazada, setSesionReemplazada] = useState(false);
@@ -174,9 +180,11 @@ export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
   }, [token, intento, revalidacion]);
 
   if (estado.tipo === "sinSesion") {
+    const returnPath = getEventReturnPath(location.pathname);
+    savePendingReturnPath(returnPath);
     return (
       <Navigate
-        to="/login"
+        to={getAuthPathWithReturnUrl("/login", returnPath)}
         state={sesionReemplazada ? { sesionReemplazada: true } : undefined}
         replace
       />

@@ -27,19 +27,19 @@ Este actor interactúa con la plataforma para consultar la cartelera (`CU-04` en
 
 ### Organizador
 
-Este actor es responsable de la propuesta, creación y administración operativa de los eventos bajo su responsabilidad (privilegio otorgado por evento conforme a `RN-02`), pudiendo pertenecer a la comunidad institucional, a un club estudiantil o a una entidad externa. Sus capacidades incluyen consultar y administrar sus eventos únicos y multi-actividad (`CU-24` en `UI14`/`UI15`), reprogramar o reubicar su logística y cupo configurable (`CU-25` en `UI16`), actualizar la información general y requerimientos técnicos de laboratorio (`CU-26`, `CU-27`, `CU-28` en `UI15`/`UI16`), agregar ponentes (`CU-10` en `UI16`), invitar asistentes por subevento mediante correo, carga masiva o enlace privado (`/eventos/privado/:tokenSubEvento`, `CU-30`), asignar o registrar personal de logística (`CU-31`, `CU-32` en `UI27`) y cancelar sus eventos especificando un motivo obligatorio (`CU-29`).
+Este actor es responsable de la propuesta, creación y administración operativa de los eventos bajo su responsabilidad (privilegio otorgado por evento conforme a `RN-02`), pudiendo pertenecer a la comunidad institucional, a un club estudiantil o a una entidad externa. Sus capacidades incluyen consultar y administrar sus eventos únicos y multi-actividad (`CU-24` en `UI14`/`UI15`), reprogramar o reubicar su logística y cupo configurable (`CU-25` en `UI16`), actualizar la información general y consultar el inventario de laboratorio (`CU-26`, `CU-27`, `CU-28` en `UI15`/`UI16`), agregar ponentes por subevento (`CU-10` en `UI16`), invitar asistentes por subevento mediante correo, carga masiva o enlace privado (`/eventos/privado/:tokenSubEvento`, `CU-30`), asignar o registrar personal de logística del evento (`CU-31`, `CU-32` en `UI27`) y cancelar sus eventos especificando un motivo obligatorio (`CU-29`).
 
 ### Subdirección de Servicios Educativos
 
-Este actor es el encargado de consultar y evaluar las solicitudes de eventos pendientes de aprobación (`CU-06`, `CU-07` en `UI11`/`UI12`), dictaminando si se aprueban, rechazan o requieren cambios (modal como subcomponente de `UI12`) con base en la agenda de disponibilidad y el impacto académico frente a las clases regulares. Asimismo, puede consultar los eventos aprobados (`CU-08` en `UI13`), cancelarlos justificadamente (`CU-09`), agregar ponentes (`CU-10` en `UI16`), solicitar eventos cuyas solicitudes se aprueban de forma automática sin modal de urgencia (`CU-11` en `UI07`), registrar personal de logística (`CU-12` en `UI27`) y consultar la bandeja (`UI10`) y dictamen de verificación de identidad de los usuarios (`CU-38` en `UI31`).
+Este actor es el encargado de consultar y evaluar las solicitudes de eventos pendientes de aprobación (`CU-06`, `CU-07` en `UI11`/`UI12`), dictaminando si se aprueban o rechazan (con motivo obligatorio) con base en la agenda de disponibilidad y el impacto académico frente a las clases regulares. Asimismo, puede consultar los eventos aprobados (`CU-08` en `UI13`), cancelarlos justificadamente (`CU-09`), solicitar eventos cuyas solicitudes se aprueban de forma automática sin modal de urgencia (`CU-11` en `UI07`) y consultar la bandeja (`UI10`) y dictaminar las solicitudes pendientes de verificación de identidad de los usuarios (`CU-38` en `UI31`).
 
 ### Personal de Logística
 
-Actor operativo cuyo propósito en el sistema es la validación de acceso de los asistentes en los eventos a los que ha sido asignado. Activa su cuenta mediante token (`/activar-logistica` dentro de `UI02`), interactúa con el panel de eventos asignados (`CU-22` en `UI18`), gestiona el control de acceso por subevento (`UI17`), visualiza los detalles del evento (`CU-05` en `UI05`) y utiliza la cámara del dispositivo desde el navegador web para escanear los códigos QR de los boletos digitales (`CU-23` en `UI19`), recibiendo el dictamen del sistema (acceso válido, código no reconocido o código ya validado) y actualizando el estado del boleto a `Ingresado`.
+Actor operativo cuyo propósito en el sistema es la validación de acceso de los asistentes en los eventos a los que ha sido asignado. Activa su cuenta mediante token (`/activar-logistica` dentro de `UI02`), interactúa con el panel de eventos asignados (`CU-22` en `UI18`), gestiona el control de acceso por subevento (`UI17`) y utiliza la cámara del dispositivo desde el navegador web para escanear los códigos QR de los boletos digitales (`CU-23` en `UI19`), recibiendo el dictamen del sistema (acceso válido, código no reconocido o código ya validado) y actualizando el estado del boleto a `Ingresado`.
 
 ### Administrador
 
-Este actor cuenta con privilegios de gestión sobre las cuentas de usuario, la infraestructura de espacios físicos y la auditoría del sistema desde su menú principal (`UI26`). Puede asignar o revocar jefes de departamento con dominio `@ipn.mx` (`CU-33` en `UI24`), activar o desactivar cuentas de usuario mediante borrado lógico (`CU-34` en `UI21`), actualizar el estado operativo (`Activo`, `Mantenimiento`, `Inactivo`) y aforo máximo de los espacios físicos de ESCOM (`CU-35` en `UI22`), administrar el estado del inventario de equipos de cómputo por laboratorio (`CU-36` en `UI23`), consultar y exportar en formato CSV (`.csv`) la bitácora histórica inmutable del sistema (`CU-37` en `UI20`) y consultar/evaluar el estado de verificación de usuarios (`CU-38` en `UI10`/`UI31`).
+Este actor cuenta con privilegios de gestión sobre las cuentas de usuario, la infraestructura de espacios físicos y la auditoría del sistema desde su menú principal (`UI26`). Puede asignar o revocar jefes de departamento con dominio `@ipn.mx` (`CU-33` en `UI24`), activar o desactivar cuentas de usuario mediante borrado lógico (`CU-34` en `UI21`), actualizar el estado operativo (`Habilitado`, `Mantenimiento`, `Inhabilitado`) de los espacios físicos de ESCOM (`CU-35` en `UI22`), administrar el estado del inventario de equipos de cómputo por laboratorio (`CU-36` en `UI23`, recalculando el aforo automáticamente) y consultar y exportar en formato CSV (`.csv`) la bitácora histórica inmutable del sistema (`CU-37` en `UI20`).
 
 ---
 
@@ -123,8 +123,8 @@ Este actor cuenta con privilegios de gestión sobre las cuentas de usuario, la i
 | **`MSG-E-13`** | Dato requerido faltante. La descripción no puede estar vacía. |
 | **`MSG-E-14`** | La descripción excede el límite máximo de caracteres permitidos. |
 | **`MSG-E-15`** | Debe seleccionar un tipo de alcance válido para continuar. |
-| **`MSG-E-16`** | Formato de etiqueta inválido. Por favor, verifique los caracteres ingresados. |
-| **`MSG-E-17`** | Límite de etiquetas excedido. No es posible asignar más etiquetas a este evento. |
+| **`MSG-E-16`** | *(Retirado en v2.1 — sin etiquetas temáticas)* Formato de etiqueta inválido. |
+| **`MSG-E-17`** | *(Retirado en v2.1 — sin etiquetas temáticas)* Límite de etiquetas excedido. |
 | **`MSG-E-18`** | Error de conexión con la base de datos al cargar las tarjetas. |
 | **`MSG-E-19`** | Operación fallida al intentar actualizar el estado del equipo. |
 | **`MSG-E-20`** | Error: Ya tienes una reserva para este evento. |
@@ -181,7 +181,7 @@ Este actor cuenta con privilegios de gestión sobre las cuentas de usuario, la i
 | **`MSG-I-09`** | Operación realizada con éxito. Evento en espera de revisión debido a cambio de duración. |
 | **`MSG-I-10`** | Operación exitosa al actualizar la descripción del evento. |
 | **`MSG-I-11`** | Operación exitosa al actualizar el alcance del evento |
-| **`MSG-I-12`** | Operación exitosa al asignar las etiquetas del evento. |
+| **`MSG-I-12`** | *(Retirado en v2.1 — sin etiquetas temáticas)* Operación exitosa al asignar las etiquetas del evento. |
 | **`MSG-I-13`** | Operación realizada con éxito. Recinto actualizado. |
 | **`MSG-I-14`** | No hay eventos disponibles, consulte más tarde. |
 | **`MSG-I-15`** | No hay eventos disponibles que cumplan con los filtros seleccionados. |
@@ -204,7 +204,7 @@ Este actor cuenta con privilegios de gestión sobre las cuentas de usuario, la i
 | Código | Mensaje Detallado |
 | :---: | :--- |
 | **`MSG-P-01`** | ¿Desea confirmar la cancelación del evento seleccionado? |
-| **`MSG-P-02`** | ¿Desea cerrar su sesión? |
+| **`MSG-P-02`** | *(Retirado en interfaz v2.1 — cierre de sesión directo en `UI28`)* ¿Desea cerrar su sesión? |
 | **`MSG-P-03`** | ¿Desea aprobar el evento? |
 | **`MSG-P-04`** | ¿Desea rechazar el evento? |
 | **`MSG-P-05`** | ¿Desea confirmar el cambio de estado de la cuenta seleccionada? |

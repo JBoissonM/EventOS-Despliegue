@@ -61,6 +61,23 @@ export function useVerificacion() {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+    if (file) {
+      const extensionValida = /\.(pdf|jpe?g|png)$/i.test(file.name);
+      const tipoValido =
+        file.type === "" ||
+        ["application/pdf", "image/jpeg", "image/png"].includes(file.type);
+      if (!extensionValida && !tipoValido) {
+        setError("Formato no admitido. Sube un archivo PDF, JPG, JPEG o PNG.");
+        setFormData((prev) => ({ ...prev, archivo: null }));
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        setError("El archivo excede el tamaño máximo de 5 MB.");
+        setFormData((prev) => ({ ...prev, archivo: null }));
+        return;
+      }
+      setError("");
+    }
     setFormData((prev) => ({ ...prev, archivo: file }));
   };
 
@@ -73,7 +90,7 @@ export function useVerificacion() {
     setError("");
 
     if (!formData.archivo) {
-      setError("Por favor adjunta el archivo PDF correspondiente.");
+      setError("Por favor adjunta tu documento probatorio (PDF, JPG, JPEG o PNG).");
       return;
     }
 

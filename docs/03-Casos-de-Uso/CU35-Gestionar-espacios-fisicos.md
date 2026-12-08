@@ -19,7 +19,7 @@ tags:
 
 **Resumen:**
 
-Permitir al Administrador consultar y modificar el estado operativo de los espacios físicos registrados en la plataforma, así como actualizar su aforo máximo. Los recintos podrán habilitarse o deshabilitarse temporalmente por motivos de mantenimiento o falta de disponibilidad, sin que puedan crearse o eliminarse espacios físicos de la base de datos.
+Permitir al Administrador consultar y modificar el estado operativo de los espacios físicos registrados en la plataforma (`Habilitado`, `Inhabilitado` o `Mantenimiento`), sin que puedan crearse, eliminarse espacios ni editarse manualmente sus aforos máximos oficiales (el aforo de laboratorios se recalcula automáticamente desde `CU-36`).
 
 **Descripción:**
 
@@ -29,11 +29,11 @@ Permitir al Administrador consultar y modificar el estado operativo de los espac
 | **Autor** | Zempoalteca Salinas Enrique |
 | **Actor** | Administrador |
 | **Propósito** | Permitir al Administrador mantener actualizada la información de los espacios físicos de la Escuela Superior de Cómputo (ESCOM) —**Auditorio Principal (`242`)**, **Sala 14 (`100`)** y **Laboratorios `2104`–`2107` (`36` equipos para alumno + `1` estación docente)**—, controlando su aforo máximo oficial sin sobrecupo (`RN-07`, techo operativo en `min(cupoMaximo, aforoRecinto)`) y disponibilidad mediante la modificación de su estado operativo. |
-| **Entradas** | • ID del Administrador autenticado, obtenido de la sesión activa.<br>• ID del recinto seleccionado.<br>• Nuevo estado del recinto: Activo, Mantenimiento o Inactivo.<br>• Aforo máximo del recinto, en caso de requerir una actualización.<br>• Confirmación de los cambios realizados. |
-| **Salidas** | • Pantalla **UI22** "Panel de Gestión de Espacios Físicos".<br>• Listado de tarjetas representativas de los recintos registrados, mostrando su nombre, tipo, aforo máximo y estado operativo.<br>• Mensaje de confirmación **MSG-P-06** "¿Desea confirmar la actualización del recinto seleccionado?".<br>• Mensaje informativo **MSG-I-13** "Operación realizada con éxito. Recinto actualizado.".<br>• Actualización de la información y disponibilidad del recinto seleccionado. |
+| **Entradas** | • ID del Administrador autenticado, obtenido de la sesión activa.<br>• ID del recinto seleccionado.<br>• Nuevo estado del recinto: `Habilitado` (`Activo`), `Mantenimiento` o `Inhabilitado` (`Inactivo`).<br>• Confirmación de los cambios realizados. |
+| **Salidas** | • Pantalla **UI22** "Panel de Gestión de Espacios Físicos".<br>• Listado de tarjetas representativas de los recintos registrados, mostrando su nombre, aforo actual y estado operativo.<br>• Mensaje de confirmación **MSG-P-06** "¿Desea confirmar la actualización del recinto seleccionado?".<br>• Mensaje informativo **MSG-I-13** "Operación realizada con éxito. Recinto actualizado.".<br>• Actualización del estado operativo del recinto (`PATCH /espacios/:id/estado`). |
 | **Precondiciones** | • El actor debe contar con una cuenta registrada y activa dentro de la plataforma.<br>• El actor debe haber iniciado sesión correctamente mediante el CU-01 "Iniciar Sesión".<br>• El actor debe tener asignado el rol de Administrador.<br>• El espacio físico que se desea modificar debe encontrarse previamente registrado en la base de datos. |
-| **Postcondiciones** | • El estado operativo o aforo máximo del recinto seleccionado se actualiza correctamente en la base de datos.<br>• Si el recinto cambia al estado "Mantenimiento" o "Inactivo", deja de estar disponible para nuevas solicitudes y reservas de eventos.<br>• Si el recinto cambia al estado "Activo", vuelve a estar disponible para nuevas solicitudes, respetando las reservas previamente registradas.<br>• Los recintos conservan su registro en la base de datos, independientemente de su estado operativo.<br>• Al pasar a Mantenimiento o Inactivo, se cancelan las reservas aprobadas del periodo afectado y se notifica dentro de la aplicación a asistentes y organizadores, conforme a RN-37.<br>• Si el Administrador cancela la operación, la información del recinto permanece sin modificaciones.<br>• La sesión del Administrador permanece activa. |
-| **Errores** | • Se mostrará el mensaje **MSG-E-18** "Error de conexión con la base de datos al cargar las tarjetas.", cuando el sistema no pueda recuperar la información de los recintos.<br>• Se mostrará el mensaje **MSG-E-08** "Error de conexión con la base de datos.", cuando ocurra una falla al actualizar la información del recinto.<br>• Se mostrará el mensaje **MSG-E-02** "Cantidad inválida. Ingrese un número entero válido.", cuando el aforo ingresado no sea un número entero positivo.<br>• Se mostrará el mensaje **MSG-E-44** "No es posible actualizar el recinto porque existen eventos aprobados que podrían verse afectados. Revise sus asignaciones.", cuando la modificación afecte las reservas existentes. |
+| **Postcondiciones** | • El estado operativo del recinto seleccionado se actualiza correctamente en la base de datos.<br>• Si el recinto cambia al estado "Mantenimiento" o "Inhabilitado", deja de estar disponible para nuevas solicitudes y reservas de eventos (`RECINTO_INHABILITADO` en disponibilidad).<br>• Si el recinto cambia al estado "Habilitado", vuelve a estar disponible para nuevas solicitudes.<br>• Los recintos conservan su registro en la base de datos independientemente de su estado operativo.<br>• Si el Administrador cancela la operación, el estado del recinto permanece sin modificaciones.<br>• La sesión del Administrador permanece activa. |
+| **Errores** | • Se mostrará el mensaje **MSG-E-18** "Error de conexión con la base de datos al cargar las tarjetas.", cuando el sistema no pueda recuperar la información de los recintos.<br>• Se mostrará el mensaje **MSG-E-08** "Error de conexión con la base de datos.", cuando ocurra una falla al actualizar el estado del recinto. |
 | **Tipo** | Primario para el actor Administrador. |
 
 **Trayectorias del caso de uso:**
@@ -45,16 +45,14 @@ Permitir al Administrador consultar y modificar el estado operativo de los espac
 2. Consulta en la base de datos la información de los espacios físicos registrados en la plataforma. [Trayectoria B]
 3. Muestra la pantalla **UI22** "Panel de Gestión de Espacios Físicos", presentando las tarjetas de los recintos con su nombre, tipo, aforo máximo y estado operativo.
 4. Selecciona la tarjeta correspondiente al recinto que desea modificar.
-5. Muestra la información actual del recinto seleccionado, permitiendo modificar su aforo máximo oficial (techo físico sin sobrecupo conforme a `RN-07` y `RN-18`) y estado operativo.
-6. Selecciona el nuevo estado del recinto entre las opciones "Activo", "Mantenimiento" o "Inactivo", o modifica su aforo máximo, según corresponda, y selecciona la opción [Guardar cambios].
-7. Valida que los datos ingresados sean correctos y que el aforo máximo, en caso de haberse modificado, sea un número entero positivo. [Trayectoria D]
-8. Si se modifica el aforo, verifica que no se afecten reservas aprobadas; la inhabilitación por mantenimiento se gestiona según RN-37. [Trayectoria C]
-9. Muestra el mensaje de confirmación **MSG-P-06** "¿Desea confirmar la actualización del recinto seleccionado?", con las opciones [Aceptar] y [Cancelar]. [Trayectoria A]
-10. Confirma la modificación seleccionando el botón [Aceptar]. [Trayectoria A]
-11. Actualiza el estado operativo o aforo máximo del recinto. Si pasa a Mantenimiento o Inactivo, cancela las reservas aprobadas afectadas y genera las notificaciones internas correspondientes (RN-37). [Trayectoria B]
-12. Muestra el mensaje **MSG-I-13** "Operación realizada con éxito. Recinto actualizado.".
-13. Actualiza la tarjeta correspondiente en la pantalla **UI22** "Panel de Gestión de Espacios Físicos", mostrando la información modificada.
-14. Visualiza la confirmación de los cambios realizados y finaliza la operación.
+5. Muestra la información actual del recinto seleccionado, permitiendo modificar únicamente su estado operativo (`Habilitado`, `Mantenimiento` o `Inhabilitado`); el aforo físico oficial permanece fijo en interfaz (`242` Auditorio, `100` Sala 14 y en laboratorios recalculado por `CU-36`).
+6. Selecciona el nuevo estado del recinto y presiona [Guardar cambios].
+7. Muestra el modal de confirmación **MSG-P-06** "¿Desea confirmar la actualización del recinto seleccionado?", con las opciones [Aceptar] y [Cancelar]. [Trayectoria A]
+8. Confirma la modificación seleccionando el botón [Aceptar]. [Trayectoria A]
+9. Actualiza el estado operativo del recinto mediante `PATCH /espacios/:id/estado`. [Trayectoria B]
+10. Muestra el mensaje **MSG-I-13** "Operación realizada con éxito. Recinto actualizado.".
+11. Actualiza la tarjeta correspondiente en **UI22**, mostrando el nuevo estado operativo.
+12. Visualiza la confirmación de los cambios realizados y finaliza la operación.
 
 *Fin de la trayectoria.*
 
@@ -82,26 +80,10 @@ Permitir al Administrador consultar y modificar el estado operativo de los espac
 *Fin de la trayectoria.*
 
 
-### Trayectoria alternativa C: Recinto con eventos aprobados que impiden su modificación
+### Trayectoria alternativa C: Edición de aforo máximo (retirada de interfaz en v2.1)
 
-> **Condición:** Ocurre en el paso 8 de la trayectoria principal cuando el Administrador intenta reducir el aforo por debajo de la capacidad comprometida en reservas aprobadas.
+> **Condición:** En la interfaz vigente de **UI22** (`Gestion-Espacios.tsx`), la edición manual de aforo ya no está disponible.
 
-- **C-1.** Detecta que el recinto seleccionado cuenta con eventos aprobados cuyas reservas podrían verse afectadas por los cambios solicitados.
-- **C-2.** Impide realizar la modificación para evitar conflictos con los eventos previamente autorizados.
-- **C-3.** Muestra el mensaje **MSG-E-44** "No es posible actualizar el recinto porque existen eventos aprobados que podrían verse afectados. Revise sus asignaciones.".
-- **C-4.** Mantiene al Administrador en la pantalla **UI22** "Panel de Gestión de Espacios Físicos", conservando el estado y aforo original del recinto.
-
-*Fin de la trayectoria.*
-
-
-### Trayectoria alternativa D: Aforo máximo inválido
-
-> **Condición:** Ocurre en el paso 7 de la trayectoria principal cuando el Administrador ingresa un aforo máximo que no corresponde a un número entero positivo.
-
-- **D-1.** Detecta que el aforo máximo ingresado no cumple con el formato establecido.
-- **D-2.** Detiene la actualización y muestra el mensaje **MSG-E-02** "Cantidad inválida. Ingrese un número entero válido.".
-- **D-3.** Mantiene al Administrador en la pantalla **UI22** "Panel de Gestión de Espacios Físicos", resaltando el campo correspondiente al aforo máximo.
-- **D-4.** Corrige el aforo ingresado y selecciona nuevamente la opción [Guardar cambios].
-- **D-5.** Retoma la ejecución desde el paso 8 de la trayectoria principal.
+- **C-1.** Los espacios Auditorio (`242`) y Sala 14 (`100`) mantienen sus aforos oficiales fijos, mientras que el aforo de cada laboratorio se recalcula automáticamente en `CU-36` al habilitar o inhabilitar equipos de cómputo (`PATCH /espacios/:id/equipos/:idEquipo/estado`).
 
 *Fin de la trayectoria.*

@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router";
 import { MainLayout } from "../components/templates/MainLayout";
+import { NotFoundPage } from "../features/errors/NotFoundPage";
 import { LoginForm } from "../features/auth/LoginForm";
 import { Registro } from "../features/auth/Registro";
 import { ConfirmarRegistro } from "../features/auth/ConfirmarRegistro";
@@ -51,6 +52,7 @@ export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/" element={<Navigate to="/cartelera" replace />} />
         <Route element={<MainLayout />}>
           <Route path="/login" element={<LoginForm />} />
           <Route path="/registro" element={<Registro />} />
@@ -130,7 +132,9 @@ export function AppRouter() {
           </Route>
         </Route>
 
-        <Route path="*" element={<Navigate to="/cartelera" replace />} />
+        <Route element={<EventDetailsLayout />}>
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );

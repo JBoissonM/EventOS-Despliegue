@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { API_BASE_URL } from "../../lib/apiClient";
 import { Button } from "../../components/atoms/Button/Button";
-import { LoaderCircle, CheckCircle2, AlertCircle, CheckCircle, ArrowRight } from "lucide-react";
+import {
+  getAuthPathWithReturnUrl,
+  getEventReturnPath,
+  readPendingReturnPath,
+} from "../event-details/utils/eventReturnUrl";
+import { LoaderCircle, CheckCircle2, AlertCircle, CheckCircle } from "lucide-react";
 
 type EstadoVerificacion = "cargando" | "exito" | "ya_verificado" | "error";
 
@@ -10,6 +15,11 @@ export function ConfirmarRegistro() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token") || "";
+  const returnPath =
+    getEventReturnPath(searchParams.get("returnTo") ?? searchParams.get("returnUrl")) ??
+    readPendingReturnPath();
+  const loginPath = getAuthPathWithReturnUrl("/login", returnPath);
+  const registroPath = getAuthPathWithReturnUrl("/registro", returnPath);
 
   const [estado, setEstado] = useState<EstadoVerificacion>("cargando");
   const [mensaje, setMensaje] = useState<string>("");
@@ -105,7 +115,7 @@ export function ConfirmarRegistro() {
               <Button
                 text="Iniciar Sesión"
                 variant="primary"
-                onClick={() => navigate("/login")}
+                onClick={() => navigate(loginPath)}
                 className="w-full py-3 font-semibold rounded-lg shadow-md transition-colors"
               />
             </div>
@@ -132,7 +142,7 @@ export function ConfirmarRegistro() {
               <Button
                 text="Ir a Iniciar Sesión"
                 variant="primary"
-                onClick={() => navigate("/login")}
+                onClick={() => navigate(loginPath)}
                 className="w-full py-3 font-semibold rounded-lg shadow-md transition-colors"
               />
             </div>
@@ -156,20 +166,20 @@ export function ConfirmarRegistro() {
             </p>
 
             <p className="text-xs text-gray-500 leading-relaxed max-w-sm mx-auto">
-              Por motivos de seguridad, los enlaces de verificación son de un solo uso y caducan después de <strong>15 minutos</strong>.
+              Por motivos de seguridad, los enlaces de verificación son de un solo uso y caducan después de <strong>15 minutos</strong>. Si te registras nuevamente, recuerda revisar tu carpeta de <strong>Spam o correo no deseado</strong>.
             </p>
 
             <div className="space-y-3 pt-4 max-w-xs mx-auto">
               <Button
                 text="Ir a Iniciar Sesión"
                 variant="primary"
-                onClick={() => navigate("/login")}
+                onClick={() => navigate(loginPath)}
                 className="w-full py-3 font-semibold rounded-lg shadow-md transition-colors"
               />
               <Button
                 text="Registrarse de nuevo"
                 variant="outline"
-                onClick={() => navigate("/registro")}
+                onClick={() => navigate(registroPath)}
                 className="w-full py-2.5 border border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50 transition-colors"
               />
             </div>

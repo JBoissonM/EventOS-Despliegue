@@ -28,9 +28,9 @@ tags:
 | **Actor** | Subdirección de Servicios Educativo |
 | **Propósito** | Permitir al personal de Subdirección de Servicios Educativos consultar las solicitudes de eventos pendientes de aprobación, facilitando la identificación y selección de aquellas que requieren una evaluación. |
 | **Entradas** | • ID del usuario autenticado, obtenido de la sesión activa.<br>• Solicitud de consulta de eventos pendientes de aprobación.<br>• ID de la solicitud del evento seleccionado (opcional, para ejecutar el CU-07). |
-| **Salidas** | • Pantalla **UI11** "Panel de Solicitudes Pendientes".<br>• Listado de solicitudes de eventos con estatus "Pendiente de aprobación", mostrando la información general de cada solicitud.<br>• Mensaje informativo **MSG-I-01** "No hay solicitudes pendientes de aprobación en este momento.", cuando no existan solicitudes que cumplan con el criterio de consulta.<br>• Modal de Solicitud de Cambios (subcomponente de **UI12**) y envío de observaciones al solicitante u Organizador cuando se active la trayectoria alternativa C. |
+| **Salidas** | • Pantalla **UI11** "Panel de Solicitudes Pendientes" (con paginación de 10 solicitudes por página, buscador y filtros por prioridad, tipo, alcance, espacio y fecha).<br>• Listado de solicitudes de eventos con estatus "Pendiente de aprobación" y modificaciones logísticas pendientes, mostrando la información general de cada solicitud.<br>• Mensaje informativo **MSG-I-01** "No hay solicitudes pendientes de aprobación en este momento.", cuando no existan solicitudes que cumplan con el criterio de consulta. |
 | **Precondiciones** | • El actor debe contar con una cuenta registrada y activa dentro de la plataforma.<br>• El actor debe haber iniciado sesión correctamente mediante el CU-01 "Iniciar Sesión".<br>• El actor debe tener asignado el rol de Subdirección de Servicios Educativos. |
-| **Postcondiciones** | • El sistema muestra el listado de solicitudes de eventos pendientes de aprobación o notifica que no existen solicitudes disponibles.<br>• El actor puede seleccionar una solicitud para consultar su información detallada mediante el CU-07 "Consultar datos de un evento".<br>• La sesión del actor permanece activa.<br>• La consulta del listado no modifica los registros; si se ejecuta la trayectoria alternativa C, la solicitud pasa a "En Revisión / Cambios Solicitados".<br>• En la trayectoria alternativa C, se registran las observaciones y se notifica su contenido por correo electrónico al solicitante u Organizador. |
+| **Postcondiciones** | • El sistema muestra el listado de solicitudes de eventos pendientes de aprobación o notifica que no existen solicitudes disponibles.<br>• El actor puede seleccionar una solicitud para consultar su información detallada mediante el CU-07 "Consultar datos de un evento" y aprobarla o rechazarla.<br>• La sesión del actor permanece activa.<br>• La consulta del listado no modifica los registros. |
 | **Errores** | Se mostrará el mensaje **MSG-E-08** "Error de conexión con la base de datos.", cuando el sistema no pueda recuperar el listado de solicitudes debido a una falla de conexión. |
 | **Tipo** | Primario para el actor Subdirección de Servicios Educativos. |
 
@@ -41,7 +41,7 @@ tags:
 2. Consulta en la base de datos las solicitudes de eventos que se encuentran registradas con el estatus "Pendiente de aprobación". [Trayectoria B]
 3. Verifica la existencia de solicitudes de eventos pendientes de aprobación. [Trayectoria A]
 4. Muestra la pantalla **UI11** "Panel de Solicitudes Pendientes", presentando el listado de solicitudes encontradas con su información general, destacando en primer lugar con un distintivo visual aquellas catalogadas con prioridad urgente (`esUrgente = true`).
-5. Visualiza el listado de solicitudes pendientes de aprobación y puede seleccionar una solicitud específica para consultar su información detallada. [Trayectoria D] [Trayectoria C]
+5. Visualiza el listado de solicitudes pendientes de aprobación y puede seleccionar una solicitud específica para consultar su información detallada. [Trayectoria C]
 
 *Fin de la trayectoria.*
 
@@ -68,24 +68,11 @@ tags:
 *Fin de la trayectoria.*
 
 
-### Trayectoria alternativa C: Solicitar Cambios
-
-> **Condición:** Ocurre después del paso 5 de la trayectoria principal cuando Subdirección revisa una solicitud pendiente y detecta traslapes, mantenimiento del recinto o ajustes de horario, `cupoMaximo` (`RN-07`) u otros aspectos técnicos que deben atenderse antes de aprobarla o rechazarla.
-
-- **C-1.** El actor selecciona la solicitud desde **UI11** "Panel de Solicitudes Pendientes" y consulta sus detalles mediante el CU-07 "Consultar datos de un evento", en **UI12** "Detalles del Evento para Evaluación".
-- **C-2.** Selecciona la opción [Solicitar Cambios]. El sistema muestra el modal de Solicitud de Cambios (subcomponente de **UI12**), con un campo obligatorio para registrar las observaciones técnicas y las modificaciones requeridas.
-- **C-3.** El actor redacta las observaciones y selecciona [Enviar Observaciones]. El sistema valida que el campo no esté vacío y que la solicitud continúe pendiente de evaluación.
-- **C-4.** El sistema actualiza el estado a "En Revisión / Cambios Solicitados" y envía un correo electrónico al solicitante u Organizador con las observaciones detalladas, sin aprobar ni rechazar el evento.
-- **C-5.** El sistema actualiza **UI11** "Panel de Solicitudes Pendientes" para reflejar que la solicitud ya no está pendiente de dictamen.
-
-*Fin de la trayectoria.*
-
-
-### Trayectoria alternativa D: Consultar datos de una solicitud específica
+### Trayectoria alternativa C: Consultar datos de una solicitud específica
 
 > **Condición:** Ocurre en el paso 5 de la trayectoria principal cuando el actor selecciona una solicitud de evento específica del listado para consultar su información detallada.
 
-- **D-1.** Selecciona una solicitud de evento del listado mostrado en la pantalla **UI11** "Panel de Solicitudes Pendientes".
-- **D-2.** Obtiene el identificador de la solicitud seleccionada y ejecuta el CU-07 "Consultar datos de un evento", correspondiente a la relación `<<extend>>` establecida en el diagrama.
-- **D-3.** Muestra la pantalla **UI12** "Detalles del Evento para Evaluación", conforme a la trayectoria definida en el CU-07.
+- **C-1.** Selecciona una solicitud de evento del listado mostrado en la pantalla **UI11** "Panel de Solicitudes Pendientes".
+- **C-2.** Obtiene el identificador de la solicitud seleccionada y ejecuta el CU-07 "Consultar datos de un evento", correspondiente a la relación `<<extend>>` establecida en el diagrama.
+- **C-3.** Muestra la pantalla **UI12** "Detalles del Evento para Evaluación", conforme a la trayectoria definida en el CU-07.
 - *----- Continúa la ejecución del CU-07 "Consultar datos de un evento".*

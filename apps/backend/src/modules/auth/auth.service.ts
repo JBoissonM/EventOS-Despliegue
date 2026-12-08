@@ -712,10 +712,8 @@ export class AuthService {
       );
     }
 
-    if (
-      usuario.tipoCuenta === TipoCuentaUsuario.ADMINISTRADOR &&
-      usuario.bloqueadoHasta
-    ) {
+    // 1. Verificar si la cuenta está bloqueada (aplica para todos los roles)
+    if (usuario.bloqueadoHasta) {
       const ahora = new Date();
       if (ahora < new Date(usuario.bloqueadoHasta)) {
         throw new UnauthorizedException(
@@ -733,31 +731,31 @@ export class AuthService {
       usuario.contrasena,
     );
 
+    // 2. Contar intentos fallidos y bloquear 30 minutos al 5.º fallo (todos los roles)
     if (!esPasswordValido) {
-      if (usuario.tipoCuenta === TipoCuentaUsuario.ADMINISTRADOR) {
-        usuario.intentosFallidos = (usuario.intentosFallidos || 0) + 1;
+      usuario.intentosFallidos = (usuario.intentosFallidos || 0) + 1;
 
-        if (usuario.intentosFallidos >= 5) {
-          const bloqueoTime = new Date();
-          bloqueoTime.setMinutes(bloqueoTime.getMinutes() + 30);
+      if (usuario.intentosFallidos >= 5) {
+        const bloqueoTime = new Date();
+        bloqueoTime.setMinutes(bloqueoTime.getMinutes() + 30);
 
-          usuario.bloqueadoHasta = bloqueoTime;
-          await this.usuarioRepository.save(usuario);
-
-          throw new UnauthorizedException(
-            'Demasiados intentos fallidos. La cuenta de Administrador ha sido bloqueada temporalmente por 30 minutos.',
-          );
-        }
-
+        usuario.bloqueadoHasta = bloqueoTime;
         await this.usuarioRepository.save(usuario);
+
+        throw new UnauthorizedException(
+          'Demasiados intentos fallidos. La cuenta ha sido bloqueada temporalmente por 30 minutos.',
+        );
       }
+
+      await this.usuarioRepository.save(usuario);
 
       throw new UnauthorizedException(
         'Credenciales incorrectas o inexistentes.',
       );
     }
 
-    if (usuario.tipoCuenta === TipoCuentaUsuario.ADMINISTRADOR) {
+    // 3. Reiniciar contador si inicia sesión correctamente
+    if ((usuario.intentosFallidos || 0) > 0 || usuario.bloqueadoHasta) {
       usuario.intentosFallidos = 0;
       usuario.bloqueadoHasta = null;
       await this.usuarioRepository.save(usuario);

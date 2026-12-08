@@ -26,7 +26,7 @@ const allowedRoles = new Set([
   "Usuario Externo",
 ]);
 
-const AVAILABILITY_REFRESH_INTERVAL_MS = 30_000;
+const AVAILABILITY_REFRESH_INTERVAL_MS = 5_000;
 
 export function ReservationRoute() {
   const { idEvento, idSubEvento } = useParams();

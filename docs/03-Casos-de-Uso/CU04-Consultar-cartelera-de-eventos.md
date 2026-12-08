@@ -42,8 +42,8 @@ El público general, con o sin cuenta, puede consultar la cartelera y los detall
 1. El Público General o un Asistente accede a UI04 "Cartelera de Eventos" directamente desde la plataforma; si inició sesión, también puede acceder desde UI03.
 2. El sistema consulta los eventos públicos publicados sin exigir una sesión; si existe una sesión, además verifica el alcance permitido al usuario.
 3. Obtiene la lista de eventos visibles según su alcance: muestra eventos públicos a todos, eventos internos únicamente a usuarios con dominio institucional y eventos privados exclusivamente a usuarios autenticados con invitación vigente en alguno de sus subeventos (`"invitacionEvento"."idSubEvento"`) o a su organizador. [Trayectoria A] [Trayectoria E]
-4. Despliega la cartelera con los eventos disponibles mostrando su información general (nombre, fecha, categoría, lugar).
-5. El actor visualiza la lista de eventos en UI04 "Cartelera de Eventos" y puede aplicar filtros o consultar su detalle. [Trayectoria B] [Trayectoria F]
+4. Despliega la cartelera con los eventos disponibles mostrando su información general (póster, título, alcance, fecha, lugar y subeventos) con paginación de 9 tarjetas por página.
+5. El actor visualiza la lista de eventos en UI04 "Cartelera de Eventos" y puede aplicar los filtros vigentes (buscador por nombre de evento o actividad, filtro de periodo de fecha y filtro de espacio físico) o consultar su detalle. [Trayectoria B] [Trayectoria F]
 
 *Fin de la trayectoria.*
 
@@ -63,8 +63,8 @@ El público general, con o sin cuenta, puede consultar la cartelera y los detall
 
 > **Condición**: El actor desea agregar filtros a su búsqueda.
 
-- **B-1.** Selecciona uno o más filtros de búsqueda (fecha, categoría, espacio, ponente) y presiona “buscar”.
-- **B-2.** Filtra la lista de eventos según los criterios ingresados y actualiza la pantalla UI04(cartelera de eventos). [Trayectoria C] [Trayectoria D].
+- **B-1.** Ingresa un término en el buscador (`q` por nombre de evento o actividad) o selecciona los filtros disponibles de **Fecha** (`Próximos 7 días`, `Este mes`, `Próximo mes` o `Rango personalizado` con fecha inicial y final) y **Espacio** (recinto). *(Nota v2.1: los filtros por categoría, etiquetas temáticas y ponente fueron retirados de la cartelera).*
+- **B-2.** Filtra reactivamente la lista de eventos en **UI04** según los criterios ingresados y reinicia la paginación a la página 1. [Trayectoria C] [Trayectoria D].
 - **B-3.** Fin del caso de uso.
 
 *Fin de la trayectoria.*

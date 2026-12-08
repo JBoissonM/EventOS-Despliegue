@@ -30,13 +30,13 @@ export function GestionEquipos() {
         <PageHeader
           title="Mapa visual de inventario"
           description={`${nombre}`}
-          back={{ to: "/gestion-espacios", label: "Volver a Gestión de Espacios" }}
+          back={{ to: "/gestion-espacios", label: "Volver a Gestión de espacios físicos" }}
         />
 
         {loading && <p className="text-sm text-gray-600">Cargando equipos...</p>}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pt-4 items-start">
-          <div className="space-y-4 lg:col-span-1">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 pt-4 items-start">
+          <div className="space-y-4 lg:col-span-4 xl:col-span-3">
             <p className="text-sm font-medium text-gray-800">
               Selecciona el equipo de cómputo
             </p>
@@ -48,7 +48,7 @@ export function GestionEquipos() {
             </div>
           </div>
 
-          <div className="lg:col-span-2  h-1 w-full">
+          <div className="lg:col-span-8 xl:col-span-9 w-full min-w-0">
             <ListaEquiposTable equipos={equipos} onToggleEquipo={handleToggleClick} />
           </div>
         </div>
