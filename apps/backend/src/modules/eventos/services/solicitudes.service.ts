@@ -1103,6 +1103,12 @@ export class SolicitudesService {
         solicitudPendiente.motivoModificacion,
       );
 
+      void this.notificarDictamenSolicitudOrganizador({
+        evento,
+        dictamen: 'aprobada',
+        tipo: 'modificacion',
+      });
+
       return {
         mensaje: 'La solicitud fue aprobada exitosamente.',
         idEvento,
@@ -1135,6 +1141,12 @@ export class SolicitudesService {
         idEstadoEvento: EstadoEvento.ACEPTADO,
       });
     }
+
+    void this.notificarDictamenSolicitudOrganizador({
+      evento,
+      dictamen: 'aprobada',
+      tipo: 'nueva',
+    });
 
     return {
       mensaje: 'La solicitud fue aprobada exitosamente.',
@@ -1661,6 +1673,13 @@ export class SolicitudesService {
         }
       });
 
+      void this.notificarDictamenSolicitudOrganizador({
+        evento,
+        dictamen: 'rechazada',
+        tipo: 'modificacion',
+        motivoRechazo: motivoLimpio,
+      });
+
       return {
         mensaje: 'La solicitud fue rechazada exitosamente.',
         idEvento,
@@ -1706,6 +1725,13 @@ export class SolicitudesService {
         idEstadoEvento: EstadoEvento.RECHAZADO,
       });
     }
+
+    void this.notificarDictamenSolicitudOrganizador({
+      evento,
+      dictamen: 'rechazada',
+      tipo: 'nueva',
+      motivoRechazo: motivoLimpio,
+    });
 
     return {
       mensaje: 'La solicitud fue rechazada exitosamente.',
@@ -2083,6 +2109,44 @@ export class SolicitudesService {
     } catch (err) {
       this.logger.error(
         'Error al enviar notificaciones de solicitudes vencidas',
+        err,
+      );
+    }
+  }
+
+  private async notificarDictamenSolicitudOrganizador(params: {
+    evento: EventoEntity;
+    dictamen: 'aprobada' | 'rechazada';
+    tipo: 'nueva' | 'modificacion';
+    motivoRechazo?: string | null;
+  }): Promise<void> {
+    try {
+      if (
+        typeof this.usuarioRepository?.findOneBy !== 'function' ||
+        typeof this.mailService?.enviarNotificacionDictamenSolicitud !==
+          'function'
+      ) {
+        return;
+      }
+
+      const organizador = await this.usuarioRepository.findOneBy({
+        idUsuario: params.evento.idOrganizador,
+      });
+      if (!organizador?.correo) return;
+
+      await this.mailService.enviarNotificacionDictamenSolicitud({
+        destinatario: organizador.correo,
+        nombreDestinatario:
+          `${organizador.nombre ?? ''} ${organizador.apellidoPa ?? ''}`.trim(),
+        idEvento: params.evento.idEvento,
+        nombreEvento: params.evento.nombre ?? 'Evento',
+        dictamen: params.dictamen,
+        tipo: params.tipo,
+        motivoRechazo: params.motivoRechazo,
+      });
+    } catch (err) {
+      this.logger.error(
+        `Error al notificar dictamen (${params.dictamen}) del evento #${params.evento.idEvento}`,
         err,
       );
     }

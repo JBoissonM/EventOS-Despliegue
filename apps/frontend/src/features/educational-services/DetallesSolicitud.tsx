@@ -22,6 +22,7 @@ import { FeedbackNotice } from "../../components/molecules/FeedbackNotice";
 import { Modal } from "../../components/molecules/Modal";
 import { ModalidadAccesoHelp } from "../../components/molecules/ModalidadAccesoHelp";
 import { FormField } from "../../components/molecules/FormField";
+import { Select } from "../../components/atoms/Select/Select";
 import { TextArea } from "../../components/atoms/TextArea/TextArea";
 import { apiRequest } from "../../lib/apiClient";
 import { EventBanner } from "../event-details/components/molecules/EventBanner";
@@ -293,6 +294,33 @@ function convertirSolicitud(valor: unknown): DatosPrellenados {
   };
 }
 
+const MOTIVOS_RECHAZO_SOLICITUD = [
+  {
+    value: "Falta de disponibilidad del recinto en la fecha u horario solicitado",
+    label: "Falta de disponibilidad del recinto en la fecha u horario solicitado",
+  },
+  {
+    value: "Información o justificación del evento incompleta o poco clara",
+    label: "Información o justificación del evento incompleta o poco clara",
+  },
+  {
+    value: "El evento no se alinea con los lineamientos académicos o institucionales",
+    label: "El evento no se alinea con los lineamientos académicos o institucionales",
+  },
+  {
+    value: "Aforo o modalidad de acceso incompatible con el recinto solicitado",
+    label: "Aforo o modalidad de acceso incompatible con el recinto solicitado",
+  },
+  {
+    value: "Evento urgente sin justificación suficiente",
+    label: "Evento urgente sin justificación suficiente",
+  },
+  {
+    value: "Otro motivo",
+    label: "Otro motivo",
+  },
+];
+
 export function DetallesSolicitud() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -305,6 +333,7 @@ export function DetallesSolicitud() {
   const [mostrarModalAprobar, setMostrarModalAprobar] = useState(false);
   const [mostrarModalRechazar, setMostrarModalRechazar] = useState(false);
   const [motivoRechazo, setMotivoRechazo] = useState("");
+  const [detalleRechazo, setDetalleRechazo] = useState("");
 
   const [mostrarModalCancelar, setMostrarModalCancelar] = useState(false);
   const [motivoCancelacion, setMotivoCancelacion] = useState("");
@@ -406,8 +435,14 @@ export function DetallesSolicitud() {
     }
   };
 
+  const motivoRechazoFinal =
+    motivoRechazo === "Otro motivo" ? detalleRechazo.trim() : motivoRechazo;
+
+  const esMotivoRechazoValido =
+    motivoRechazoFinal.length > 0 && motivoRechazoFinal.length <= 500;
+
   const handleConfirmarRechazo = async () => {
-    if (!id) return;
+    if (!id || !esMotivoRechazoValido) return;
     setProcesando(true);
     setErrorAccion(null);
 
@@ -415,7 +450,7 @@ export function DetallesSolicitud() {
       await apiRequest(`/solicitudes/${id}/rechazar`, {
         method: "PATCH",
         body: JSON.stringify({
-          motivo: motivoRechazo.trim() || undefined,
+          motivo: motivoRechazoFinal,
         }),
       });
       setMostrarModalRechazar(false);
@@ -805,6 +840,7 @@ export function DetallesSolicitud() {
             onClick={() => {
               setErrorAccion(null);
               setMotivoRechazo("");
+              setDetalleRechazo("");
               setMostrarModalRechazar(true);
             }}
           />
@@ -877,28 +913,49 @@ export function DetallesSolicitud() {
         <Modal
           titulo="Rechazar solicitud"
           mostrarModal={mostrarModalRechazar}
-          contenido="Ingrese el motivo de rechazo para la solicitud"
+          contenido="Selecciona el motivo de rechazo para la solicitud"
           cerrarModal={() => {
             setMostrarModalRechazar(false);
             setErrorAccion(null);
           }}
         >
           <div className="space-y-4">
-            <FormField label="Motivo de rechazo" htmlFor="campoMotivoRechazo">
-              <TextArea
-                id="campoMotivoRechazo"
-                placeholder="Ingresa el motivo del rechazo"
-                className="resize-none h-50"
+            <FormField label="Motivo de rechazo" htmlFor="selectMotivoRechazo" required>
+              <Select
+                id="selectMotivoRechazo"
+                placeholder="Selecciona un motivo..."
+                options={MOTIVOS_RECHAZO_SOLICITUD}
                 value={motivoRechazo}
-                hasError={motivoRechazo.length >= 500}
                 disabled={procesando}
+                className="w-full"
                 onChange={(e) => {
                   setMotivoRechazo(e.target.value);
                   setErrorAccion(null);
                 }}
-                maxLength={500}
               />
             </FormField>
+
+            {motivoRechazo === "Otro motivo" && (
+              <FormField
+                label="Detalle u observaciones adicionales"
+                htmlFor="campoMotivoRechazo"
+                required
+              >
+                <TextArea
+                  id="campoMotivoRechazo"
+                  placeholder="Ingresa el motivo del rechazo"
+                  className="resize-none h-40"
+                  value={detalleRechazo}
+                  hasError={detalleRechazo.length >= 500}
+                  disabled={procesando}
+                  onChange={(e) => {
+                    setDetalleRechazo(e.target.value);
+                    setErrorAccion(null);
+                  }}
+                  maxLength={500}
+                />
+              </FormField>
+            )}
             {errorAccion && (
               <p className="text-sm text-eventos-error" role="alert">
                 {errorAccion}
@@ -914,11 +971,7 @@ export function DetallesSolicitud() {
               <Button
                 text="Rechazar"
                 variant="danger"
-                disabled={
-                  motivoRechazo.trim().length === 0 ||
-                  motivoRechazo.length > 500 ||
-                  procesando
-                }
+                disabled={!esMotivoRechazoValido || procesando}
                 loading={procesando}
                 loadingText="Rechazando..."
                 onClick={handleConfirmarRechazo}
