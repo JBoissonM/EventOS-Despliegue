@@ -27,7 +27,7 @@ tags:
 | **Autor** | Jaimes Jaramillo Santiago |
 | **Actor** | Asistente y Subdirección de Servicios Educativos. |
 | **Propósito** | Permitir al Asistente o al personal de Subdirección de Servicios Educativos registrar solicitudes de eventos, garantizando la validación de la información proporcionada y la asignación del estado correspondiente según el rol del actor. |
-| **Entradas** | • ID del usuario autenticado, nombre, descripción, justificación y alcance del evento (obligatorios).<br>• Motivo de urgencia (obligatorio para Asistente si alguna fecha está dentro de los próximos 7 días naturales; omitido en Subdirección conforme a RN-13 y RN-14).<br>• Póster del evento opcional (`2048×1152`, bucket público de Cloudflare R2).<br>• Recinto solicitado, modalidad de acceso permitida por recinto (*Acceso libre*, *Registro simple sin QR*, *QR Admisión general* o *QR con mapa de asientos* según RN-03/RN-04), `cupoMaximo` configurable opcional (`1 <= cupoMaximo <= aforoRecinto` en *Registro simple sin QR* y *QR Admisión general*, RN-07) y uno o más bloques de fecha, hora de inicio y hora de finalización; cada bloque representa un subevento del mismo evento.<br>• Tipo de solicitante y constancia de identidad verificada previamente (`UI32`, PDF `<= 5 MB` en R2 privado cuando el actor es Asistente). |
+| **Entradas** | • ID del usuario autenticado, nombre, descripción (no vacía y máximo 500 caracteres en evento), justificación y alcance del evento (obligatorios).<br>• Motivo de urgencia (obligatorio para Asistente si alguna fecha está dentro de los próximos 7 días naturales; omitido en Subdirección conforme a RN-13 y RN-14).<br>• Póster del evento opcional (`16:9` / `2048×1152` en bucket público de Cloudflare R2).<br>• Recinto solicitado, modalidad de acceso permitida por recinto (*Acceso libre*, *Registro simple sin QR*, *QR Admisión general* o *QR con mapa de asientos* según RN-03/RN-04), `cupoMaximo` configurable opcional (`1 <= cupoMaximo <= aforoRecinto` en *Registro simple sin QR* y *QR Admisión general*, RN-07) y uno o más bloques de fecha (a partir de mañana), hora de inicio y hora de finalización; cada bloque representa un subevento del mismo evento.<br>• Verificación previa de identidad (`UI32`) para Asistentes; Subdirección, Administrador y Jefes de Academia omiten el bloqueo de verificación en interfaz. |
 | **Salidas** | • Pantalla **UI07** "Formulario de Solicitud de Evento" (con tooltips contextuales `InfoTooltip`/`ModalidadAccesoHelp`).<br>• Registro de la solicitud y sus subeventos como una sola actividad.<br>• Mensaje **MSG-I-08** "Operación realizada con éxito.".<br>• Estado "Pendiente de aprobación" si registra el Asistente, o "Aprobado" si registra Subdirección (RN-13). |
 | **Precondiciones** | • El actor debe contar con una cuenta registrada y activa dentro de la plataforma.<br>• El actor debe haber iniciado sesión correctamente mediante el CU-01 "Iniciar Sesión".<br>• El actor debe tener asignado el rol de Asistente o Subdirección de Servicios Educativos.<br>• El usuario debe tener una cuenta activa con identidad verificada (esta_verificado == true) por la autoridad correspondiente antes de solicitar recintos institucionales. |
 | **Postcondiciones** | • La información de la solicitud queda registrada correctamente en la base de datos.<br>• Si el actor es Asistente, la solicitud queda "Pendiente de aprobación" y recibe privilegios de Organizador exclusivos para ese evento conforme a RN-02.<br>• Si el actor es Subdirección de Servicios Educativos, la solicitud se registra directamente con el estado "Aprobado", conforme a la regla de negocio RN-13.<br>• Las solicitudes pendientes quedan disponibles para su consulta mediante el CU-06 "Consultar solicitudes de eventos".<br>• Los eventos aprobados automáticamente por Subdirección quedan disponibles para su consulta mediante el CU-08 "Consultar eventos aprobados".<br>• Si el actor cancela el proceso antes de enviar la solicitud, no se registra información del evento.<br>• La sesión del actor permanece activa. |
@@ -53,17 +53,11 @@ tags:
 
 ### Trayectoria alternativa A: Solicitud realizada por el Asistente
 
-> **Condición:** Ocurre en el paso 3 de la trayectoria principal cuando el sistema identifica que el actor autenticado tiene asignado el rol de Asistente.
+> **Condición:** Ocurre en el paso 3 de la trayectoria principal cuando el sistema identifica que el actor autenticado tiene rol de Asistente (`Usuario Interno` o `Usuario Externo`).
 
-- **A-1.** Habilita en la pantalla **UI07** "Formulario de Solicitud de Evento" el campo obligatorio "Tipo de solicitante", presentando las opciones Estudiante, Empresa y Externo.
-- **A-2.** Selecciona el tipo de solicitante que le corresponde.
-- **A-3.** Identifica el tipo de solicitante seleccionado y solicita el documento correspondiente:
-  - Si selecciona "Estudiante", solicita la credencial institucional de ESCOM/IPN.
-  - Si selecciona "Empresa", solicita el acta constitutiva de la empresa.
-  - Si selecciona "Externo", solicita una identificación oficial INE.
-- **A-4.** Adjunta el documento de identidad solicitado mediante el campo de carga de archivos.
-- **A-5.** Conserva el tipo de solicitante y el documento adjunto como parte de la información que será validada y registrada con la solicitud.
-- **A-6.** Retoma la ejecución desde el paso 5 de la trayectoria principal.
+- **A-1.** Consulta el perfil del usuario; si su cuenta no está verificada (`UI32`), bloquea la pantalla **UI07** y lo redirige a `/verificacion` (`CU-38`). *(Nota v2.1: el documento probatorio se acredita previamente en `UI32`, ya no se adjunta en `UI07`).*
+- **A-2.** Si la cuenta está verificada, habilita **UI07** aplicando validación de motivo de urgencia cuando alguna fecha esté dentro de los próximos 7 días naturales (`RN-14`).
+- **A-3.** Retoma la ejecución desde el paso 5 de la trayectoria principal, quedando la solicitud registrada en estado `Pendiente de aprobación`.
 
 *Fin de la trayectoria.*
 
@@ -97,11 +91,9 @@ tags:
 
 > **Condición:** Ocurre en el paso 6 de la trayectoria principal cuando el actor deja vacío el campo correspondiente a la descripción del evento o ingresa un texto que excede el límite máximo de caracteres permitido.
 
-- **D-1.** Detecta que la descripción del evento no cumple con las restricciones establecidas para el formulario.
-- **D-2.** Muestra el mensaje **MSG-E-13** "Dato requerido faltante. La descripción no puede estar vacía.", cuando no se haya proporcionado una descripción, o el mensaje **MSG-E-14** "La descripción excede el límite máximo de caracteres permitidos.", cuando se supere la longitud autorizada.
-- **D-3.** Mantiene al actor en la pantalla **UI07** "Formulario de Solicitud de Evento", resaltando el campo correspondiente a la descripción.
-- **D-4.** Corrige la descripción del evento y selecciona nuevamente la opción [Enviar solicitud].
-- **D-5.** Retoma la ejecución desde el paso 7 de la trayectoria principal para validar la información corregida.
+- **D-1.** Detecta que la descripción del evento se encuentra vacía o supera los `500` caracteres (`"La descripción no debe exceder los 500 caracteres"`); en actividades múltiples, además exige al menos `10` caracteres en la descripción de cada subevento (`"La descripción del subevento debe tener al menos 10 caracteres"`).
+- **D-2.** Muestra el mensaje de validación debajo del campo en **UI07** y detiene el envío del formulario.
+- **D-3.** Mantiene al actor en **UI07** "Formulario de Solicitud de Evento" para corregir la descripción y retoma el paso 5.
 
 *Fin de la trayectoria.*
 
@@ -123,11 +115,8 @@ tags:
 
 > **Condición:** Ocurre en el paso 7 de la trayectoria principal cuando el actor proporciona una fecha de realización anterior a la fecha actual o un horario de finalización que no es posterior a la hora de inicio.
 
-- **F-1.** Detecta que la fecha u horario proporcionado no cumple con las condiciones establecidas para registrar un evento.
-- **F-2.** Detiene el proceso de registro y muestra el mensaje **MSG-E-36** "La fecha u horario del evento no es válido. Verifique que la fecha sea futura y que la hora de finalización sea posterior a la hora de inicio.".
-- **F-3.** Mantiene al actor en la pantalla **UI07** "Formulario de Solicitud de Evento", resaltando los campos de fecha y horario que requieren corrección.
-- **F-4.** Corrige la fecha u horario del evento y selecciona nuevamente la opción [Enviar solicitud].
-- **F-5.** Retoma la ejecución desde el paso 8 de la trayectoria principal para verificar nuevamente los datos de programación.
+- **F-1.** El componente `DateInput` restringe la fecha mínima a partir de mañana (`minFecha`); si se teclea manualmente una fecha anterior y se pierde el foco (`onBlur`), revierte el campo al último valor válido o lo limpia. Al enviar una fecha no futura o con hora de fin menor o igual al inicio, el frontend (`"La fecha del evento debe ser a partir de mañana"`) y el backend (`"No se permiten solicitudes para el mismo día (...) o fechas pasadas, aunque sean urgentes."`) rechazan el envío.
+- **F-2.** Mantiene al actor en **UI07** "Formulario de Solicitud de Evento" para corregir la fecha u horario y retomar el registro.
 
 *Fin de la trayectoria.*
 
@@ -136,10 +125,9 @@ tags:
 
 > **Condición:** Ocurre en el paso 8 de la trayectoria principal cuando el sistema no puede registrar correctamente la solicitud debido a una falla de conexión con la base de datos.
 
-- **G-1.** Detecta una falla de conexión con la base de datos al intentar almacenar la información correspondiente a la solicitud del evento.
-- **G-2.** Muestra el mensaje **MSG-E-08** "Error de conexión con la base de datos.", notificando al actor que no fue posible completar o verificar el registro de la solicitud.
-- **G-3.** Mantiene al actor en la pantalla **UI07** "Formulario de Solicitud de Evento", conservando la información ingresada.
-- **G-4.** Permite intentar nuevamente el registro una vez restablecida la conexión, verificando previamente si la solicitud fue almacenada para evitar registros duplicados.
+- **G-1.** Detecta un error HTTP 500 o fallo de red al intentar almacenar la solicitud en el servidor.
+- **G-2.** Ante error 500 del servidor muestra el mensaje devuelto por la API (`"Internal server error"` o `"No se pudo enviar la solicitud."`); ante caída de conexión de red muestra `"No se pudo conectar con el servidor para enviar la solicitud. Intenta nuevamente."`.
+- **G-3.** Mantiene al actor en **UI07** "Formulario de Solicitud de Evento" conservando los datos capturados para reintentar.
 
 *Fin de la trayectoria.*
 

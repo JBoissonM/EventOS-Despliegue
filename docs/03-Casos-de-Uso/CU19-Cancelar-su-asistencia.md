@@ -62,10 +62,9 @@ tags:
 
 ### Trayectoria alternativa B:
 
-> **Condición:** El evento seleccionado ya concluyó.
+> **Condición:** El evento o actividad ya concluyó o fue cancelado previamente.
 
-- **B-1.** Detecta que el evento seleccionado ya concluyó.
-- **B-2.** Muestra MSG-E-01 “El evento ya ha concluido”.
-- **B-3.** Mantiene las reservas sin modificaciones y regresa a UI08.
+- **B-1.** Cuando un evento o subevento pasa de fecha o es cancelado en el sistema, deja de permitir cancelación activa en **UI08** (las reservas pasadas o canceladas muestran su estado histórico sin botón de cancelación activa).
+- **B-2.** Mantiene el historial en **UI08** sin modificar las reservas ya cerradas.
 
 *Fin de la trayectoria.*

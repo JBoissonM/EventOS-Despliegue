@@ -43,10 +43,10 @@ Permitir al personal de logística visualizar los eventos próximos en los que h
 
 1. Selecciona la opción "Consultar eventos asignados" desde su panel principal.
 2. Obtiene el identificador del usuario autenticado y consulta en la base de datos los eventos que tiene asignados como Personal de Logística. [Trayectoria B]
-3. Verifica que existan eventos próximos asignados al actor y que estos no se encuentren cancelados. [Trayectoria A]
-4. Ordena los eventos encontrados cronológicamente, del más próximo al más lejano.
-5. Muestra la pantalla **UI18** "Panel de Eventos Asignados", presentando el listado de eventos con su nombre, fecha, horario y recinto correspondiente.
-6. Visualiza los eventos asignados y puede seleccionar uno específico para consultar su información detallada. [Trayectoria C]
+3. Verifica que existan eventos o actividades aprobadas asignadas al actor (no canceladas). [Trayectoria A]
+4. Ordena los registros encontrados y presenta sus tarjetas de subevento asignado.
+5. Muestra la pantalla **UI18** "Panel de Eventos Asignados", presentando el listado con su nombre, fecha, horario y recinto correspondiente.
+6. Visualiza los subeventos asignados y puede seleccionar uno específico para abrir **UI17** "Control de Acceso". [Trayectoria C]
 
 *Fin de la trayectoria.*
 
@@ -73,11 +73,10 @@ Permitir al personal de logística visualizar los eventos próximos en los que h
 *Fin de la trayectoria.*
 
 
-### Trayectoria alternativa C: Consultar detalles de un evento asignado
+### Trayectoria alternativa C: Acceder al control operativo de un subevento asignado
 
-> **Condición:** Ocurre en el paso 6 de la trayectoria principal cuando el actor selecciona un evento específico del listado para consultar su información detallada.
+> **Condición:** Ocurre en el paso 6 de la trayectoria principal cuando el actor selecciona un subevento específico del listado para operar el control de acceso.
 
-- **C-1.** Selecciona un evento del listado mostrado en la pantalla **UI18** "Panel de Eventos Asignados".
-- **C-2.** Obtiene el identificador del evento seleccionado y ejecuta el CU-05 "Visualizar detalles del evento", para mostrar los detalles de un evento asignado.
-- **C-3.** Muestra la pantalla **UI05** "Detalles del Evento" (o **UI17** "Control de Acceso" al ingresar al subevento asignado), de acuerdo con la trayectoria definida en el CU-05.
-- *----- Continúa la ejecución del CU-05 "Visualizar detalles del evento".*
+- **C-1.** Selecciona **[Control de Acceso]** sobre una tarjeta en **UI18** "Panel de Eventos Asignados".
+- **C-2.** Navega directamente a **UI17** `/control-acceso/:idSubEvento` mostrando el conteo de aforo/inscritos y la lista de participantes; en modalidades con QR habilita **[Abrir Escáner]** (`CU-23` en **UI19**), y en *Registro simple sin QR* o *Acceso libre* indica que no requiere escáner QR.
+- **C-3.** Si el evento continúa en estado `Aceptado` y no ha sido cancelado, permanece accesible desde **UI18** incluso tras concluir la fecha para consulta de asistentes registrados.

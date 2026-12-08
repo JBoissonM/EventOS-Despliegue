@@ -17,7 +17,7 @@ tags:
 > - [Requerimientos y Reglas de Negocio](../01-Requerimientos-y-Reglas-de-Negocio.md)
 > - [Catálogos de Pantallas y Mensajes](../02-Actores-y-Catalogos.md)
 
-**Resumen:** Permitir a la Subdirección de Servicios Educativos registrar o invitar personal de logística y asignarlo a eventos previamente aprobados. La asignación otorga permisos de logística temporales y exclusivos de los eventos autorizados.
+**Resumen:** Permite registrar o invitar personal de logística y asignarlo a eventos previamente aprobados. En la arquitectura actual de la interfaz web, **esta pantalla (`UI27`) se opera desde el flujo del Organizador (`CU-31` y `CU-32`)**; el panel de Subdirección (`UI13` / `UI12`) no incluye un botón para asignar logística en eventos de terceros (aunque el endpoint de backend `POST /eventos/:idEvento/personal-logistica` también autoriza a Subdirección).
 
 **Descripción:**
 
@@ -32,22 +32,13 @@ tags:
 | **Precondiciones** | El actor debe contar con una cuenta activa y una sesión válida. El actor debe tener el rol de Subdirección de Servicios Educativos. El evento seleccionado debe encontrarse aprobado, vigente y sin alcanzar el límite de 10 integrantes de Personal de Logística. |
 | **Postcondiciones** | El colaborador queda vinculado al evento aprobado, de manera inmediata si ya estaba registrado (recibiendo correo de confirmación) o tras activar su cuenta mediante `/activar-logistica` (`UI02`) con token válido por 48 horas (enviando confirmación de activación al colaborador y notificación al responsable del evento). Los permisos de logística son exclusivos de los eventos asignados y permanecen vigentes hasta la finalización del evento con fecha/hora de término más tardía cuando tenga varias asignaciones. Al vencer todas, se conserva la cuenta con su rol base sin privilegios de logística. La asignación respeta el máximo de 10 integrantes por evento. |
 | **Errores** | • Se mostrará el mensaje **MSG-E-11** "Por favor, completa todos los campos obligatorios resaltados para continuar.", cuando existan campos vacíos.<br>• Se mostrará el mensaje **MSG-E-21** "Advertencia: Ingrese un correo válido.", cuando el correo electrónico tenga un formato incorrecto.<br>• Se mostrará el mensaje **MSG-E-39** "El personal de logística ya se encuentra asignado al evento seleccionado.", cuando exista una asignación previa.<br>• Se mostrará el mensaje **MSG-E-06** "Evento no encontrado o cancelado.", cuando el evento no exista o esté cancelado.<br>• Se mostrará el mensaje **MSG-E-40** "No es posible asignar personal de logística a un evento que no se encuentra aprobado.", cuando el evento no tenga el estado requerido.<br>• Se mostrará el mensaje **MSG-E-08** "Error de conexión con la base de datos.", cuando ocurra un problema al registrar la información.<br>• MSG-E-50 si el evento ya alcanzó el máximo de diez integrantes de logística. |
-| **Tipo** | Primario para Subdirección de Servicios Educativos. |
+| **Tipo** | Primario en API para Subdirección; **consolidado en interfaz dentro de `CU-31` / `CU-32` (Organizador)**, ya que `UI13` (`SolicitudesAprobadas.tsx`) y `UI12` (`DetallesSolicitud.tsx`) no exponen botón de asignación de logística. |
 
 
 ### Trayectoria Principal
 
-1. Selecciona un evento aprobado en **UI13** "Panel de Eventos Aprobados" desde su sesión de Subdirección.
-2. Selecciona la opción [Agregar personal de logística].
-3. Verifica que el actor tenga una sesión activa, los permisos necesarios y que el evento seleccionado se encuentre aprobado. [Trayectoria D]
-4. Muestra UI27 "Agregar Personal de Logística", donde solicita el correo electrónico del colaborador. Informa que el evento admite como máximo 10 integrantes de logística.
-5. Ingresa el correo electrónico en la tarjeta correspondiente y selecciona [Agregar] para pre-validar en modo lectura (sin guardar ni enviar correos aún), o captura los correos deseados y presiona [Guardar].
-6. Verifica que todos los campos obligatorios estén completos, que los correos no estén repetidos en el panel y tengan un formato válido. [Trayectoria A] [Trayectoria B]
-7. Consulta en la base de datos si cada correo electrónico corresponde a una cuenta activa o no registrada (validando su dominio MX). En caso de cuentas no registradas, solicita confirmación de invitación temporal antes de guardar. [Trayectoria C] [Trayectoria F] [Trayectoria E]
-8. Al pulsar **[Guardar]**, valida nuevamente que no exista asignación previa ni se supere el límite de 10 personas para las tarjetas vigentes (descartando cualquier tarjeta eliminada antes de guardar) y otorga permisos de logística exclusivos para ese evento o emite las invitaciones por token de 48 horas. [Trayectoria C] [Trayectoria E]
-9. Actualiza la relación de personal de logística del evento y envía al colaborador registrado el correo de confirmación o de invitación con la información del evento únicamente en este momento. [Trayectoria E]
-10. Muestra MSG-I-08 "Operación realizada con éxito." cuando se confirma la asignación o se envía la invitación por token.
-11. Visualiza la confirmación del registro y finaliza la operación.
+1. *(Nota de implementación vigente v2.1)* En la interfaz gráfica actual, Subdirección administra únicamente eventos propios desde el panel de Organizador (**CU-24** / **UI15** -> **UI27**), ejecutando el flujo unificado descrito en **CU-32** y **CU-31** (`/organizador/administrar-evento/:idEvento/agregar-logistica`).
+2. Para eventos aprobados de otros organizadores listados en **UI13** "Panel de Eventos Aprobados", no existe botón en interfaz; si se requiere asignar mediante API directa (`POST /eventos/:idEvento/personal-logistica`), el backend valida sesión de Subdirección/Organizador, estado `Aprobado` y tope de 10 integrantes conforme a **CU-32**.
 
 *Fin de la trayectoria.*
 

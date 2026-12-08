@@ -25,28 +25,25 @@ tags:
 | :--- | :--- |
 | **Caso de uso** | **CU-10 Agregar ponente (extend de CU-08)** |
 | **Autor** | Vargas Rodriguez Leonardo |
-| **Actor** | Subdirección de Servicios Educativos. |
-| **Propósito** | Permitir al personal de Subdirección de Servicios Educativos registrar y asociar ponentes a eventos previamente aprobados, facilitando la organización de las actividades académicas y garantizando que la información de los participantes quede almacenada correctamente en el sistema. |
-| **Entradas** | • ID del usuario autenticado, obtenido de la sesión activa.<br>• ID del evento aprobado seleccionado.<br>• Nombre completo del ponente (obligatorio).<br>• Correo electrónico del ponente (obligatorio).<br>• Institución u organización de procedencia (opcional).<br>• Trayectoria académica/profesional y al menos un enlace de contacto del ponente (obligatorios, RN-30). |
-| **Salidas** | • Sección/modal de Ponentes integrada en **UI16** "Formulario de Modificación de Evento" (accesible desde `UI13` o `UI15`).<br>• Mensaje informativo **MSG-I-08** "Operación realizada con éxito.", cuando se complete correctamente el registro del ponente.<br>• Información del ponente registrada y asociada al evento seleccionado.<br>• Actualización de la información de los ponentes vinculados al evento. |
-| **Precondiciones** | • El actor debe contar con una cuenta registrada y activa dentro de la plataforma.<br>• El actor debe haber iniciado sesión correctamente mediante el CU-01 "Iniciar Sesión".<br>• El actor debe tener asignado el rol de Subdirección de Servicios Educativos (o Organizador sobre evento propio desde `UI15`/`UI16`).<br>• El evento debe encontrarse registrado en el sistema con el estatus "Aprobado".<br>• El evento no debe haber concluido ni encontrarse cancelado.<br>• El actor debe haber seleccionado un evento aprobado desde la pantalla **UI13** "Panel de Eventos Aprobados" (`CU-08`) o **UI15** (`CU-24`). |
-| **Postcondiciones** | • La información del ponente queda registrada correctamente en la base de datos.<br>• El ponente queda asociado al evento aprobado seleccionado.<br>• El evento conserva su estatus "Aprobado", sin modificar su fecha, horario o recinto asignado.<br>• El sistema actualiza la información de los ponentes vinculados al evento.<br>• Si el actor cancela la operación antes de guardar los datos, no se registra ninguna modificación.<br>• La sesión del actor permanece activa. |
-| **Errores** | • Se mostrará el mensaje **MSG-E-11** "Por favor, completa todos los campos obligatorios resaltados para continuar.", cuando el actor omita alguno de los datos obligatorios del ponente.<br>• Se mostrará el mensaje **MSG-E-21** "Advertencia: Ingrese un correo válido.", cuando el correo electrónico proporcionado no cumpla con el formato establecido.<br>• Se mostrará el mensaje **MSG-E-08** "Error de conexión con la base de datos.", cuando el sistema no pueda consultar o registrar correctamente la información del ponente.<br>• Se mostrará el mensaje **MSG-E-06** "Evento no encontrado o cancelado.", cuando el evento seleccionado no exista o haya sido cancelado.<br>• Se mostrará el mensaje **MSG-E-01** "El evento ya ha concluido.", cuando se intente agregar un ponente a un evento que ya finalizó.<br>• Se mostrará el mensaje **MSG-E-34** "El ponente ya se encuentra registrado en el evento seleccionado.", cuando se intente vincular nuevamente al mismo ponente.<br>• Se mostrará el mensaje **MSG-E-35** "No es posible agregar ponentes a un evento que no se encuentra aprobado.", cuando el evento no cumpla con el estado requerido. |
-| **Tipo** | Secundario para el actor Subdirección de Servicios Educativos. Extiende el CU-08 "Consultar eventos aprobados", conforme a la relación `<<extend>>` establecida en el diagrama de casos de uso. |
+| **Actor** | Organizador (en eventos propios; Subdirección cuando solicita/administra los propios). |
+| **Propósito** | Permitir registrar, actualizar y asociar ponentes a una actividad o subevento dentro de la edición del evento en `UI16`. |
+| **Entradas** | • ID del usuario autenticado, obtenido de la sesión activa.<br>• ID del evento y subevento seleccionado.<br>• `"Nombre del ponente"` (campo único en el modal de `UI16`, hasta 150 caracteres en frontend; el cliente lo separa por espacios en `nombre`, `apellidoPa` y `apellidoMa`, con máximo de 50 caracteres por parte en backend).<br>• Correo electrónico opcional en la capa de API (`correo`, validado únicamente si no está vacío). |
+| **Salidas** | • Sección y modal `ModalPonentes` integrado en **UI16** (`EditarEvento.tsx`, por subevento).<br>• Persistencia de la lista de ponentes al guardar los cambios generales (`PATCH /eventos/:idEvento/info-general`).<br>• Actualización de la tabla de ponentes asociados al subevento. |
+| **Precondiciones** | • El actor debe contar con una cuenta registrada y activa dentro de la plataforma.<br>• El actor debe haber iniciado sesión correctamente mediante el CU-01 "Iniciar Sesión".<br>• El actor debe administrar el evento desde **UI15** / **UI16** (`CU-24` / `CU-26`).<br>• El evento debe encontrarse habilitado (no cancelado ni rechazado). |
+| **Postcondiciones** | • La lista de ponentes del subevento queda sincronizada en la base de datos (`ponente`) al confirmar el guardado en `UI16`.<br>• El evento conserva su estado vigente (`Aprobado` o `En Proceso`), sin modificar su fecha, horario o recinto asignado.<br>• Si el actor cancela la operación en el modal antes de guardar los cambios generales, no se modifica la lista en base de datos.<br>• La sesión del actor permanece activa. |
+| **Errores** | • Validación de campo obligatorio si se intenta agregar un ponente sin nombre.<br>• Error de validación HTTP 400 si alguna parte del nombre excede 50 caracteres o si la API recibe un correo inválido.<br>• Mensaje de error genérico o de conexión (`Error al conectar con el servidor`) si falla la operación en el backend. |
+| **Tipo** | Secundario para el Organizador / Subdirección. Extiende la administración/edición del evento (`UI16`, **CU-26**). |
 
 
 ### Trayectoria Principal
 
-1. Selecciona un evento previamente aprobado desde **UI13** "Panel de Eventos Aprobados" (o **UI15** en el caso del Organizador) y elige la opción [Agregar ponente].
-2. Consulta en la base de datos la información del evento seleccionado y verifica que conserve el estatus "Aprobado" y que no haya concluido. [Trayectoria A] [Trayectoria B] [Trayectoria C]
-3. Muestra el formulario/modal de ponentes integrado en **UI16** "Formulario de Modificación de Evento", presentando los campos correspondientes al nombre completo, correo electrónico, institución de procedencia, trayectoria académica/profesional y enlace de contacto del ponente.
-4. Ingresa la información del ponente en los campos correspondientes y selecciona la opción [Guardar]. [Trayectoria G]
-5. Valida que los campos obligatorios contengan información y que el correo electrónico ingresado cumpla con el formato establecido y que se proporcionen trayectoria académica/profesional y enlace de contacto. [Trayectoria D] [Trayectoria E]
-6. Consulta en la base de datos si el ponente ya se encuentra asociado al evento seleccionado, utilizando su correo electrónico como criterio de identificación. [Trayectoria A] [Trayectoria F]
-7. Verifica nuevamente que el evento conserve las condiciones necesarias para agregar ponentes y registra la información proporcionada, asociando el ponente al evento seleccionado. [Trayectoria A] [Trayectoria B] [Trayectoria C]
-8. Muestra el mensaje **MSG-I-08** "Operación realizada con éxito." en **UI16** "Formulario de Modificación de Evento", confirmando que el ponente fue registrado correctamente.
-9. Actualiza la información de los ponentes asociados al evento, conservando el estatus "Aprobado" del evento seleccionado.
-10. Visualiza la confirmación del registro y finaliza la operación, pudiendo regresar a **UI13** "Panel de Eventos Aprobados" (o **UI15**).
+1. Accede a la edición de una actividad o subevento en **UI16** (`EditarEvento.tsx`) desde **UI15** (`CU-24` / `CU-26`).
+2. Selecciona la acción para gestionar o agregar ponentes y abre el modal de ponentes (`ModalPonentes`).
+3. El sistema muestra la lista de ponentes temporales actuales y el campo `"Nombre del ponente"`.
+4. Escribe el nombre del ponente en `"Nombre del ponente"` y lo añade a la lista temporal del modal; confirma el modal y pulsa guardar cambios generales en **UI16**. [Trayectoria D] [Trayectoria F]
+5. Valida en frontend que el nombre no esté vacío y separa el texto por espacios en `nombre`, `apellidoPa` y `apellidoMa` (enviando `PATCH /eventos/:idEvento/info-general`). [Trayectoria C]
+6. El backend valida los datos (`PonenteItemDto`) y reemplaza/persiste los ponentes asociados al `idSubEvento`. [Trayectoria A] [Trayectoria B]
+7. Muestra la confirmación de guardado general en **UI16** y actualiza la tabla de ponentes de la actividad.
 
 *Fin de la trayectoria.*
 
@@ -87,51 +84,39 @@ tags:
 *Fin de la trayectoria.*
 
 
-### Trayectoria alternativa D: Campos obligatorios incompletos
+### Trayectoria alternativa C: Campos obligatorios incompletos
 
-> **Condición:** Ocurre en el paso 5 de la trayectoria principal cuando el actor intenta registrar un ponente sin completar alguno de los campos obligatorios.
+> **Condición:** Ocurre en el paso 5 cuando el actor intenta añadir un ponente con `"Nombre del ponente"` vacío o con solo espacios en blanco.
 
-- **D-1.** Detecta que uno o más campos obligatorios del formulario se encuentran vacíos o contienen únicamente espacios en blanco.
-- **D-2.** Detiene el proceso de registro y muestra el mensaje **MSG-E-11** "Por favor, completa todos los campos obligatorios resaltados para continuar.".
-- **D-3.** Mantiene al actor en el formulario de ponentes de **UI16**, resaltando los campos que requieren información.
-- **D-4.** Completa los campos obligatorios y selecciona nuevamente la opción [Guardar].
-- **D-5.** Retoma la ejecución desde el paso 6 de la trayectoria principal para validar la información proporcionada.
+- **C-1.** Detecta que el campo `"Nombre del ponente"` se encuentra vacío.
+- **C-2.** Impide añadir el registro vacío a la lista del modal y mantiene el foco en el formulario de **UI16**.
 
 *Fin de la trayectoria.*
 
 
-### Trayectoria alternativa E: Formato de correo electrónico inválido
+### Trayectoria alternativa D: Correo electrónico opcional en capa API
 
-> **Condición:** Ocurre en el paso 5 de la trayectoria principal cuando el actor proporciona un correo electrónico que no cumple con el formato establecido.
+> **Condición:** En la interfaz vigente de **UI16** (`ModalPonentes`), el campo de correo electrónico ya no se solicita al usuario (`correo` se envía vacío por defecto).
 
-- **E-1.** Detecta que el correo electrónico ingresado no cumple con el formato requerido.
-- **E-2.** Detiene el proceso de registro y muestra el mensaje **MSG-E-21** "Advertencia: Ingrese un correo válido.".
-- **E-3.** Mantiene al actor en el formulario de ponentes de **UI16**, resaltando el campo correspondiente al correo electrónico.
-- **E-4.** Corrige el correo electrónico proporcionado y selecciona nuevamente la opción [Guardar].
-- **E-5.** Retoma la ejecución desde el paso 6 de la trayectoria principal para validar nuevamente la información ingresada.
+- **D-1.** En la API (`PonenteItemDto`), si un cliente envía un `correo` no vacío con formato inválido, responde HTTP 400. En uso normal desde `UI16`, únicamente se captura `"Nombre del ponente"`.
 
 *Fin de la trayectoria.*
 
 
-### Trayectoria alternativa F: Ponente previamente registrado en el evento
+### Trayectoria alternativa E: Ponente duplicado en la lista del subevento
 
-> **Condición:** Ocurre en el paso 6 de la trayectoria principal cuando el sistema identifica que el ponente proporcionado ya se encuentra asociado al evento seleccionado.
+> **Condición:** El actor intenta agregar en el modal un nombre idéntico al de un ponente ya presente en la lista del subevento.
 
-- **F-1.** Detecta que existe un registro previo del ponente vinculado al mismo evento, mediante la coincidencia de su correo electrónico.
-- **F-2.** Impide realizar nuevamente el registro para evitar asociaciones duplicadas del ponente con el evento.
-- **F-3.** Muestra el mensaje **MSG-E-34** "El ponente ya se encuentra registrado en el evento seleccionado.".
-- **F-4.** Mantiene al actor en el formulario de ponentes de **UI16**, conservando los datos proporcionados.
-- **F-5.** Puede modificar la información ingresada para registrar un ponente diferente o abandonar la operación.
+- **E-1.** Permite editar o retirar el elemento desde la tabla de ponentes de **UI16** antes de confirmar el guardado en la base de datos.
 
 *Fin de la trayectoria.*
 
 
-### Trayectoria alternativa G: Cancelar el registro del ponente
+### Trayectoria alternativa F: Cancelar el registro del ponente
 
-> **Condición:** Ocurre en el paso 4 de la trayectoria principal cuando el actor decide abandonar el registro del ponente antes de guardar la información.
+> **Condición:** Ocurre en el paso 4 de la trayectoria principal cuando el actor decide abandonar el modal sin confirmar la modificación.
 
-- **G-1.** Selecciona la opción [Cancelar] desde el formulario/modal de ponentes en **UI16**.
-- **G-2.** Interrumpe el proceso de registro sin guardar la información ingresada ni realizar modificaciones a los ponentes asociados al evento.
-- **G-3.** Regresa al actor a la pantalla **UI13** "Panel de Eventos Aprobados" (o **UI15**), conservando el estado original del evento seleccionado.
+- **F-1.** Cierra el modal o sale de **UI16** sin guardar cambios generales.
+- **F-2.** Descarta los cambios temporales de ponentes sin modificar los registros asociados en base de datos.
 
 *Fin de la trayectoria.*
