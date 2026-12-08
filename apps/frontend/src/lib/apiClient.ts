@@ -5,6 +5,33 @@ export const API_BASE_URL = (
 
 
 export const SESSION_REVALIDATION_EVENT = "eventos:session-revalidation";
+const SINGLE_SESSION_CLOSED_KEY = "eventos:sesion-reemplazada";
+
+export function esMensajeSesionReemplazada(mensaje?: string | null): boolean {
+  if (!mensaje) return false;
+  const normalizado = mensaje.toLowerCase();
+  return (
+    normalizado.includes("reemplazada") ||
+    normalizado.includes("otro inicio de sesión") ||
+    normalizado.includes("otro inicio de sesion") ||
+    normalizado.includes("sesión fue cerrada") ||
+    normalizado.includes("sesion fue cerrada")
+  );
+}
+
+export function registrarCierreSesionUnica(): void {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.setItem(SINGLE_SESSION_CLOSED_KEY, "1");
+}
+
+export function consumirCierreSesionUnica(): boolean {
+  if (typeof window === "undefined") return false;
+  const activo = window.sessionStorage.getItem(SINGLE_SESSION_CLOSED_KEY) === "1";
+  if (activo) {
+    window.sessionStorage.removeItem(SINGLE_SESSION_CLOSED_KEY);
+  }
+  return activo;
+}
 
 export class ApiError extends Error {
   constructor(
@@ -65,16 +92,6 @@ export async function apiRequest<T>(
   }
 
   if (!response.ok) {
-    if (
-      (response.status === 401 || response.status === 403) &&
-      normalizedPath.split(/[?#]/, 1)[0] !== "usuarios/perfil" &&
-      token &&
-      headers.get("Authorization") === `Bearer ${token}` &&
-      typeof window !== "undefined"
-    ) {
-      window.dispatchEvent(new Event(SESSION_REVALIDATION_EVENT));
-    }
-
     let message = `Error HTTP ${response.status}`;
 
     if (data && typeof data === "object" && "message" in data) {
@@ -84,6 +101,20 @@ export async function apiRequest<T>(
         message = value;
       } else if (Array.isArray(value)) {
         message = value.map(String).join(", ");
+      }
+    }
+
+    if (
+      (response.status === 401 || response.status === 403) &&
+      token &&
+      headers.get("Authorization") === `Bearer ${token}` &&
+      typeof window !== "undefined"
+    ) {
+      if (esMensajeSesionReemplazada(message)) {
+        registrarCierreSesionUnica();
+      }
+      if (normalizedPath.split(/[?#]/, 1)[0] !== "usuarios/perfil") {
+        window.dispatchEvent(new Event(SESSION_REVALIDATION_EVENT));
       }
     }
 

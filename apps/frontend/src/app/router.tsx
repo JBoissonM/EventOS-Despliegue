@@ -1,5 +1,6 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router";
+import { BrowserRouter, Routes, Route } from "react-router";
 import { MainLayout } from "../components/templates/MainLayout";
+import { NotFoundPage } from "../features/errors/NotFoundPage";
 import { LoginForm } from "../features/auth/LoginForm";
 import { Registro } from "../features/auth/Registro";
 import { ConfirmarRegistro } from "../features/auth/ConfirmarRegistro";
@@ -130,7 +131,9 @@ export function AppRouter() {
           </Route>
         </Route>
 
-        <Route path="*" element={<Navigate to="/cartelera" replace />} />
+        <Route element={<EventDetailsLayout />}>
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );

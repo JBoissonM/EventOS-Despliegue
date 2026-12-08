@@ -20,6 +20,7 @@ export function LoginForm() {
     modalBloqueoAbierto,
     recaptchaRef,
     returnPath,
+    sesionCerradaPorOtroDispositivo,
     isCaptchaDisabled,
     handleChange,
     handleCaptchaChange,
@@ -34,6 +35,21 @@ export function LoginForm() {
 
   return (
     <AuthLayout title="Iniciar Sesión" generalError={errors.general}>
+      {sesionCerradaPorOtroDispositivo && (
+        <div
+          role="alert"
+          className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 font-merriweather text-sm text-amber-950"
+        >
+          <p className="font-semibold text-amber-900">
+            Tu sesión se cerró porque se abrió en otro dispositivo o navegador
+          </p>
+          <p className="mt-1.5 text-amber-900/90">
+            Por política de seguridad de sesión única, al iniciar sesión en otra
+            ubicación la sesión anterior se finaliza automáticamente. Inicia
+            sesión nuevamente para continuar aquí.
+          </p>
+        </div>
+      )}
       {cierreSesionNoConfirmado && (
         <div
           role="alert"

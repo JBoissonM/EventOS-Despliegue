@@ -1,16 +1,25 @@
 import { useEffect, useState } from "react";
+import { Navigate, useLocation } from "react-router";
 import { DashboardLayout } from "../../../components/templates/DashboardLayout";
 import { MainLayout } from "../../../components/templates/MainLayout";
 import {
   ApiError,
   apiRequest,
+  esMensajeSesionReemplazada,
+  registrarCierreSesionUnica,
   SESSION_REVALIDATION_EVENT,
 } from "../../../lib/apiClient";
 import type { PerfilAutenticado } from "../../../app/ProtectedRoutes";
+import {
+  getAuthPathWithReturnUrl,
+  getEventReturnPath,
+  savePendingReturnPath,
+} from "../utils/eventReturnUrl";
 
 type EstadoLayout =
   | { tipo: "verificando" }
   | { tipo: "publico" }
+  | { tipo: "sesionReemplazada" }
   | {
   tipo: "autenticado";
   perfil: PerfilAutenticado;
@@ -42,6 +51,7 @@ function esPerfilValido(valor: unknown): valor is PerfilAutenticado {
 }
 
 export function EventDetailsLayout() {
+  const location = useLocation();
   const token = localStorage.getItem("token");
 
   const [estado, setEstado] = useState<EstadoLayout>(() =>
@@ -121,9 +131,17 @@ export function EventDetailsLayout() {
           error instanceof ApiError &&
           (error.status === 401 || error.status === 403)
         ) {
+          const reemplazada = esMensajeSesionReemplazada(error.message);
+          if (reemplazada) {
+            registrarCierreSesionUnica();
+          }
           if (localStorage.getItem("token") === token) {
             localStorage.removeItem("token");
             localStorage.removeItem("usuario");
+          }
+          if (reemplazada) {
+            setEstado({ tipo: "sesionReemplazada" });
+            return;
           }
         }
 
@@ -147,6 +165,18 @@ export function EventDetailsLayout() {
       >
         Verificando sesión...
       </div>
+    );
+  }
+
+  if (estado.tipo === "sesionReemplazada") {
+    const returnPath = getEventReturnPath(location.pathname);
+    savePendingReturnPath(returnPath);
+    return (
+      <Navigate
+        to={getAuthPathWithReturnUrl("/login", returnPath)}
+        state={{ sesionReemplazada: true }}
+        replace
+      />
     );
   }
 

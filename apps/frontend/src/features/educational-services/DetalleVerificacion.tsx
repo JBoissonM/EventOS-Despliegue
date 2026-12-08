@@ -46,15 +46,58 @@ export function DetalleVerificacion() {
   const [detalleRechazo, setDetalleRechazo] = useState("");
   const [errorRechazo, setErrorRechazo] = useState<string | null>(null);
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
+  const [archivoBlobUrl, setArchivoBlobUrl] = useState<string | null>(null);
+  const [archivoMime, setArchivoMime] = useState<string | null>(null);
   const redirectTimeoutRef = useRef<number | null>(null);
+  const blobUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
     return () => {
       if (redirectTimeoutRef.current !== null) {
         window.clearTimeout(redirectTimeoutRef.current);
       }
+      if (blobUrlRef.current) {
+        URL.revokeObjectURL(blobUrlRef.current);
+        blobUrlRef.current = null;
+      }
     };
   }, []);
+
+  useEffect(() => {
+    if (blobUrlRef.current) {
+      URL.revokeObjectURL(blobUrlRef.current);
+      blobUrlRef.current = null;
+    }
+    setArchivoBlobUrl(null);
+    setArchivoMime(null);
+
+    const archivo = solicitud?.archivo;
+    if (!archivo || archivo.startsWith("data:") || archivo.startsWith("blob:")) {
+      return;
+    }
+
+    const controller = new AbortController();
+    (async () => {
+      try {
+        const res = await fetch(archivo, { signal: controller.signal });
+        if (!res.ok) return;
+        const blob = await res.blob();
+        if (controller.signal.aborted) return;
+        const mime = (res.headers.get("Content-Type") || blob.type || "")
+          .split(";")[0]
+          .trim()
+          .toLowerCase();
+        const url = URL.createObjectURL(blob);
+        blobUrlRef.current = url;
+        if (mime) setArchivoMime(mime);
+        setArchivoBlobUrl(url);
+      } catch {
+        // Si el bucket no expone CORS para fetch, se usa solicitud.archivo directamente
+      }
+    })();
+
+    return () => controller.abort();
+  }, [solicitud?.archivo]);
 
   const getToken = () => {
     const usuario = JSON.parse(localStorage.getItem("usuario") || "{}");
@@ -210,6 +253,21 @@ export function DetalleVerificacion() {
   }
 
   const esPendiente = solicitud.estado === "Pendiente";
+  const urlDocumento = archivoBlobUrl || solicitud.archivo || null;
+  const archivoEsImagen = (() => {
+    if (archivoMime) {
+      return archivoMime.startsWith("image/");
+    }
+    const archivo = solicitud.archivo;
+    if (!archivo) return false;
+    if (/^data:image\//i.test(archivo)) return true;
+    try {
+      const ruta = new URL(archivo, window.location.origin).pathname;
+      return /\.(jpe?g|png|webp)$/i.test(ruta);
+    } catch {
+      return /\.(jpe?g|png|webp)(\?|$)/i.test(archivo);
+    }
+  })();
 
   const renderDatoEspecifico = () => {
     const rol = (solicitud.perfilSolicita || "").toLowerCase();
@@ -259,11 +317,11 @@ export function DetalleVerificacion() {
 
           <div className="pt-2 sm:pt-4">
             {esPendiente ? (
-              <span className="inline-flex items-center justify-center rounded-md bg-[#B59A2A] px-6 py-1.5 text-sm font-semibold text-white shadow-sm font-merriweather">
+              <span className="inline-flex items-center justify-center px-3 py-1 text-xs sm:text-[14px] font-semibold rounded-md border bg-[#fff7d6] text-amber-800 border-[#fce5a8] font-merriweather">
                 Pendiente
               </span>
             ) : (
-              <span className="inline-flex items-center justify-center rounded-md bg-[#2D6A28] px-6 py-1.5 text-sm font-semibold text-white shadow-sm font-merriweather">
+              <span className="inline-flex items-center justify-center px-3 py-1 text-xs sm:text-[14px] font-semibold rounded-md border bg-green-50 text-green-700 border-green-200 font-merriweather">
                 Verificado
               </span>
             )}
@@ -336,7 +394,17 @@ export function DetalleVerificacion() {
         </div>
 
         <div className="lg:col-span-7 w-full space-y-2">
-          <div className="flex items-center justify-end">
+          <div className="flex items-center justify-end gap-2">
+            {solicitud.archivo && !solicitud.archivo.startsWith("data:") && (
+              <a
+                href={archivoBlobUrl || solicitud.archivo}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-md border border-gray-300 bg-white hover:bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm transition-colors font-merriweather"
+              >
+                Abrir en nueva pestaña
+              </a>
+            )}
             <button
               type="button"
               onClick={cargarDetalle}
@@ -348,12 +416,20 @@ export function DetalleVerificacion() {
           </div>
 
           <div className="w-full min-h-130 bg-eventos-divider rounded-2xl border border-gray-300 shadow-inner flex flex-col justify-center items-center overflow-hidden">
-            {solicitud.archivo ? (
-              <iframe
-                src={solicitud.archivo}
-                title="Documento probatorio adjunto"
-                className="w-full h-full min-h-130 border-0 bg-white"
-              />
+            {urlDocumento ? (
+              archivoEsImagen ? (
+                <img
+                  src={urlDocumento}
+                  alt="Documento probatorio adjunto"
+                  className="max-h-130 w-full object-contain bg-white"
+                />
+              ) : (
+                <iframe
+                  src={urlDocumento}
+                  title="Documento probatorio adjunto"
+                  className="w-full h-full min-h-130 border-0 bg-white"
+                />
+              )
             ) : (
               <div className="flex flex-col items-center justify-center text-gray-500 p-8 text-center space-y-2">
                 <FileText className="w-16 h-16 text-gray-400" />

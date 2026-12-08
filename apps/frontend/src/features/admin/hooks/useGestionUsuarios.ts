@@ -8,6 +8,8 @@ export interface UsuarioSistema {
   correo: string;
   rol: string;
   estatus: boolean;
+  esVerificado?: string;
+  tipoCuenta?: string;
   estado?: "Activo" | "Inactivo";
 }
 
@@ -15,6 +17,7 @@ export function useGestionUsuarios() {
   const navigate = useNavigate();
   const [usuarios, setUsuarios] = useState<UsuarioSistema[]>([]);
   const [filtroRol, setFiltroRol] = useState("Todos");
+  const [filtroEstado, setFiltroEstado] = useState("Todos");
   const [busqueda, setBusqueda] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -37,11 +40,12 @@ export function useGestionUsuarios() {
         params.append("buscar", busqueda.trim());
       }
 
-      if (filtroRol === "Activo" || filtroRol === "Inactivo") {
-        params.append("estado", filtroRol);
-      } 
-      else if (filtroRol !== "Todos") {
+      if (filtroRol !== "Todos") {
         params.append("rol", filtroRol);
+      }
+
+      if (filtroEstado !== "Todos") {
+        params.append("estado", filtroEstado);
       }
 
       const queryString = params.toString() ? `?${params.toString()}` : "";
@@ -63,7 +67,7 @@ export function useGestionUsuarios() {
     } finally {
       setLoading(false);
     }
-  }, [busqueda, filtroRol]);
+  }, [busqueda, filtroRol, filtroEstado]);
 
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
@@ -71,7 +75,7 @@ export function useGestionUsuarios() {
     }, 300);
 
     return () => clearTimeout(delayDebounceFn);
-  }, [busqueda, filtroRol, cargarUsuarios]);
+  }, [busqueda, filtroRol, filtroEstado, cargarUsuarios]);
 
   const abrirModalCambioEstatus = (usuario: UsuarioSistema) => {
     setUsuarioSeleccionado(usuario);
@@ -141,6 +145,8 @@ export function useGestionUsuarios() {
     usuarios,
     filtroRol,
     setFiltroRol,
+    filtroEstado,
+    setFiltroEstado,
     busqueda,
     setBusqueda,
     loading,

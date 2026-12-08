@@ -24,9 +24,9 @@ const linksByRole = {
   ],
   admin: [
     { label: "Menú", to: "/menu-admin" },
-    { label: "Bitácora", to: "/admin/bitacora" },
-    { label: "Gestión de jefes de departamento", to: "/admin/jefe-departamento" },
-    { label: "Gestión de espacios", to: "/gestion-espacios" },
+    { label: "Bitácora de movimientos", to: "/admin/bitacora" },
+    { label: "Jefes de departamento", to: "/admin/jefe-departamento" },
+    { label: "Gestión de espacios físicos", to: "/gestion-espacios" },
     { label: "Gestión de usuarios", to: "/admin/gestion-usuarios" },
   ],
   subdireccion: [
@@ -140,7 +140,7 @@ export function Navbar({ userRole, userId }: NavbarProps) {
   return (
     <nav
       aria-label="Navegación principal"
-      className="w-full border-b border-eventos-navbar-divider bg-eventos-primary px-4 py-3 font-merriweather text-eventos-on-primary shadow-md sm:px-6 xl:px-8 xl:py-4"
+      className="sticky top-0 z-40 w-full border-b border-eventos-navbar-divider bg-eventos-primary px-4 py-3 font-merriweather text-eventos-on-primary shadow-md sm:px-6 xl:px-8 xl:py-4"
       onKeyDown={(event) => {
         if (mobileMenuOpen && event.key === "Escape") {
           setMobileMenuOpen(false);
