@@ -27,7 +27,7 @@ tags:
 | **Autor** | Jaimes Jaramillo Santiago. |
 | **Actor** | Asistente. |
 | **Propósito** | Permitir al Asistente solicitar un evento indicando su contenido, beneficio para ESCOM/IPN y espacio con fechas y horarios disponibles, incluyendo varias sesiones o subeventos cuando la actividad dure varios días. |
-| **Entradas** | • ID del usuario autenticado.<br>• Nombre, descripción, justificación del beneficio para ESCOM/IPN, alcance Público/Interno/Privado, póster opcional (`2048×1152`, almacenado en bucket público R2) y tipo de solicitante.<br>• Documento de identidad requerido según tipo Estudiante, Empresa o Externo (acreditado previamente en `UI32`, bucket privado R2 `<= 5 MB`).<br>• Recinto solicitado, modalidad de acceso permitida según el recinto (`RN-03`/`RN-04`), `cupoMaximo` configurable opcional (`1 <= cupoMaximo <= aforoRecinto` en *Registro simple sin QR* y *QR Admisión general*, `RN-07`), motivo de urgencia obligatorio si alguna fecha es dentro de los próximos 7 días naturales (`RN-14`) y uno o varios bloques de fecha, hora de inicio y finalización (subeventos). |
+| **Entradas** | • ID del usuario autenticado.<br>• Nombre, descripción (no vacía y máximo 500 caracteres), justificación del beneficio para ESCOM/IPN, alcance Público/Interno/Privado y póster opcional (`16:9` / `2048×1152`, almacenado en bucket público R2).<br>• Verificación previa de identidad (`UI32`, PDF en bucket privado R2 `<= 5 MB`) exigida al ingresar a `UI07`. *(Nota v2.1: ya no se adjunta documento probatorio dentro de `UI07`).*<br>• Recinto solicitado, modalidad de acceso permitida según el recinto (`RN-03`/`RN-04`), `cupoMaximo` configurable opcional (`1 <= cupoMaximo <= aforoRecinto` en *Registro simple sin QR* y *QR Admisión general*, `RN-07`), motivo de urgencia obligatorio si alguna fecha es dentro de los próximos 7 días naturales (`RN-14`) y uno o varios bloques de fecha (a partir de mañana), hora de inicio y finalización (subeventos). |
 | **Salidas** | • Pantalla **UI07** "Formulario de Solicitud de Evento" (con tooltips contextuales `InfoTooltip`/`ModalidadAccesoHelp`).<br>• Registro del evento y sus subeventos o bloques horarios en estado "Pendiente de aprobación".<br>• Mensaje **MSG-I-08** "Operación realizada con éxito.".<br>• Privilegios de Organizador exclusivos para la solicitud creada, conforme a RN-02. |
 | **Precondiciones** | • El usuario cuenta con sesión activa y cuenta registrada (CU-01).<br>• Los espacios físicos solicitados están disponibles para recibir solicitudes.<br>• El usuario debe tener una cuenta activa con identidad verificada (esta_verificado == true) por la autoridad correspondiente antes de solicitar recintos institucionales. |
 | **Postcondiciones** | • Se guarda una solicitud con sus bloques horarios y el alcance seleccionado.<br>• No se reserva dos veces el mismo espacio en horarios traslapados (RN-06).<br>• El evento permanece pendiente hasta la evaluación de Subdirección; la creación por el Asistente no lo aprueba automáticamente. |
@@ -41,7 +41,7 @@ tags:
 
 1. El Asistente selecciona [Solicitar evento] desde UI03 "Menú Principal del Asistente". El sistema valida que su cuenta esté verificada. [Trayectoria E]
 2. El sistema muestra **UI07** "Formulario de Solicitud de Evento" con nombre, descripción, justificación, alcance, póster, modalidad de acceso, fecha, hora de inicio, hora de finalización y espacio deseado.
-3. El actor proporciona los datos del evento, selecciona su tipo de solicitante y adjunta el documento de identidad que corresponda.
+3. Verifica que su perfil esté verificado (`UI32`) y captura los datos generales del evento (nombre, descripción, justificación, alcance y póster opcional).
 4. El actor define el primer bloque de fecha y horas, selecciona el espacio solicitado, configura la modalidad de acceso habilitada para dicho recinto apoyado por los tooltips contextuales (RN-03, RN-04) y ajusta si lo desea el `cupoMaximo` sin sobrecupo (RN-07): en **Laboratorio** (`36` equipos de alumno + `1` docente) queda fija *QR Admisión general* (obligatoria por RN-18) con cupo configurable `<= equipos activos`; en **Sala 14** (`100` lugares) elige *Acceso libre*, *Registro simple sin QR* o *QR Admisión general* (con cupo `<= 100` en modalidades con registro); en **Auditorio** (`242` lugares) dispone de las cuatro opciones (en *QR con mapa de asientos* el cupo permanece fijo en `242`). Si necesita más sesiones o días, utiliza [Agregar nueva fecha] y si alguna fecha está dentro de los próximos 7 días naturales captura el motivo de urgencia obligatorio (`RN-14`). [Trayectoria A]
 5. El actor revisa los datos generales del evento y los bloques horarios capturados antes de enviar la solicitud.
 6. El actor selecciona [Solicitar Evento].
@@ -91,7 +91,7 @@ tags:
 
 > **Condición:** Ocurre en el paso 9 cuando no puede guardarse el evento y sus bloques.
 
-- **D-1.** Muestra MSG-E-08 "Error de conexión con la base de datos.".
+- **D-1.** Ante error HTTP 500 del servidor o caída de conexión al enviar, muestra el mensaje devuelto (`"Internal server error"` / `"No se pudo enviar la solicitud."` o `"No se pudo conectar con el servidor para enviar la solicitud. Intenta nuevamente."`).
 - **D-2.** Conserva la información ingresada y evita guardar solo una parte de las sesiones.
 
 *Fin de la trayectoria.*

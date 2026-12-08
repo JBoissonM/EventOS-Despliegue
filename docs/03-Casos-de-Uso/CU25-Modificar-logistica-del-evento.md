@@ -30,9 +30,9 @@ Permite al Organizador reprogramar o reubicar un evento previamente creado, actu
 | **Actor** | Organizador |
 | **Propósito** | Actualizar la logística del evento, garantizando que los asistentes estén informados y que no existan empalmes de infraestructura y horario en la escuela. |
 | **Entradas** | Nueva fecha, nueva hora de inicio/fin, nuevo espacio físico, modalidad o `cupoMaximo` (`1 <= cupoMaximo <= aforoActualRecinto`). Motivo de posposición o cambio logístico. |
-| **Salidas** | Ventana modal para ingreso de motivo, mensajes de confirmación visual **MSG-I-08** / **MSG-I-09** y notificación por correo electrónico aplicable según la Matriz de Cambios de Recinto y Flujo FIFO (**Correo A**, **Correo B**, **Correo C** o **Correo D**). |
+| **Salidas** | Ventana modal para ingreso de motivo (`ModalMotivo`), confirmación de revisión (`"Los cambios que desea realizar requieren una nueva revisión, su evento pasara a pendiente, hasta que subdirección lo vuelva a autorizar"`), mensaje en interfaz (`"La modificación logística fue enviada a revisión."` / `"La modificación de actividades fue enviada a revisión de Subdirección."`) y notificación aplicable tras el dictamen de Subdirección (`CU-07`) según la Matriz de Cambios de Recinto y Flujo FIFO (**Correo A**, **Correo B**, **Correo C** o **Correo D**). |
 | **Precondiciones** | El usuario debe haber consultado sus eventos y haber seleccionado el botón Modificar en la pantalla **UI14** / **UI15**. |
-| **Postcondiciones** | El evento actualiza sus datos logísticos. El sistema libera el espacio físico anterior y ocupa el nuevo. El estado del evento se mantiene en “Aprobado” o cambia a “Pendiente” (**RN-31**). Al aprobarse un cambio de recinto, modalidad o reducción de `cupoMaximo` (`CU-07`) en subeventos con reservas activas, se ejecuta primero el Flujo FIFO si la nueva capacidad efectiva `min(cupoMaximo, aforoActualRecinto)` es menor (`CANCELADO_POR_SOBRECUPO` + **Correo D** para el excedente) y después se aplica la Matriz de Cambios de Recinto únicamente cuando cambia el espacio o la modalidad (**CONSERVADO** con `idAsiento = null` o intacto + **Correo A**; **CANCELADO** + **Correo B**; o **CANCELADO (Liberado)** + **Correo C**). |
+| **Postcondiciones** | Al solicitar cambios logísticos como Organizador en un evento aprobado, **el evento conserva su estado `Aceptado` y programación original vigente en BD** mientras se crea o actualiza una entrada `Pendiente` en `"solicitudModificacion"` para dictamen atómico de Subdirección (`CU-07`) —si quien edita es Subdirección, el cambio se aplica de forma directa—. Al aprobarse (`CU-07`) un cambio de recinto, modalidad o reducción de `cupoMaximo` en subeventos con reservas activas, se ejecuta primero el Flujo FIFO si la nueva capacidad efectiva `min(cupoMaximo, aforoActualRecinto)` es menor (`CANCELADO_POR_SOBRECUPO` + **Correo D** para el excedente) y después se aplica la Matriz de Cambios de Recinto únicamente cuando cambia el espacio o la modalidad (**CONSERVADO** con `idAsiento = null` o intacto + **Correo A**; **CANCELADO** + **Correo B**; o **CANCELADO (Liberado)** + **Correo C**). |
 | **Errores** | • **MSG-E-11** "Por favor, completa todos los campos obligatorios resaltados para continuar".<br>• **MSG-E-24** "El lugar seleccionado ya no se encuentra disponible.".<br>• **MSG-E-14** "La descripción excede el límite máximo de caracteres permitidos". |
 | **Tipo** | Extensión de **CU-24** (`<<extend>>`). |
 
@@ -56,9 +56,9 @@ Permite al Organizador reprogramar o reubicar un evento previamente creado, actu
 
 > **Condición:** Extensión de la duración del evento (**RN-31**).
 
-- **A-1.** Detecta que el bloque de horario difiere de la duración original aprobada.
-- **A-2.** Actualiza los datos logísticos en la base de datos y revoca la aprobación, cambiando el estado del evento a "Pendiente" para revisión por la Subdirección.
-- **A-3.** Envía la notificación correspondiente a los asistentes y muestra el mensaje **MSG-I-09**: "Operación realizada con éxito. Evento en espera de revisión debido a cambio de duración."
+- **A-1.** Detecta que el bloque de horario o parámetro logístico difiere de lo aprobado actualmente.
+- **A-2.** Crea o actualiza la solicitud pendiente en `"solicitudModificacion"` (`estado = 'Pendiente'`), manteniendo el evento en estado `Aceptado` con sus subeventos originales activos hasta recibir el dictamen de Subdirección (`CU-07`) —si el usuario es Subdirección, aplica el ajuste directamente—.
+- **A-3.** Muestra en **UI16** el aviso de revisión pendiente (`"La modificación logística fue enviada a revisión."` o `"La modificación de actividades fue enviada a revisión de Subdirección."`, sobre respuesta API con `MSG-I-09`).
 
 *Fin de la trayectoria.*
 

@@ -205,7 +205,7 @@ Selección interactiva de butaca en Auditorio (`242` asientos fijos) con **reten
 ---
 
 ### 4.4. `UI07` — Formulario de Solicitud de Evento (`CU-21`, `CU-11`)
-Incluye carga de póster en bucket público de Cloudflare R2 (`2048×1152`), captura de beneficio politécnico, tarjetas de subevento/actividad con **cupo máximo configurable sin sobrecupo** (`RN-07`), *tooltips* contextuales de ayuda (`InfoTooltip` / `ModalidadAccesoHelp`), selección de requerimientos técnicos de laboratorio (`CU-28`), motivo de urgencia obligatorio en antelación menor a 7 días para Asistente (omitido en Subdirección conforme a `RN-13` y `RN-14`) y candado por falta de verificación de identidad (`MSG-E-54` -> `UI32`).
+Incluye carga de póster en bucket público de Cloudflare R2 (`16:9` / `2048×1152`), captura de beneficio politécnico, tarjetas de subevento/actividad con **cupo máximo configurable sin sobrecupo** (`RN-07`), *tooltips* contextuales de ayuda (`InfoTooltip` / `ModalidadAccesoHelp`), consulta de solo lectura de equipos de laboratorio (`CU-28`), motivo de urgencia obligatorio en antelación menor a 7 días para Asistente (omitido en Subdirección conforme a `RN-13` y `RN-14`) y candado por falta de verificación de identidad (`MSG-E-54` -> `UI32`).
 
 **Wireframe (`UI07`):**
 ![Wireframe UI07 Solicitar Evento](./assets/figma/wireframes/wf-ui07-solicitar-evento.png)
@@ -306,7 +306,7 @@ Bandeja compartida con el Administrador (`/subdireccion/verificaciones`) para li
 ---
 
 ### 5.4. `UI12` — Detalles del Evento para Evaluación y Dictamen (`CU-07`)
-Revisión integral del evento y sus subeventos (incluyendo tooltips de modalidad/cupo, comparador de modificaciones logísticas e indicador de urgencia) para aprobar (`MSG-P-03`), rechazar (`MSG-P-04`) o solicitar cambios a través de su modal de dictamen integrado como subcomponente operativo.
+Revisión integral del evento y sus subeventos (incluyendo tooltips de modalidad/cupo, comparador de modificaciones logísticas e indicador de urgencia) para aprobar (`MSG-P-03`) o rechazar con motivo obligatorio (`MSG-P-04`). *(Nota v2.1: el botón "Solicitar Cambios" quedó descartado en la interfaz final).*
 
 **Wireframe (`UI12`):**
 ![Wireframe UI12 Evaluación de Evento](./assets/figma/wireframes/wf-ui12-evaluacion-evento.png)
@@ -349,7 +349,7 @@ Revisión integral del evento y sus subeventos (incluyendo tooltips de modalidad
 ---
 
 ### 6.2. `UI15` — Administración y Detalles del Evento (Único y Multi-actividad) (`CU-24`, `CU-26`, `CU-28`, `CU-29`)
-Vista consolidada del organizador con datos logísticos por subevento, cupo configurable (`min(cupoMaximo, aforoRecinto)`), beneficio politécnico, ponentes, personal de logística (`X/10`), modal de equipos de laboratorio (`CU-28`) y acceso al padrón de invitados por subevento en eventos privados.
+Vista consolidada del organizador con datos logísticos por subevento, cupo configurable (`min(cupoMaximo, aforoRecinto)`), beneficio politécnico, ponentes, personal de logística por evento (`X/10`), consulta informativa de equipos de laboratorio (`CU-28`) y acceso al padrón de invitados por subevento en eventos privados.
 
 **Mockup — Evento Único (`UI15`):**
 ![Mockup UI15 Administración de Evento](./assets/figma/mockups/mk-ui15-admin-evento.png)
@@ -363,7 +363,7 @@ Vista consolidada del organizador con datos logísticos por subevento, cupo conf
 ---
 
 ### 6.3. `UI16` — Formulario de Modificación de Evento (Único y Multi-actividad) (`CU-25`, `CU-27`, `CU-10`, `CU-28`, `CU-30`)
-Permite editar parámetros menores (guardado directo: `"Cambios realizados con éxito"`) y parámetros logísticos mayores (solicitud de revisión: `"Cambios solicitados con éxito"`), ajustar `cupoMaximo` sin sobrecupo (`RN-07`), consultar *tooltips* (`InfoTooltip`/`ModalidadAccesoHelp`), gestionar actividades/subeventos, requerimientos técnicos de laboratorio (`CU-28`), ponentes (`CU-10`) y administrar invitados privados **por subevento** (alta individual, carga masiva por lotes/CSV con reporte de resultados, enlace compartible `/eventos/privado/:tokenSubEvento` y *cooldown* de 8 horas, `RN-05`, `RN-29`).
+Permite editar parámetros menores (guardado directo) y parámetros logísticos mayores (solicitud de revisión en `"solicitudModificacion"` manteniendo el evento `Aceptado`: `"La modificación logística fue enviada a revisión."`), ajustar `cupoMaximo` sin sobrecupo (`RN-07`), consultar *tooltips* (`InfoTooltip`/`ModalidadAccesoHelp`), consultar equipos de laboratorio (`CU-28`), capturar ponentes por subevento (`CU-10` — campo `"Nombre del ponente"`) y administrar invitados privados **por subevento** (alta individual, carga masiva por lotes/CSV con reporte de resultados, enlace compartible `/eventos/privado/:tokenSubEvento` y *cooldown* de 8 horas, `RN-05`, `RN-29`).
 
 **Wireframe (`UI16`):**
 ![Wireframe UI16 Modificar Evento](./assets/figma/wireframes/wf-ui16-modificar-evento.png)
@@ -464,7 +464,7 @@ Panel operativo por subevento donde el personal de logística consulta el padró
 ---
 
 ### 8.3. `UI22` — Panel de Gestión de Espacios Físicos (`CU-35`)
-*(Etiquetada como `UI22 Panel de Gestión de Espacios Físicos` en Figma).* Control de aforo oficial (`Auditorio: 242`, `Sala 14: 100`, `Laboratorios: 36 equipos de alumno + 1 docente`) y estado operativo (`Activo`, `Mantenimiento`, `Inactivo`).
+*(Etiquetada como `UI22 Panel de Gestión de Espacios Físicos` en Figma).* Consulta de recintos y aforos oficiales (`Auditorio: 242`, `Sala 14: 100`, `Laboratorios: 36 equipos de alumno + 1 docente`) y cambio de estado operativo (`Habilitado`, `Mantenimiento`, `Inhabilitado`; sin edición manual de aforo en interfaz).
 
 **Wireframe (`UI22`):**
 ![Wireframe UI22 Gestión de Espacios Físicos](./assets/figma/wireframes/wf-ui21-espacios-fisicos.png)

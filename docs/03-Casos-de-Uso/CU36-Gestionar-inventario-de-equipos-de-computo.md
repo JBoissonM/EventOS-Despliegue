@@ -82,12 +82,11 @@ Permitir al Administrador consultar y modificar el estado de los equipos de cóm
 
 ### Trayectoria alternativa C: Disminución de la capacidad operativa del laboratorio
 
-> **Condición:** Ocurre en el paso 9 de la trayectoria principal cuando el Administrador cambia el estado de un equipo a "Inactivo" o "Mantenimiento" y la disminución de equipos funcionales afecta la capacidad requerida por eventos previamente aprobados.
+> **Condición:** Ocurre en el paso 9 de la trayectoria principal cuando el Administrador inhabilita equipos de cómputo de un laboratorio (`PATCH /espacios/:id/equipos/:idEquipo/estado`).
 
-- **C-1.** Detecta que la cantidad de equipos funcionales del laboratorio ha disminuido y que existen eventos aprobados que podrían verse afectados por el cambio.
-- **C-2.** Conserva el nuevo estado del equipo y la capacidad operativa actualizada, sin cancelar automáticamente los eventos previamente aprobados.
-- **C-3.** Muestra el mensaje **MSG-I-25** "La capacidad operativa del laboratorio ha disminuido. Existen eventos aprobados que requieren revisión.".
-- **C-4.** Mantiene al Administrador en la pantalla **UI23** "Gestión de Equipos de Laboratorio", permitiéndole consultar la información actualizada.
-- **C-5.** Retoma la ejecución desde el paso 11 de la trayectoria principal.
+- **C-1.** El sistema recalcula automáticamente el campo `aforo` del laboratorio con el número de equipos habilitados restantes sin cancelar automáticamente eventos previamente aprobados (ni enviar correos o avisos masivos a organizadores desde este flujo).
+- **C-2.** Si el Administrador está a punto de inhabilitar el último equipo funcional (`equiposHabilitados === 1 -> 0`), **UI23** (`Gestion-Equipos.tsx`) muestra una advertencia en el modal de confirmación indicando al Administrador que el laboratorio quedará inhabilitado automáticamente (`EstadoRecinto.INHABILITADO`) hasta reactivar al menos un equipo.
+- **C-3.** Al confirmar, actualiza el equipo y el aforo operativo en **UI23**; si un evento excediera la capacidad en reservas o logística futura, prevalece el techo físico actualizado `min(cupoMaximo, equiposHabilitados)`.
+- **C-4.** Retoma la ejecución desde el paso 11 de la trayectoria principal.
 
 *Fin de la trayectoria.*

@@ -46,7 +46,7 @@ Se brinda al organizador la posibilidad de cancelar un evento propio, especifica
 5. Muestra el MSG-P-01 ¿Desea confirmar la cancelación del evento seleccionado? en la pantalla UI15 Panel de Administración y Detalles del Evento.
 6. Oprime el botón [Aceptar]. [Trayectoria A]
 7. Actualiza el estado del evento de “activo” a “cancelado”.
-8. Calcula el tiempo de anticipación de la cancelación. [Trayectoria B] [Trayectoria C]
+8. Prepara la liberación del recinto y agenda de disponibilidad [Trayectoria B].
 9. Muestra el MSG-I-02 El evento se ha cancelado exitosamente en la pantalla UI15 Panel de Administración y Detalles del Evento.
 10. Se envía el aviso de cancelación y su justificación por correo electrónico a todos los asistentes con reserva activa, además de actualizar el panel de notificaciones.
 
@@ -64,23 +64,12 @@ Se brinda al organizador la posibilidad de cancelar un evento propio, especifica
 *Fin de la trayectoria.*
 
 
-### Trayectoria alternativa B:
+### Trayectoria alternativa B: Cancelación con cualquier tiempo de anticipación
 
-> **Condición:** *El tiempo de anticipación de la cancelación es mayor a 1 semana*
+> **Condición:** En el flujo vigente (`cancelarSolicitud`), el procedimiento de cancelación libera los espacios, horarios y reservas activas y notifica a los asistentes de forma uniforme sin distinguir si la antelación es mayor o menor a 7 días.
 
-- **B-1.** El estado de la fecha del evento asignado pasa de “ocupada” a “disponible”.
-- **B-2.** El estado del espacio asignado pasa de “ocupado” a “disponible”.
-- **B-3.** Se actualiza la agenda de disponibilidad.
-- **B-4.** Continúa con el paso 9 de la trayectoria principal.
-
-*Fin de la trayectoria.*
-
-
-### Trayectoria alternativa C:
-
-> **Condición:** *El tiempo de anticipación de la cancelación es menor a 1 semana*
-
-- **C-1.** Se actualiza la agenda de disponibilidad.
-- **C-2.** Continúa con el paso 9 de la trayectoria principal.
+- **B-1.** Cambia el estado del evento y de sus subeventos a `Cancelado`.
+- **B-2.** Libera inmediatamente las fechas y recintos asignados en la agenda de disponibilidad.
+- **B-3.** Continúa con el paso 9 de la trayectoria principal para mostrar confirmación y enviar notificaciones por correo electrónico.
 
 *Fin de la trayectoria.*

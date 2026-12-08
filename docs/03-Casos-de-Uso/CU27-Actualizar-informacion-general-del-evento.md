@@ -17,7 +17,7 @@ tags:
 > - [Requerimientos y Reglas de Negocio](../01-Requerimientos-y-Reglas-de-Negocio.md)
 > - [Catálogos de Pantallas y Mensajes](../02-Actores-y-Catalogos.md)
 
-**Resumen:** Este caso de uso permite al actor Organizador editar el texto descriptivo del evento, modificar el nivel de visibilidad y restricciones de acceso (Público, Interno o Privado/Oculto), y añadir, editar o eliminar las etiquetas temáticas y el área de conocimiento. Esto garantiza que los asistentes tengan información clara, determina quién puede registrarse, y facilita la búsqueda en la cartelera.
+**Resumen:** Este caso de uso permite al actor Organizador editar el nombre, texto descriptivo, justificación, póster y nivel de visibilidad y acceso del evento (Público, Interno o Privado/Oculto), garantizando que los asistentes tengan información clara y determinando quién puede consultarlo o reservar en cartelera. *(Nota v2.1: las etiquetas temáticas y áreas de conocimiento fueron retiradas del modelo de datos y de la interfaz).*
 
 **Descripción:**
 
@@ -26,24 +26,24 @@ tags:
 | **Caso de uso** | **CU-27 Actualizar información general del evento (extend CU-26)** |
 | **Autor** | Compaired Nieto Abdiel Raúl |
 | **Actor** | Organizador |
-| **Propósito** | Permitir al Organizador modificar el texto descriptivo, configurar la accesibilidad, y asignar o editar etiquetas temáticas y áreas de conocimiento del evento. |
-| **Entradas** | • Se escribe desde el teclado la nueva descripción del evento.<br>• Se selecciona el tipo de alcance del evento (Público, Interno o Privado).<br>• Opcionalmente se actualiza el póster en almacenamiento público Cloudflare R2 (`2048×1152`) y los enlaces o ponentes en `UI16`.<br>• Se escriben desde el teclado y/o seleccionan las etiquetas y el área de conocimiento. |
-| **Salidas** | • Mensaje unificado de éxito confirmando la actualización de la información en `UI16` "Formulario de Modificación de Evento".<br>• Habilitación de la gestión granular por subevento del padrón de invitados privados (correo individual, carga masiva por lotes/CSV, enlace compartible `/eventos/privado/:tokenSubEvento`, reenvío con cooldown de 8h y revocación) si el alcance seleccionado es Privado (`RN-05`, `RN-29`). |
+| **Propósito** | Permitir al Organizador modificar el título, descripción, justificación, póster y configurar la visibilidad/alcance del evento. |
+| **Entradas** | • Nombre, texto descriptivo y justificación del evento.<br>• Selector obligatorio de alcance del evento (`Público`, `Interno` o `Privado`).<br>• Opcionalmente actualización del póster en almacenamiento público Cloudflare R2 (`16:9` / `2048×1152`) y ponentes en `UI16`. |
+| **Salidas** | • Mensaje de éxito confirmando la actualización de la información en `UI16` "Formulario de Modificación de Evento".<br>• Habilitación de la gestión granular por subevento del padrón de invitados privados (correo individual, carga masiva por lotes/CSV, enlace compartible `/eventos/privado/:tokenSubEvento`, reenvío con cooldown de 8h y revocación) si el alcance seleccionado es Privado (`RN-05`, `RN-29`). |
 | **Precondiciones** | • Que el sistema se encuentre en el punto de extensión de la pantalla "Modificar detalles de un evento".<br>• Que el evento seleccionado se encuentre activo. |
-| **Postcondiciones** | Se modifica en la base de datos la descripción, el nivel de visibilidad/acceso y las etiquetas del evento, alterando cómo y quién visualiza la información. |
-| **Errores** | • **MSG-E-13** Dato requerido faltante en la descripción.<br>• **MSG-E-14** La descripción excede el límite de caracteres.<br>• **MSG-E-15** Debe seleccionar un tipo de alcance válido.<br>• **MSG-E-16** Formato de etiqueta inválido.<br>• **MSG-E-17** Límite de etiquetas excedido. |
+| **Postcondiciones** | Se modifica en la base de datos la información general y el nivel de visibilidad/acceso del evento, alterando cómo y quién visualiza la información. |
+| **Errores** | • **MSG-E-13** Dato requerido faltante en la descripción.<br>• **MSG-E-14** La descripción excede el límite de caracteres.<br>• **MSG-E-15** Debe seleccionar un tipo de alcance válido (prevenido en interfaz mediante selector cerrado). |
 | **Tipo** | Secundario para el actor Organizador, viene del caso de uso **CU-26** "Modificar detalles de un evento" (`<<extend>>`). |
 
 
 ### Trayectoria Principal
 
-1. Muestra la pantalla "Actualizar información general" a partir de la pantalla "Modificar detalles de un evento”, presentando un cuadro de texto con la descripción actual, resaltando la configuración de alcance actual y desplegando las etiquetas temáticas y áreas de conocimiento actuales del evento.
-2. A partir de la pantalla “Actualizar información general” modifica el texto de la descripción, selecciona el nuevo tipo de alcance deseado (Público, Interno o Privado), y/o ingresa desde el teclado y selecciona las nuevas etiquetas y área de conocimiento.
-3. En Actualizar información general oprime el botón [Guardar]. [Trayectoria A]
-4. Valida que el campo de descripción de la pantalla "Actualizar información general” no se encuentre vacío [Trayectoria B], que no exceda la longitud máxima de caracteres permitidos [Trayectoria C], que se haya seleccionado una opción de alcance válida [Trayectoria D] y que las etiquetas tengan un formato válido sin exceder el límite permitido [Trayectoria E].
-5. Actualiza la descripción, el nivel de alcance, las etiquetas y áreas de conocimiento del evento en la base de datos desde la pantalla “Actualizar información general”.
+1. Muestra la pantalla "Formulario de Modificación de Evento" (**UI16**) a partir de "Administración y Detalles del Evento" (**UI15**), presentando los campos actuales de nombre, descripción, justificación, póster y el selector de alcance vigente (`Público`, `Interno`, `Privado`).
+2. Modifica la descripción/campos generales deseados y/o selecciona el nuevo alcance en el selector cerrado (`Público`, `Interno` o `Privado`).
+3. Oprime el botón [Guardar cambios]. [Trayectoria A]
+4. Valida que los campos obligatorios no estén vacíos [Trayectoria B], que la descripción no exceda la longitud máxima de caracteres permitidos [Trayectoria C] y que el alcance corresponda a una opción válida del catálogo [Trayectoria D].
+5. Actualiza la información general y el alcance del evento en la base de datos (`PATCH /eventos/:idEvento/info-general`).
 6. Comprueba el tipo de alcance seleccionado y actualizado: si fue "Privado" [Trayectoria F], si fue "Público" [Trayectoria G], o si fue "Interno" [Trayectoria H].
-7. Muestra un mensaje de éxito general en la pantalla “Actualizar información general” indicando que la información ha sido actualizada.
+7. Muestra el mensaje de éxito en **UI16** indicando que la información ha sido actualizada.
 8. Regresa el control al caso de uso base ("Modificar detalles de un evento").
 
 *Fin de la trayectoria.*
@@ -51,9 +51,9 @@ tags:
 
 ### Trayectoria alternativa A: El Organizador decide no guardar los cambios o cancela la acción
 
-- **A-1.** En la pantalla "Actualizar información general" el organizador oprime el botón [Cancelar] o [Regresar].
-- **A-2.** Se descartan las modificaciones realizadas en el cuadro de texto, la selección de alcance y los cambios en etiquetas que no hayan sido guardados.
-- **A-3.** Regresa a la pantalla principal de "Modificar detalles de un evento".
+- **A-1.** En la pantalla **UI16** el organizador oprime [Cancelar] o [Regresar].
+- **A-2.** Se descartan las modificaciones no guardadas sobre descripción y alcance.
+- **A-3.** Regresa a la pantalla **UI15** "Administración y Detalles del Evento".
 
 *Fin de la trayectoria.*
 
@@ -75,20 +75,16 @@ tags:
 *Fin de la trayectoria.*
 
 
-### Trayectoria alternativa D: El Organizador no selecciona ninguna opción válida de alcance
+### Trayectoria alternativa D: Validación de alcance mediante selector cerrado
 
-- **D-1.** En la pantalla "Actualizar información general" muestra el mensaje MSG-E-15 "Debe seleccionar un tipo de alcance válido del evento".
-- **D-2.** Resalta el selector de alcance con un indicador de error.
-- **D-3.** Retoma el flujo en el paso 2 de la trayectoria principal.
+- **D-1.** En **UI16**, el selector de alcance restringe la selección exclusivamente a las opciones válidas del catálogo (`Público`, `Interno`, `Privado`), evitando valores inválidos desde interfaz; la API valida el enumerado en `ActualizarInfoGeneralDto`.
 
 *Fin de la trayectoria.*
 
 
-### Trayectoria alternativa E: El Organizador ingresa un formato inválido en las etiquetas o excede el número máximo permitido
+### Trayectoria alternativa E: Etiquetas temáticas (retiradas en v2.1)
 
-- **E-1.** En la pantalla "Actualizar información general” muestra el mensaje MSG-E-16 "Formato de etiqueta inválido" o MSG-E-17 "Límite de etiquetas excedido".
-- **E-2.** Resalta el campo de captura de etiquetas con un indicador de error.
-- **E-3.** Retoma el flujo en el paso 2 de la trayectoria principal.
+- **E-1.** En la versión actual del sistema (`EventOS` v2.1+), las etiquetas temáticas y áreas de conocimiento fueron eliminadas del esquema de base de datos y de **UI16**, por lo que ya no existen campos ni mensajes **MSG-E-16** / **MSG-E-17** en este flujo.
 
 *Fin de la trayectoria.*
 
