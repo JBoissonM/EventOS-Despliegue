@@ -17,6 +17,7 @@ import {
 } from "@eventos/shared";
 import { ModalMotivoUrgente } from "../../components/organisms/ModalMotivoUrgente/ModalMotivoUrgente";
 import { API_BASE_URL, apiRequest } from "../../lib/apiClient";
+import { validarArchivoBanner } from "../../lib/bannerValidation";
 import { PageHeader } from "../../components/organisms/PageHeader/PageHeader";
 import { PageContainer } from "../../components/templates/PageContainer";
 
@@ -106,12 +107,16 @@ function validarFormulario(form: FormularioSolicitudData): ErroresFormulario {
 
   if (!form.descripcion.trim()) {
     errors.descripcion = "La descripción del evento es obligatoria.";
+  } else if (form.descripcion.trim().length < 10) {
+    errors.descripcion = "La descripción debe tener al menos 10 caracteres";
   } else if (form.descripcion.trim().length > 500) {
     errors.descripcion = "La descripción no debe exceder los 500 caracteres";
   }
 
   if (!form.justificacion.trim()) {
     errors.justificacion = "La justificación del evento es obligatoria.";
+  } else if (form.justificacion.trim().length < 10) {
+    errors.justificacion = "La justificación debe tener al menos 10 caracteres";
   } else if (form.justificacion.trim().length > 500) {
     errors.justificacion =
       "La justificación no debe exceder los 500 caracteres";
@@ -427,43 +432,10 @@ export function SolicitudEvento() {
       return;
     }
 
-    const tiposPermitidos = ["image/jpeg", "image/png"];
-    const nombreValido = /\.(jpe?g|png)$/i.test(poster.name);
-    if (!tiposPermitidos.includes(poster.type) && !nombreValido) {
-      setPosterValidationError(
-        "El banner debe estar en formato JPG, JPEG o PNG.",
-      );
-      return;
-    }
-
     setPosterValidationError("Validando las dimensiones del póster...");
-
-    try {
-      const imagen = await createImageBitmap(poster);
-      const { width, height } = imagen;
-      imagen.close();
-
-      if (requestId !== posterValidationRequest.current) return;
-
-      const resolucionMinimaValida = width >= 1280 && height >= 720;
-      const relacionAspecto = width / height;
-      const es16Novenos = Math.abs(relacionAspecto - 16 / 9) <= 0.02;
-
-      if (!resolucionMinimaValida) {
-        setPosterValidationError(
-          `El banner debe tener una resolución mínima de 1280 x 720 píxeles. La imagen seleccionada mide ${width} x ${height} píxeles.`,
-        );
-      } else if (!es16Novenos) {
-        setPosterValidationError(
-          `El banner debe mantener una relación de aspecto 16:9 (ej. 1280 x 720 o 1920 x 1080). La imagen seleccionada mide ${width} x ${height} píxeles.`,
-        );
-      } else {
-        setPosterValidationError("");
-      }
-    } catch {
-      if (requestId !== posterValidationRequest.current) return;
-      setPosterValidationError("No se pudo leer la imagen del póster.");
-    }
+    const errorBanner = await validarArchivoBanner(poster);
+    if (requestId !== posterValidationRequest.current) return;
+    setPosterValidationError(errorBanner ?? "");
   };
 
   const updateSubevento = (
@@ -798,8 +770,7 @@ export function SolicitudEvento() {
         )}
         <div id="contenedorBoxTutorial" className="w-full">
           <details
-            id="contenedorBoxTutorial"
-            className="rounded-lg border border-secondary bg-white px-4 py-2.5 text-sm"
+            className="rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm shadow-sm"
           >
             <summary className="cursor-pointer font-semibold text-eventos-primary select-none">
               ¿Cómo crear mi evento?
@@ -813,7 +784,7 @@ export function SolicitudEvento() {
         </div>
 
         {estadoVerificacion === "verificado" && (
-          <form onSubmit={handleSubmit} className="space-y-7">
+          <form onSubmit={handleSubmit} noValidate className="space-y-7">
             <SeccionDatosEvento
               form={form}
               posterResetKey={posterResetKey}

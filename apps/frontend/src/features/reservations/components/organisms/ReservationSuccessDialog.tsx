@@ -78,23 +78,45 @@ export function ReservationSuccessDialog({
             id={titleId}
             className="font-merriweather text-xl font-bold"
           >
-            {seatLabel ? "Asiento reservado" : "Reservación confirmada"}
+            {seatLabel ? "Asiento reservado" : "¡Lugar reservado!"}
           </h2>
 
           <p
             id={descriptionId}
-            className="font-merriweather text-sm"
+            className="font-merriweather text-sm leading-relaxed"
           >
-            Tu reservación para {eventName} se
-            registró correctamente.
+            Tu reservación para {eventName} se registró correctamente.
             {ticketId && (
               <span className="mt-2 block font-semibold">
                 {requiresQr ? `Boleto #${ticketId}` : `Registro #${ticketId}`}
               </span>
             )}
-            {!requiresQr && (
+            {requiresQr ? (
               <span className="mt-2 block text-xs text-eventos-muted-text">
-                Esta modalidad no genera código QR. Tu acceso se valida con tu nombre o correo en la lista de asistencia.
+                Enviamos tu boleto digital a tu correo electrónico (revisa SPAM si
+                no lo ves). También puedes consultarlo cuando quieras en{" "}
+                <Link
+                  to="/asistente/boletos"
+                  onClick={onClose}
+                  className="font-semibold text-eventos-primary underline"
+                >
+                  Mis Boletos
+                </Link>
+                .
+              </span>
+            ) : (
+              <span className="mt-2 block text-xs text-eventos-muted-text">
+                Enviamos tu confirmación a tu correo electrónico (revisa SPAM si
+                no lo ves). Esta modalidad no genera código QR; el día del evento
+                preséntate con tu registro o consúltalo en{" "}
+                <Link
+                  to="/asistente/boletos"
+                  onClick={onClose}
+                  className="font-semibold text-eventos-primary underline"
+                >
+                  Mis Boletos
+                </Link>
+                .
               </span>
             )}
             {seatLabel && (

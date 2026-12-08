@@ -24,6 +24,7 @@ import {
   TOOLTIP_BANNER_EVENTO,
   TOOLTIP_FECHA_ANTICIPACION,
 } from "../../../components/molecules/EventoTooltipsContent";
+import { BANNER_HELP_TEXT } from "../../../lib/bannerValidation";
 import { FormField } from "../../../components/molecules/FormField";
 import { ModalidadAccesoHelp } from "../../../components/molecules/ModalidadAccesoHelp";
 
@@ -232,6 +233,7 @@ interface EditLogisticsSectionProps {
   justificacion: string;
   posterUrl: string | null;
   archivoPoster: File | null;
+  errorPoster?: string | null;
   recintos: Recinto[];
   recintoActual: Recinto | null;
   errorRecintos: string | null;
@@ -258,6 +260,7 @@ export function EditLogisticsSection({
   justificacion,
   posterUrl,
   archivoPoster,
+  errorPoster = null,
   recintos,
   recintoActual,
   errorRecintos,
@@ -340,13 +343,16 @@ export function EditLogisticsSection({
             <FormField
               className="!font-bold !text-black"
               label="Banner del evento"
+              htmlFor="campoPoster"
               tooltip={TOOLTIP_BANNER_EVENTO}
-              mensajeAyuda="Resolución: 2048 x 1152 y en formato .jpg"
+              mensajeAyuda={BANNER_HELP_TEXT}
+              errorMessage={errorPoster ?? undefined}
             >
               <InputFile
                 key={posterUrl ?? "poster"}
                 id="campoPoster"
-                accept=".jpg"
+                accept=".jpg,.jpeg,.png"
+                hasError={Boolean(errorPoster)}
                 disabled={deshabilitado}
                 onChange={(event) =>
                   onCambioPoster(event.currentTarget.files?.[0] ?? null)
@@ -661,14 +667,16 @@ export function EditLogisticsSection({
                 className="!font-bold !text-black"
                 editable
                 tooltip="Describe el aporte académico, cultural o comunitario del evento para la comunidad del IPN."
-                mensajeAyuda="Máximo 500 caracteres"
+                mensajeAyuda="Máximo 500 caracteres y mínimo 10 caracteres"
                 errorMessage={
                   intentoGuardar
                     ? !justificacion.trim()
                       ? "La justificación debe ser obligatoria"
-                      : justificacion.trim().length >= 500
-                        ? "La justificación no puede exceder los 500 caracteres"
-                        : undefined
+                      : justificacion.trim().length < 10
+                        ? "La justificación debe tener al menos 10 caracteres"
+                        : justificacion.trim().length > 500
+                          ? "La justificación no puede exceder los 500 caracteres"
+                          : undefined
                     : undefined
                 }
               >
@@ -680,7 +688,8 @@ export function EditLogisticsSection({
                   hasError={Boolean(
                     intentoGuardar &&
                     (!justificacion.trim() ||
-                      justificacion.trim().length >= 500),
+                      justificacion.trim().length < 10 ||
+                      justificacion.trim().length > 500),
                   )}
                   onChange={(event) =>
                     onCambioJustificacion(event.currentTarget.value)

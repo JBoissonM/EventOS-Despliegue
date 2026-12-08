@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate, useParams } from "react-router";
 import {
@@ -32,6 +32,7 @@ import type {
   HorarioOcupado,
 } from "./organism/EditLogisticsSection";
 import { apiRequest } from "../../lib/apiClient";
+import { validarArchivoBanner } from "../../lib/bannerValidation";
 import { EventBanner } from "../event-details/components/molecules/EventBanner";
 import Badge from "../../components/atoms/Badge/Badge";
 import { FormField } from "../../components/molecules/FormField";
@@ -54,6 +55,7 @@ import {
   tienenCambiosPersonalLogistica,
 } from "./deferredOrganizerSync";
 import { InfoTooltip } from "../../components/atoms/InfoTooltip/InfoTooltip";
+import { TOOLTIP_PERSONAL_LOGISTICA } from "../../components/molecules/EventoTooltipsContent";
 
 function separarMotivoUrgencia(motivo: string) {
   const indice = motivo.lastIndexOf(MARCADOR_MOTIVO_URGENCIA);
@@ -194,7 +196,22 @@ export function EditarEvento() {
     PersonalLogisticaItem[]
   >([]);
   const [archivoPoster, setArchivoPoster] = useState<File | null>(null);
+  const [errorPoster, setErrorPoster] = useState<string | null>(null);
   const [previewPosterUrl, setPreviewPosterUrl] = useState<string | null>(null);
+  const posterValidationRequest = useRef(0);
+
+  async function manejarCambioPoster(archivo: File | null) {
+    const requestId = ++posterValidationRequest.current;
+    setArchivoPoster(archivo);
+    if (!archivo) {
+      setErrorPoster(null);
+      return;
+    }
+    setErrorPoster("Validando las dimensiones del póster...");
+    const mensajeError = await validarArchivoBanner(archivo);
+    if (requestId !== posterValidationRequest.current) return;
+    setErrorPoster(mensajeError);
+  }
 
   useEffect(() => {
     if (!archivoPoster) {
@@ -459,6 +476,7 @@ export function EditarEvento() {
         setLogisticaInicial(valoresConMotivo);
         setMotivoUrgente("");
         setArchivoPoster(null);
+        setErrorPoster(null);
 
         const subeventoActual =
           idSubEventoSeleccionado !== undefined
@@ -772,9 +790,13 @@ export function EditarEvento() {
     !nombre.trim() ||
     nombre.trim().length > 150 ||
     !descripcion.trim() ||
+    descripcion.trim().length < 10 ||
     descripcion.trim().length > 500 ||
+    Boolean(errorPoster) ||
     (idSubEventoSeleccionado === undefined &&
-      (!justificacion.trim() || justificacion.trim().length > 500)),
+      (!justificacion.trim() ||
+        justificacion.trim().length < 10 ||
+        justificacion.trim().length > 500)),
   );
 
   useEffect(() => {
@@ -1074,6 +1096,7 @@ export function EditarEvento() {
       setLogisticaInicial(valoresLogisticaSincronizados);
       setMotivoUrgente("");
       setArchivoPoster(null);
+      setErrorPoster(null);
 
       const ponentesGuardados: TablaPonente[] =
         subeventoActualizado?.ponentes.map((ponente) => ({
@@ -1258,7 +1281,7 @@ export function EditarEvento() {
             </div>
           )}
 
-          <form onSubmit={manejarEnvio} className="space-y-8">
+          <form onSubmit={manejarEnvio} noValidate className="space-y-8">
             <fieldset disabled={guardando} className="space-y-8 border-0 p-0">
               <div
                 id="contenedorDatosIniciales"
@@ -1297,18 +1320,27 @@ export function EditarEvento() {
                       className="!font-bold !text-black"
                       editable
                       tooltip="Resumen breve de la temática y objetivos del evento que aparecerá en la ficha pública."
-                      mensajeAyuda="Máximo 500 caracteres"
+                      mensajeAyuda="Máximo 500 caracteres y mínimo 10 caracteres"
                       errorMessage={
                         !descripcion.trim()
                           ? "La descripción es obligatoria"
-                          : ""
+                          : intentoGuardar && descripcion.trim().length < 10
+                            ? "La descripción debe tener al menos 10 caracteres"
+                            : descripcion.trim().length > 500
+                              ? "La descripción no puede exceder los 500 caracteres"
+                              : ""
                       }
                     >
                       <TextArea
                         id="campoDescripcion"
                         value={descripcion}
                         maxLength={500}
-                        hasError={intentoGuardar && !descripcion.trim()}
+                        hasError={Boolean(
+                          intentoGuardar &&
+                          (!descripcion.trim() ||
+                            descripcion.trim().length < 10 ||
+                            descripcion.trim().length > 500),
+                        )}
                         onChange={(event) =>
                           setDescripcion(event.currentTarget.value)
                         }
@@ -1469,9 +1501,15 @@ export function EditarEvento() {
                   )}
 
                   <div id="contenedorLogistica" className="space-y-5">
-                    <h2 className="text-xl font-bold sm:text-2xl">
-                      Personal de logística
-                    </h2>
+                    <div className="inline-flex items-center gap-1">
+                      <h2 className="text-xl font-bold sm:text-2xl">
+                        Personal de logística
+                      </h2>
+                      <InfoTooltip
+                        ariaLabel="Información sobre personal de logística"
+                        content={TOOLTIP_PERSONAL_LOGISTICA}
+                      />
+                    </div>
                     {personalLogistica.length > 0 ? (
                       <div className="mt-4 w-full min-w-0 overflow-x-auto overflow-y-auto max-h-[225px] rounded-md border border-gray-200 shadow-md">
                         <Table
@@ -1626,6 +1664,7 @@ export function EditarEvento() {
                   justificacion={justificacion}
                   posterUrl={evento.posterUrl}
                   archivoPoster={archivoPoster}
+                  errorPoster={errorPoster}
                   recintos={recintos}
                   recintoActual={recintoActual}
                   errorRecintos={errorRecintos}
@@ -1640,7 +1679,7 @@ export function EditarEvento() {
                   onCambioLogistica={cambiarLogistica}
                   onCambioAlcance={setAlcance}
                   onCambioJustificacion={setJustificacion}
-                  onCambioPoster={setArchivoPoster}
+                  onCambioPoster={manejarCambioPoster}
                 />
               </div>
             </fieldset>

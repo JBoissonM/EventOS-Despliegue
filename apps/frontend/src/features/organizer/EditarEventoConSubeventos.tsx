@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate, useParams } from "react-router";
 import {
@@ -39,12 +39,18 @@ import {
   TOOLTIP_ALCANCE_EVENTO,
   TOOLTIP_BANNER_EVENTO,
   TOOLTIP_FECHA_ANTICIPACION,
+  TOOLTIP_PERSONAL_LOGISTICA,
 } from "../../components/molecules/EventoTooltipsContent";
+import { InfoTooltip } from "../../components/atoms/InfoTooltip/InfoTooltip";
 import { FormField } from "../../components/molecules/FormField";
 import { CupoMaximoField } from "../../components/molecules/CupoMaximoField";
 import { Modal } from "../../components/molecules/Modal";
 import { ModalidadAccesoHelp } from "../../components/molecules/ModalidadAccesoHelp";
 import { apiRequest } from "../../lib/apiClient";
+import {
+  BANNER_HELP_TEXT,
+  validarArchivoBanner,
+} from "../../lib/bannerValidation";
 import { ModalSubevento } from "../../components/organisms/ModalSubevento/ModalSubevento";
 import { SpaceRequerimentsDialog } from "../../components/organisms/SpaceRequirementsDialog/SpaceRequerimentsDialog";
 import {
@@ -846,7 +852,22 @@ export function EditarEventoConSubeventos() {
   >([]);
   const [recintos, setRecintos] = useState<Recinto[]>([]);
   const [archivoPoster, setArchivoPoster] = useState<File | null>(null);
+  const [errorPoster, setErrorPoster] = useState<string | null>(null);
   const [previewPosterUrl, setPreviewPosterUrl] = useState<string | null>(null);
+  const posterValidationRequest = useRef(0);
+
+  async function manejarCambioPoster(archivo: File | null) {
+    const requestId = ++posterValidationRequest.current;
+    setArchivoPoster(archivo);
+    if (!archivo) {
+      setErrorPoster(null);
+      return;
+    }
+    setErrorPoster("Validando las dimensiones del póster...");
+    const mensajeError = await validarArchivoBanner(archivo);
+    if (requestId !== posterValidationRequest.current) return;
+    setErrorPoster(mensajeError);
+  }
 
   useEffect(() => {
     if (!archivoPoster) {
@@ -1438,6 +1459,7 @@ export function EditarEventoConSubeventos() {
         generalesGuardados = true;
         setDatosGeneralesIniciales(datosGenerales);
         setArchivoPoster(null);
+        setErrorPoster(null);
       }
 
       const alcanceFinal =
@@ -1578,9 +1600,12 @@ export function EditarEventoConSubeventos() {
       !datosGenerales.nombre.trim() ||
       datosGenerales.nombre.trim().length > 150 ||
       !datosGenerales.descripcion.trim() ||
+      datosGenerales.descripcion.trim().length < 10 ||
       datosGenerales.descripcion.trim().length > 500 ||
       !datosGenerales.justificacion.trim() ||
-      datosGenerales.justificacion.trim().length > 500,
+      datosGenerales.justificacion.trim().length < 10 ||
+      datosGenerales.justificacion.trim().length > 500 ||
+      Boolean(errorPoster),
     );
 
     if (hayErroresGenerales || hayErroresActividades) {
@@ -1753,6 +1778,7 @@ export function EditarEventoConSubeventos() {
         <form
           data-editar-evento-subeventos
           onSubmit={manejarEnvio}
+          noValidate
           className="w-full min-w-0 space-y-8"
         >
           <fieldset
@@ -1768,16 +1794,21 @@ export function EditarEventoConSubeventos() {
                   <FormField
                     className="!font-bold !text-black"
                     label="Banner del evento"
+                    htmlFor="campoPoster"
                     tooltip={TOOLTIP_BANNER_EVENTO}
-                    mensajeAyuda="Resolución: 2048 x 1152"
+                    mensajeAyuda={BANNER_HELP_TEXT}
+                    errorMessage={errorPoster ?? undefined}
                   >
                     <InputFile
                       id="campoPoster"
-                      accept=".jpg"
+                      accept=".jpg,.jpeg,.png"
+                      hasError={Boolean(errorPoster)}
                       disabled={guardando}
                       className=""
                       onChange={(event) =>
-                        setArchivoPoster(event.currentTarget.files?.[0] ?? null)
+                        void manejarCambioPoster(
+                          event.currentTarget.files?.[0] ?? null,
+                        )
                       }
                     />
                   </FormField>
@@ -1856,25 +1887,32 @@ export function EditarEventoConSubeventos() {
               <div id="contenedorDescripcion" className="relative">
                 <FormField
                   label="Descripción del evento"
+                  htmlFor="campoDescripcion"
                   className="!font-bold !text-black"
                   editable
+                  mensajeAyuda="Máximo 500 caracteres y mínimo 10 caracteres"
                   errorMessage={
                     intentoGuardar && !datosGenerales.descripcion.trim()
                       ? "La descripción es obligatoria"
-                      : datosGenerales.descripcion.trim().length >= 500
-                        ? "La descripción no puede exceder los 500 caracteres"
-                        : ""
+                      : intentoGuardar &&
+                          datosGenerales.descripcion.trim().length < 10
+                        ? "La descripción debe tener al menos 10 caracteres"
+                        : datosGenerales.descripcion.trim().length > 500
+                          ? "La descripción no puede exceder los 500 caracteres"
+                          : ""
                   }
                 >
                   <TextArea
+                    id="campoDescripcion"
                     value={datosGenerales.descripcion}
                     maxLength={500}
                     className="resize-none"
-                    hasError={
-                      Boolean(
-                        intentoGuardar && !datosGenerales.descripcion.trim(),
-                      ) || datosGenerales.descripcion.trim().length >= 500
-                    }
+                    hasError={Boolean(
+                      (intentoGuardar &&
+                        (!datosGenerales.descripcion.trim() ||
+                          datosGenerales.descripcion.trim().length < 10)) ||
+                      datosGenerales.descripcion.trim().length > 500,
+                    )}
                     onChange={(event) =>
                       setDatosGenerales({
                         ...datosGenerales,
@@ -1888,25 +1926,32 @@ export function EditarEventoConSubeventos() {
               <div id="contenedorJustificacion" className="relative">
                 <FormField
                   label="Beneficio politécnico"
+                  htmlFor="campoJustificacion"
                   className="!font-bold !text-black"
                   editable
+                  mensajeAyuda="Máximo 500 caracteres y mínimo 10 caracteres"
                   errorMessage={
                     intentoGuardar && !datosGenerales.justificacion.trim()
                       ? "La justificación debe ser obligatoria"
-                      : datosGenerales.justificacion.trim().length >= 500
-                        ? "La justificación no puede exceder los 500 caracteres"
-                        : undefined
+                      : intentoGuardar &&
+                          datosGenerales.justificacion.trim().length < 10
+                        ? "La justificación debe tener al menos 10 caracteres"
+                        : datosGenerales.justificacion.trim().length > 500
+                          ? "La justificación no puede exceder los 500 caracteres"
+                          : undefined
                   }
                 >
                   <TextArea
+                    id="campoJustificacion"
                     value={datosGenerales.justificacion}
                     maxLength={500}
                     className="resize-none"
-                    hasError={
-                      Boolean(
-                        intentoGuardar && !datosGenerales.justificacion.trim(),
-                      ) || datosGenerales.justificacion.trim().length >= 500
-                    }
+                    hasError={Boolean(
+                      (intentoGuardar &&
+                        (!datosGenerales.justificacion.trim() ||
+                          datosGenerales.justificacion.trim().length < 10)) ||
+                      datosGenerales.justificacion.trim().length > 500,
+                    )}
                     onChange={(event) =>
                       setDatosGenerales({
                         ...datosGenerales,
@@ -1951,9 +1996,15 @@ export function EditarEventoConSubeventos() {
             )}
 
             <div id="contenedorLogistica" className="space-y-7 pt-2">
-              <h3 className="text-lg font-bold sm:text-xl md:text-2xl">
-                Personal de logística del evento
-              </h3>
+              <div className="inline-flex items-center gap-1">
+                <h3 className="text-lg font-bold sm:text-xl md:text-2xl">
+                  Personal de logística del evento
+                </h3>
+                <InfoTooltip
+                  ariaLabel="Información sobre personal de logística"
+                  content={TOOLTIP_PERSONAL_LOGISTICA}
+                />
+              </div>
               {personalLogistica.length > 0 ? (
                 <div className="w-full max-w-full overflow-x-auto rounded-md border border-gray-200 shadow-sm lg:w-150">
                   <Table

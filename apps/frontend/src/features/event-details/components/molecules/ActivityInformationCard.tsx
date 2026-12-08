@@ -13,6 +13,11 @@ import type { EventActivityViewModel } from "../../types/eventDetails.types";
 import { getAuthPathWithReturnUrl } from "../../utils/eventReturnUrl";
 import { formatEventDate } from "../../utils/formatEventDate";
 import { Badge } from "../../../../components/atoms/Badge/Badge";
+import { InfoTooltip } from "../../../../components/atoms/InfoTooltip/InfoTooltip";
+import {
+  TOOLTIP_AFORO_ASISTENTE,
+  TOOLTIP_RECINTO_ASISTENTE,
+} from "../../../../components/molecules/EventoTooltipsContent";
 
 interface ActivityInformationCardProps {
   activity: EventActivityViewModel;
@@ -107,6 +112,7 @@ export function ActivityInformationCard({
             <ModalidadAccesoHelp
               idModalidadAcceso={activity.idModalidadAcceso}
               embedded
+              hideTitle
             />
           </div>
         </details>
@@ -123,7 +129,23 @@ export function ActivityInformationCard({
               className="absolute left-0 top-0 text-eventos-secondary"
               aria-hidden="true"
             />
-            <dt className="inline font-semibold">{label}:</dt>{" "}
+            <dt className="inline font-semibold">
+              {label}:
+              {label === "Espacio" && (
+                <InfoTooltip
+                  content={TOOLTIP_RECINTO_ASISTENTE}
+                  ariaLabel="Qué es el espacio o recinto"
+                  className="mx-1 align-middle"
+                />
+              )}
+              {label === "Cupos restantes" && (
+                <InfoTooltip
+                  content={TOOLTIP_AFORO_ASISTENTE}
+                  ariaLabel="Qué significan los cupos y el aforo"
+                  className="mx-1 align-middle"
+                />
+              )}
+            </dt>{" "}
             <dd className="inline break-words">{value}</dd>
           </div>
         ))}

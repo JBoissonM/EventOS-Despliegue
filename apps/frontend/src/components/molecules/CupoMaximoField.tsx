@@ -1,4 +1,8 @@
-import { ModalidadAcceso, permiteCupoConfigurable } from "@eventos/shared";
+import {
+  ModalidadAcceso,
+  permiteCupoConfigurable,
+  validarCupoMaximo,
+} from "@eventos/shared";
 import { Input } from "../atoms/Input/Input";
 import { FormField } from "./FormField";
 
@@ -67,8 +71,18 @@ export function CupoMaximoField({
       : esLibre
         ? "En Acceso libre no aplica límite de registros digitales."
         : esConfigurable && aforoRecinto && aforoRecinto > 0
-          ? `Aforo físico del recinto: ${aforoRecinto} lugares. Puedes reducir el cupo si tu actividad lo requiere. Pero debes tener al menos 5 asistentes`
+          ? `Aforo del recinto: ${aforoRecinto} lugares.\nPuedes reducir el cupo si tu actividad lo requiere (mínimo 5 asistentes).`
           : undefined;
+
+  const errorInmediato =
+    esConfigurable && valorMostrado.trim() !== ""
+      ? validarCupoMaximo(
+          Number(valorMostrado),
+          aforoRecinto ?? 0,
+          idModalidadAcceso,
+        )
+      : null;
+  const mensajeErrorActivo = errorMessage ?? errorInmediato ?? undefined;
 
   return (
     <FormField
@@ -78,12 +92,12 @@ export function CupoMaximoField({
       readOnly={readOnly}
       required={required && esConfigurable}
       mensajeAyuda={mensajeAyuda}
-      errorMessage={errorMessage}
+      errorMessage={mensajeErrorActivo}
     >
       <Input
         id={id}
         type={esConfigurable ? "number" : "text"}
-        min={esConfigurable ? 5 : undefined}
+        min={esConfigurable ? 1 : undefined}
         max={
           esConfigurable && aforoRecinto && aforoRecinto > 0
             ? aforoRecinto
@@ -94,7 +108,7 @@ export function CupoMaximoField({
         placeholder={placeholder}
         value={valorMostrado}
         disabled={readOnly || disabled || !esConfigurable}
-        hasError={hasError}
+        hasError={hasError || Boolean(mensajeErrorActivo)}
         onChange={(e) => {
           const nuevoValor = e.currentTarget.value;
           if (esConfigurable && !SOLO_DIGITOS_REGEX.test(nuevoValor)) {

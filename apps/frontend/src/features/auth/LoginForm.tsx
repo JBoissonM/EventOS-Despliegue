@@ -1,3 +1,4 @@
+import { Info } from "lucide-react";
 import { FieldMessage } from "../../components/atoms/FieldMessage/FieldMessage";
 import { Input } from "../../components/atoms/Input/Input";
 import { Button } from "../../components/atoms/Button/Button";
@@ -100,6 +101,15 @@ export function LoginForm() {
           <TextLink to={getAuthPathWithReturnUrl("/registro", returnPath)} className="text-sky-500 hover:text-sky-600 font-merriweather font-semibold text-[16px]">
             ¿No tienes cuenta? Regístrate
           </TextLink>
+        </div>
+        <div
+          role="note"
+          className="mt-2 flex items-start gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs leading-relaxed text-gray-700 font-merriweather"
+        >
+          <Info size={16} className="mt-0.5 shrink-0 text-eventos-secondary" aria-hidden="true" />
+          <p>
+            <strong className="text-gray-900">Sesión única activa:</strong> Por seguridad, si inicias sesión con esta misma cuenta en otro dispositivo o navegador, tu sesión anterior se cerrará automáticamente.
+          </p>
         </div>
       </form>
 

@@ -28,6 +28,7 @@ import { apiRequest } from "../../lib/apiClient";
 import { Badge } from "../../components/atoms/Badge/Badge";
 import { ModalidadAccesoHelp } from "../../components/molecules/ModalidadAccesoHelp";
 import { PageHeader } from "../../components/organisms/PageHeader/PageHeader";
+import { TOOLTIP_PERSONAL_LOGISTICA } from "../../components/molecules/EventoTooltipsContent";
 import { EnlaceInvitacionSubevento } from "./components/EnlaceInvitacionSubevento";
 
 type TablaPonente = {
@@ -685,9 +686,15 @@ export function AdministracionEvento() {
 
                 <div id="contenedorLogistica">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-xl font-bold sm:text-2xl">
-                      Personal de logística
-                    </h2>
+                    <div className="inline-flex items-center gap-1">
+                      <h2 className="text-xl font-bold sm:text-2xl">
+                        Personal de logística
+                      </h2>
+                      <InfoTooltip
+                        ariaLabel="Información sobre personal de logística"
+                        content={TOOLTIP_PERSONAL_LOGISTICA}
+                      />
+                    </div>
                     {puedeModificarEvento && (
                       <button
                         type="button"

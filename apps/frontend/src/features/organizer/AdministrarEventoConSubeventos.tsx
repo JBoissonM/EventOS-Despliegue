@@ -21,6 +21,8 @@ import {
 } from "./components/OrganizerSubeventCard";
 import { Badge } from "../../components/atoms/Badge/Badge";
 import { PageHeader } from "../../components/organisms/PageHeader/PageHeader";
+import { InfoTooltip } from "../../components/atoms/InfoTooltip/InfoTooltip";
+import { TOOLTIP_PERSONAL_LOGISTICA } from "../../components/molecules/EventoTooltipsContent";
 import { EnlaceInvitacionSubevento } from "./components/EnlaceInvitacionSubevento";
 
 interface EventoSubeventosVista {
@@ -473,9 +475,15 @@ export function AdministracionEventoConSubeventos() {
           </div>
 
           <div className="space-y-4">
-            <h2 className="text-xl font-bold sm:text-2xl">
-              Personal de logística del evento
-            </h2>
+            <div className="inline-flex items-center gap-1">
+              <h2 className="text-xl font-bold sm:text-2xl">
+                Personal de logística del evento
+              </h2>
+              <InfoTooltip
+                ariaLabel="Información sobre personal de logística"
+                content={TOOLTIP_PERSONAL_LOGISTICA}
+              />
+            </div>
             {datosEvento.personalLogistica.length > 0 ? (
               <div
                 id="contenedorLogistica"
