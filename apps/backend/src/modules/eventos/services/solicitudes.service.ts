@@ -1123,6 +1123,21 @@ export class SolicitudesService {
       );
     }
 
+    const subeventos = await this.subEventoRepository.find({
+      where: { idEvento },
+      relations: { recinto: true },
+    });
+    const recintoInhabilitado = subeventos.find(
+      (sub) =>
+        sub.recinto &&
+        sub.recinto.idEstadoRecinto !== EstadoRecinto.HABILITADO,
+    );
+    if (recintoInhabilitado?.recinto) {
+      throw new ConflictException(
+        `No se puede aprobar la solicitud porque el recinto "${recintoInhabilitado.recinto.nombre}" se encuentra inhabilitado o en mantenimiento.`,
+      );
+    }
+
     await this.eventoRepository.update(idEvento, {
       idEstadoEvento: EstadoEvento.ACEPTADO,
       fechaAprobacion: new Date(),
@@ -1132,7 +1147,6 @@ export class SolicitudesService {
       { estado: EstadoSubEvento.ACEPTADO },
     );
 
-    const subeventos = await this.subEventoRepository.findBy({ idEvento });
     for (const sub of subeventos) {
       await this.bitacoraEventoRepository.save({
         idEvento,

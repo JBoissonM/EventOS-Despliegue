@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
   AlcanceEvento,
   EstadoEvento,
+  EstadoRecinto,
   EstadoSubEvento,
   ModalidadAcceso,
   RecintoId,
@@ -341,6 +342,16 @@ describe('SolicitudesService - fechaAprobacion y orden de aprobadas', () => {
       {} as any,
       {
         update: async () => {},
+        find: async () => [
+          {
+            idSubEvento: 101,
+            recinto: {
+              idRecinto: RecintoId.SALA_14,
+              nombre: 'Sala 14',
+              idEstadoRecinto: EstadoRecinto.HABILITADO,
+            },
+          },
+        ],
         findBy: async () => [{ idSubEvento: 101 }],
       } as any,
       {
@@ -361,6 +372,53 @@ describe('SolicitudesService - fechaAprobacion y orden de aprobadas', () => {
     expect(updatesEvento[0].id).toBe(42);
     expect(updatesEvento[0].payload.idEstadoEvento).toBe(EstadoEvento.ACEPTADO);
     expect(updatesEvento[0].payload.fechaAprobacion).toBeInstanceOf(Date);
+  });
+
+  it('rechaza aprobar una solicitud pendiente si algún recinto asignado está inhabilitado', async () => {
+    const updatesEvento: Array<{ id: number; payload: Record<string, any> }> =
+      [];
+
+    const service = new SolicitudesService(
+      {
+        findOneBy: async () => ({
+          idEvento: 43,
+          idEstadoEvento: EstadoEvento.ENPROCESO,
+          idOrganizador: 7,
+        }),
+        update: async (id: number, payload: Record<string, any>) => {
+          updatesEvento.push({ id, payload });
+        },
+      } as any,
+      {} as any,
+      {
+        update: async () => {},
+        find: async () => [
+          {
+            idSubEvento: 102,
+            recinto: {
+              idRecinto: RecintoId.SALA_14,
+              nombre: 'Sala 14',
+              idEstadoRecinto: EstadoRecinto.INHABILITADO,
+            },
+          },
+        ],
+      } as any,
+      {
+        save: async () => {},
+      } as any,
+      {
+        findOne: async () => null,
+      } as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    );
+
+    await expect(service.aprobarSolicitud(43, 1)).rejects.toThrow(
+      /se encuentra inhabilitado o en mantenimiento/,
+    );
+    expect(updatesEvento).toHaveLength(0);
   });
 
   it('asigna fechaAprobacion en autoaprobación y la omite en solicitudes pendientes', async () => {
@@ -722,6 +780,16 @@ describe('SolicitudesService - notificaciones por correo de dictamen', () => {
       } as any,
       {
         update: async () => {},
+        find: async () => [
+          {
+            idSubEvento: 101,
+            recinto: {
+              idRecinto: RecintoId.SALA_14,
+              nombre: 'Sala 14',
+              idEstadoRecinto: EstadoRecinto.HABILITADO,
+            },
+          },
+        ],
         findBy: async () => [{ idSubEvento: 101 }],
       } as any,
       {
