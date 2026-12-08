@@ -697,3 +697,182 @@ describe('SolicitudesService - depurarSolicitudesVencidas', () => {
     expect(queriesEjecutadas[1]).not.toContain('SKIP LOCKED');
   });
 });
+
+describe('SolicitudesService - notificaciones por correo de dictamen', () => {
+  const crearServicioParaDictamen = (opts: {
+    evento: Record<string, any>;
+    solicitudPendiente?: Record<string, any> | null;
+    notificaciones: any[];
+  }) => {
+    const service = new SolicitudesService(
+      {
+        findOneBy: async () => opts.evento,
+        update: async () => {},
+      } as any,
+      {
+        findOneBy: async ({ idUsuario }: { idUsuario: number }) =>
+          idUsuario === opts.evento.idOrganizador
+            ? {
+                idUsuario,
+                correo: 'organizador@ipn.mx',
+                nombre: 'Ana',
+                apellidoPa: 'López',
+              }
+            : null,
+      } as any,
+      {
+        update: async () => {},
+        findBy: async () => [{ idSubEvento: 101 }],
+      } as any,
+      {
+        save: async () => {},
+      } as any,
+      {
+        findOne: async () => opts.solicitudPendiente ?? null,
+      } as any,
+      {} as any,
+      {} as any,
+      {
+        transaction: async (cb: (m: any) => Promise<void>) =>
+          cb({
+            update: async () => {},
+            save: async () => {},
+          }),
+      } as any,
+      {
+        enviarNotificacionDictamenSolicitud: async (payload: any) => {
+          opts.notificaciones.push(payload);
+        },
+      } as any,
+    );
+
+    (service as any).depurarSolicitudesVencidas = async () => 0;
+    (service as any).aplicarModificacionLogisticaDirecta = async () => {};
+    (service as any).recalcularUrgenciaEvento = async () => [
+      { idSubEvento: 101 },
+    ];
+
+    return service;
+  };
+
+  it('envía correo al organizador al aprobar una solicitud nueva', async () => {
+    const notificaciones: any[] = [];
+    const service = crearServicioParaDictamen({
+      evento: {
+        idEvento: 10,
+        nombre: 'Congreso IA',
+        idEstadoEvento: EstadoEvento.ENPROCESO,
+        idOrganizador: 5,
+      },
+      notificaciones,
+    });
+
+    await service.aprobarSolicitud(10, 1);
+    await Promise.resolve();
+
+    expect(notificaciones).toHaveLength(1);
+    expect(notificaciones[0]).toMatchObject({
+      destinatario: 'organizador@ipn.mx',
+      nombreDestinatario: 'Ana López',
+      idEvento: 10,
+      nombreEvento: 'Congreso IA',
+      dictamen: 'aprobada',
+      tipo: 'nueva',
+    });
+  });
+
+  it('envía correo al organizador al aprobar una solicitud de modificación', async () => {
+    const notificaciones: any[] = [];
+    const service = crearServicioParaDictamen({
+      evento: {
+        idEvento: 11,
+        nombre: 'Taller Redes',
+        idEstadoEvento: EstadoEvento.ACEPTADO,
+        idOrganizador: 6,
+      },
+      solicitudPendiente: {
+        idSolicitudModificacion: 88,
+        subeventosPropuestos: [],
+        motivoModificacion: 'Cambio de sala',
+      },
+      notificaciones,
+    });
+
+    await service.aprobarSolicitud(11, 1);
+    await Promise.resolve();
+
+    expect(notificaciones).toHaveLength(1);
+    expect(notificaciones[0]).toMatchObject({
+      destinatario: 'organizador@ipn.mx',
+      idEvento: 11,
+      nombreEvento: 'Taller Redes',
+      dictamen: 'aprobada',
+      tipo: 'modificacion',
+    });
+  });
+
+  it('envía correo con motivo al rechazar una solicitud nueva', async () => {
+    const notificaciones: any[] = [];
+    const service = crearServicioParaDictamen({
+      evento: {
+        idEvento: 12,
+        nombre: 'Hackathon ESCOM',
+        idEstadoEvento: EstadoEvento.ENPROCESO,
+        idOrganizador: 7,
+      },
+      notificaciones,
+    });
+
+    await service.rechazarSolicitud(
+      12,
+      1,
+      'Falta de disponibilidad del recinto en la fecha u horario solicitado',
+    );
+    await Promise.resolve();
+
+    expect(notificaciones).toHaveLength(1);
+    expect(notificaciones[0]).toMatchObject({
+      destinatario: 'organizador@ipn.mx',
+      idEvento: 12,
+      nombreEvento: 'Hackathon ESCOM',
+      dictamen: 'rechazada',
+      tipo: 'nueva',
+      motivoRechazo:
+        'Falta de disponibilidad del recinto en la fecha u horario solicitado',
+    });
+  });
+
+  it('envía correo con motivo al rechazar una solicitud de modificación', async () => {
+    const notificaciones: any[] = [];
+    const service = crearServicioParaDictamen({
+      evento: {
+        idEvento: 13,
+        nombre: 'Seminario Web',
+        idEstadoEvento: EstadoEvento.ACEPTADO,
+        idOrganizador: 8,
+      },
+      solicitudPendiente: {
+        idSolicitudModificacion: 99,
+      },
+      notificaciones,
+    });
+
+    await service.rechazarSolicitud(
+      13,
+      1,
+      'Aforo o modalidad de acceso incompatible con el recinto solicitado',
+    );
+    await Promise.resolve();
+
+    expect(notificaciones).toHaveLength(1);
+    expect(notificaciones[0]).toMatchObject({
+      destinatario: 'organizador@ipn.mx',
+      idEvento: 13,
+      nombreEvento: 'Seminario Web',
+      dictamen: 'rechazada',
+      tipo: 'modificacion',
+      motivoRechazo:
+        'Aforo o modalidad de acceso incompatible con el recinto solicitado',
+    });
+  });
+});

@@ -1005,4 +1005,86 @@ export class MailService {
       `aviso de solicitud vencida (${datos.tipo})`,
     );
   }
+
+  /** Envía al organizador el dictamen (aprobación o rechazo) de su solicitud de evento o modificación. */
+  async enviarNotificacionDictamenSolicitud(datos: {
+    destinatario: string;
+    nombreDestinatario: string;
+    idEvento: number;
+    nombreEvento: string;
+    dictamen: 'aprobada' | 'rechazada';
+    tipo: 'nueva' | 'modificacion';
+    motivoRechazo?: string | null;
+  }): Promise<void> {
+    const nombreDestinatario = this.escaparHtml(
+      datos.nombreDestinatario || 'Organizador',
+    );
+    const nombreEvento = this.escaparHtml(datos.nombreEvento);
+    const esAprobada = datos.dictamen === 'aprobada';
+    const esModificacion = datos.tipo === 'modificacion';
+
+    const encabezado = esAprobada
+      ? esModificacion
+        ? 'Modificación de Evento Aprobada - EventOS'
+        : 'Solicitud de Evento Aprobada - EventOS'
+      : esModificacion
+        ? 'Modificación de Evento Rechazada - EventOS'
+        : 'Solicitud de Evento Rechazada - EventOS';
+
+    const asunto = esAprobada
+      ? esModificacion
+        ? `Modificación aprobada: ${datos.nombreEvento} - EventOS`
+        : `Solicitud aprobada: ${datos.nombreEvento} - EventOS`
+      : esModificacion
+        ? `Modificación rechazada: ${datos.nombreEvento} - EventOS`
+        : `Solicitud rechazada: ${datos.nombreEvento} - EventOS`;
+
+    const mensajePrincipal = esAprobada
+      ? esModificacion
+        ? `Te informamos que Subdirección de Servicios Educativos ha <strong>aprobado</strong> tu solicitud de modificación logística para el evento <strong>${nombreEvento}</strong>. Los cambios ya fueron aplicados y se encuentran vigentes en la plataforma.`
+        : `Te informamos que Subdirección de Servicios Educativos ha <strong>aprobado</strong> tu solicitud para el evento <strong>${nombreEvento}</strong>. Tu evento ya se encuentra autorizado y publicado en la plataforma.`
+      : esModificacion
+        ? `Te informamos que Subdirección de Servicios Educativos ha <strong>rechazado</strong> tu solicitud de modificación logística para el evento <strong>${nombreEvento}</strong>. Tu evento conserva intacta su programación y configuración original vigente.`
+        : `Te informamos que Subdirección de Servicios Educativos ha <strong>rechazado</strong> tu solicitud para el evento <strong>${nombreEvento}</strong>, por lo que los espacios solicitados fueron liberados.`;
+
+    const motivoLimpio = datos.motivoRechazo?.trim();
+    const bloqueMotivoHtml =
+      !esAprobada && motivoLimpio
+        ? `
+          <div style="margin-top: 20px; padding: 12px 14px; background-color: #fef2f2; border-left: 4px solid #dc2626; border-radius: 4px; font-size: 14px; color: #991b1b; line-height: 1.5;">
+            <strong>Motivo del rechazo:</strong><br>
+            ${this.escaparHtml(motivoLimpio).replace(/\r?\n/g, '<br>')}
+          </div>
+        `
+        : '';
+
+    const baseFrontend = (
+      process.env.FRONTEND_URL || 'http://localhost:5173'
+    ).replace(/\/+$/, '');
+    const enlaceMisEventos = `${baseFrontend}/organizador/mis-eventos`;
+
+    const cuerpoHtml = `
+      <p>Hola <strong>${nombreDestinatario}</strong>,</p>
+      <p>${mensajePrincipal}</p>
+      ${bloqueMotivoHtml}
+      <div style="text-align: center; margin: 28px 0 8px 0;">
+        <a href="${enlaceMisEventos}" style="background-color: #6b1d2f; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 14px; display: inline-block;">
+          Ir a Mis Eventos
+        </a>
+      </div>
+    `;
+
+    const html = this.construirHtmlCorreoInstitucional(
+      encabezado,
+      cuerpoHtml,
+      'Puedes consultar el estado actualizado de tus eventos en la sección "Mis Eventos" dentro de EventOS.',
+    );
+
+    await this.enviarCorreoSeguro(
+      datos.destinatario,
+      asunto,
+      html,
+      `notificación de dictamen (${datos.dictamen}, ${datos.tipo}, evento #${datos.idEvento})`,
+    );
+  }
 }
