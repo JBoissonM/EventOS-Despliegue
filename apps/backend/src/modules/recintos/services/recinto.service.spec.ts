@@ -4,6 +4,7 @@ import {
   EstadoEvento,
   EstadoRecinto,
   EstadoSubEvento,
+  ModalidadAcceso,
   RecintoId,
 } from '@eventos/shared';
 import { RecintoService } from './recinto.service';
@@ -191,5 +192,202 @@ describe('RecintoService - Cancelación y notificación al inhabilitar recinto',
     expect(result.eventosCancelados).toBe(0);
     expect(queryCalled).toBe(false);
     expect(correosEnviados).toHaveLength(0);
+  });
+
+  it('al deshabilitar un equipo con cupo menor al aforo avisa al organizador sin cancelar boletos', async () => {
+    const correosOrganizador: any[] = [];
+    const correosAsistente: any[] = [];
+    const updates: any[] = [];
+    const queries: Array<{ sql: string; params?: any[] }> = [];
+
+    const managerMock: any = {
+      findOneBy: async (entity: any) => {
+        if (entity?.name === 'EstadoEquipoEntity') {
+          return {
+            idEstadoEquipo: 10,
+            idRecinto: RecintoId.LABORATORIO_2104,
+            numeroEquipo: 4,
+            estado: true,
+          };
+        }
+        return {
+          idRecinto: RecintoId.LABORATORIO_2104,
+          nombre: 'Laboratorio 2104',
+          aforo: 3,
+          idEstadoRecinto: EstadoRecinto.HABILITADO,
+        };
+      },
+      save: async (obj: any) => obj,
+      count: async () => 2,
+      update: async (entity: any, criteria: any, payload: any) => {
+        updates.push({ entity: entity?.name, criteria, payload });
+      },
+      query: async (sql: string, params?: any[]) => {
+        queries.push({ sql, params });
+        if (sql.includes('FROM "subEvento" se')) {
+          return [
+            {
+              idSubEvento: 601,
+              idEvento: 88,
+              nombreSubEvento: 'Práctica 1',
+              nombreEvento: 'Taller Linux',
+              cupoMaximo: 2,
+              idModalidadAcceso: ModalidadAcceso.QR_GENERAL,
+              organizadorCorreo: 'org@ipn.mx',
+              organizadorNombre: 'Sofía',
+              organizadorApellidoPa: 'Ruiz',
+            },
+          ];
+        }
+        if (sql.includes('FROM "asistenteEvento" ae')) {
+          return [
+            { idBoleto: 201, idUsuario: 11, correo: 'a1@ipn.mx', nombre: 'A', apellidoPa: 'Uno' },
+            { idBoleto: 202, idUsuario: 12, correo: 'a2@ipn.mx', nombre: 'B', apellidoPa: 'Dos' },
+          ];
+        }
+        return [];
+      },
+    };
+
+    const service = new RecintoService(
+      {} as any,
+      {} as any,
+      {} as any,
+      { transaction: async (cb: (m: any) => Promise<any>) => cb(managerMock) } as any,
+      {
+        enviarNotificacionEquipoDeshabilitadoOrganizador: async (p: any) => {
+          correosOrganizador.push(p);
+        },
+        enviarNotificacionBoletoCanceladoPorFallaEquipo: async (p: any) => {
+          correosAsistente.push(p);
+        },
+      } as any,
+    );
+
+    const res = await service.cambiarEstadoEquipo(10, false, 1);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(res.aforo).toBe(2);
+    expect(res.boletosCancelados).toBe(0);
+    expect(updates).toHaveLength(0);
+    expect(queries.some((q) => q.sql.includes('UPDATE "boleto"'))).toBe(false);
+    expect(correosOrganizador).toHaveLength(1);
+    expect(correosOrganizador[0]).toMatchObject({
+      destinatario: 'org@ipn.mx',
+      numeroEquipo: 4,
+      aforoActual: 2,
+      cupoEfectivo: 2,
+      boletosCancelados: 0,
+    });
+    expect(correosAsistente).toHaveLength(0);
+  });
+
+  it('al deshabilitar un equipo con evento lleno al máximo cancela el boleto del último asistente y notifica a ambos', async () => {
+    const correosOrganizador: any[] = [];
+    const correosAsistente: any[] = [];
+    const updates: any[] = [];
+    const queries: Array<{ sql: string; params?: any[] }> = [];
+
+    const managerMock: any = {
+      findOneBy: async (entity: any) => {
+        if (entity?.name === 'EstadoEquipoEntity') {
+          return {
+            idEstadoEquipo: 11,
+            idRecinto: RecintoId.LABORATORIO_2104,
+            numeroEquipo: 7,
+            estado: true,
+          };
+        }
+        return {
+          idRecinto: RecintoId.LABORATORIO_2104,
+          nombre: 'Laboratorio 2104',
+          aforo: 3,
+          idEstadoRecinto: EstadoRecinto.HABILITADO,
+        };
+      },
+      save: async (obj: any) => obj,
+      count: async () => 2,
+      update: async (entity: any, criteria: any, payload: any) => {
+        updates.push({ entity: entity?.name, criteria, payload });
+      },
+      query: async (sql: string, params?: any[]) => {
+        queries.push({ sql, params });
+        if (sql.includes('FROM "subEvento" se')) {
+          return [
+            {
+              idSubEvento: 602,
+              idEvento: 89,
+              nombreSubEvento: 'Sesión Lab',
+              nombreEvento: 'Curso Docker',
+              cupoMaximo: 3,
+              idModalidadAcceso: ModalidadAcceso.QR_GENERAL,
+              organizadorCorreo: 'org2@ipn.mx',
+              organizadorNombre: 'Carlos',
+              organizadorApellidoPa: 'Méndez',
+            },
+          ];
+        }
+        if (sql.includes('FROM "asistenteEvento" ae')) {
+          return [
+            { idBoleto: 301, idUsuario: 21, correo: 'primero@ipn.mx', nombre: 'Primero', apellidoPa: 'A' },
+            { idBoleto: 302, idUsuario: 22, correo: 'segundo@ipn.mx', nombre: 'Segundo', apellidoPa: 'B' },
+            { idBoleto: 303, idUsuario: 23, correo: 'ultimo@ipn.mx', nombre: 'Último', apellidoPa: 'C' },
+          ];
+        }
+        return [];
+      },
+    };
+
+    const service = new RecintoService(
+      {} as any,
+      {} as any,
+      {} as any,
+      { transaction: async (cb: (m: any) => Promise<any>) => cb(managerMock) } as any,
+      {
+        enviarNotificacionEquipoDeshabilitadoOrganizador: async (p: any) => {
+          correosOrganizador.push(p);
+        },
+        enviarNotificacionBoletoCanceladoPorFallaEquipo: async (p: any) => {
+          correosAsistente.push(p);
+        },
+      } as any,
+    );
+
+    const res = await service.cambiarEstadoEquipo(11, false, 1);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(res.aforo).toBe(2);
+    expect(res.boletosCancelados).toBe(1);
+    expect(updates).toContainEqual({
+      entity: 'SubEventoEntity',
+      criteria: { idSubEvento: 602 },
+      payload: { cupoMaximo: 2 },
+    });
+    expect(
+      queries.some(
+        (q) =>
+          q.sql.includes('UPDATE "boleto"') &&
+          q.params?.[0] === EstadoBoleto.CANCELADO &&
+          Array.isArray(q.params?.[1]) &&
+          q.params[1].length === 1 &&
+          q.params[1][0] === 303,
+      ),
+    ).toBe(true);
+    expect(correosOrganizador).toHaveLength(1);
+    expect(correosOrganizador[0]).toMatchObject({
+      destinatario: 'org2@ipn.mx',
+      numeroEquipo: 7,
+      aforoActual: 2,
+      cupoEfectivo: 2,
+      boletosCancelados: 1,
+    });
+    expect(correosAsistente).toHaveLength(1);
+    expect(correosAsistente[0]).toMatchObject({
+      destinatario: 'ultimo@ipn.mx',
+      nombreEvento: 'Curso Docker',
+      nombreRecinto: 'Laboratorio 2104',
+    });
   });
 });

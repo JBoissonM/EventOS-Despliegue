@@ -925,6 +925,121 @@ export class MailService {
     }
   }
 
+  /** Avisa al organizador cuando se deshabilita un equipo en el laboratorio asignado a su evento activo. */
+  async enviarNotificacionEquipoDeshabilitadoOrganizador(datos: {
+    destinatario: string;
+    nombreDestinatario: string;
+    nombreEvento: string;
+    nombreSubEvento: string;
+    nombreRecinto: string;
+    numeroEquipo: number;
+    aforoActual: number;
+    cupoEfectivo: number;
+    boletosCancelados: number;
+  }): Promise<void> {
+    const nombreDestinatario = this.escaparHtml(datos.nombreDestinatario || 'Organizador');
+    const nombreEvento = this.escaparHtml(datos.nombreEvento);
+    const nombreSubEvento = this.escaparHtml(datos.nombreSubEvento);
+    const nombreRecinto = this.escaparHtml(datos.nombreRecinto);
+
+    const detalleBoletos =
+      datos.boletosCancelados > 0
+        ? `Debido a que tu evento ya se encontraba al límite de cupo, se cancelaron automáticamente <strong>${datos.boletosCancelados}</strong> boleto(s) correspondiente(s) a los últimos asistentes registrados, quienes ya fueron notificados por correo electrónico.`
+        : 'Tus asistentes registrados actuales no se vieron afectados.';
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+        <div style="background-color: #6b1d2f; color: #ffffff; padding: 20px; text-align: center;">
+          <h2 style="margin: 0;">Aviso de Equipo Deshabilitado - EventOS</h2>
+        </div>
+
+        <div style="padding: 24px; color: #334155;">
+          <p>Hola <strong>${nombreDestinatario}</strong>,</p>
+          <p>Te informamos que el equipo <strong>#${datos.numeroEquipo}</strong> del recinto <strong>${nombreRecinto}</strong>, asignado a tu evento <strong>${nombreEvento}</strong> (${nombreSubEvento}), ha sido deshabilitado por la administración.</p>
+
+          <div style="margin-top: 16px; padding: 12px 14px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; color: #334155; line-height: 1.6;">
+            <strong>Aforo disponible actual del laboratorio:</strong> ${datos.aforoActual} equipo(s)<br>
+            <strong>Cupo efectivo vigente de tu actividad:</strong> ${datos.cupoEfectivo} lugar(es)<br>
+            <strong>Impacto en boletos:</strong> ${detalleBoletos}
+          </div>
+
+          <p style="font-size: 12px; color: #64748b; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 12px;">
+            Puedes revisar el estado actualizado de tu evento en la sección "Mis Eventos" dentro de EventOS.
+          </p>
+        </div>
+      </div>
+    `;
+
+    try {
+      await this.transporter.sendMail({
+        from: process.env.SMTP_FROM || process.env.SMTP_USER,
+        to: datos.destinatario,
+        subject: `Equipo deshabilitado en ${datos.nombreRecinto} (${datos.nombreEvento}) - EventOS`,
+        html,
+      });
+      this.logger.log(
+        `Aviso de equipo deshabilitado enviado al organizador ${datos.destinatario}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Fallo al enviar aviso de equipo deshabilitado al organizador ${datos.destinatario}`,
+        error,
+      );
+    }
+  }
+
+  /** Avisa al último asistente cuyo boleto se canceló por reducción de cupo tras falla de equipo en laboratorio. */
+  async enviarNotificacionBoletoCanceladoPorFallaEquipo(datos: {
+    destinatario: string;
+    nombreDestinatario: string;
+    nombreEvento: string;
+    nombreSubEvento: string;
+    nombreRecinto: string;
+  }): Promise<void> {
+    const nombreDestinatario = this.escaparHtml(datos.nombreDestinatario || 'Usuario');
+    const nombreEvento = this.escaparHtml(datos.nombreEvento);
+    const nombreSubEvento = this.escaparHtml(datos.nombreSubEvento);
+    const nombreRecinto = this.escaparHtml(datos.nombreRecinto);
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+        <div style="background-color: #6b1d2f; color: #ffffff; padding: 20px; text-align: center;">
+          <h2 style="margin: 0;">Boleto Cancelado por Ajuste de Cupo - EventOS</h2>
+        </div>
+
+        <div style="padding: 24px; color: #334155;">
+          <p>Hola <strong>${nombreDestinatario}</strong>,</p>
+          <p>Lamentamos informarte que debido a una falla en un equipo de cómputo en <strong>${nombreRecinto}</strong>, el cupo disponible para el evento <strong>${nombreEvento}</strong> (${nombreSubEvento}) se vio afectado y ya no cuenta con espacio disponible para tu reservación.</p>
+
+          <div style="margin-top: 16px; padding: 12px 14px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; color: #334155; line-height: 1.5;">
+            <strong>Motivo:</strong> Reducción de aforo por falla de equipo en el laboratorio asignado. Tu boleto quedó cancelado automáticamente siguiendo el orden de registro.
+          </div>
+
+          <p style="font-size: 12px; color: #64748b; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 12px;">
+            Puedes consultar el estado de tus reservaciones en "Mis Boletos" o explorar otros eventos disponibles en EventOS.
+          </p>
+        </div>
+      </div>
+    `;
+
+    try {
+      await this.transporter.sendMail({
+        from: process.env.SMTP_FROM || process.env.SMTP_USER,
+        to: datos.destinatario,
+        subject: `Tu boleto fue cancelado por falla en equipo: ${datos.nombreEvento} - EventOS`,
+        html,
+      });
+      this.logger.log(
+        `Aviso de boleto cancelado por falla de equipo enviado a ${datos.destinatario}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Fallo al enviar aviso de boleto cancelado por falla de equipo a ${datos.destinatario}`,
+        error,
+      );
+    }
+  }
+
   async enviarCorreoVerificacionAprobada(datos: {
     destinatario: string;
     nombreUsuario: string;
