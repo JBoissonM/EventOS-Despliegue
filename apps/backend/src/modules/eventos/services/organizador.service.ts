@@ -37,6 +37,7 @@ import { SubEventoEntity } from '../entities/subevento.entity';
 import { SolicitudModificacionEntity } from '../entities/solicitudModificacion.entity';
 import { InvitacionEventoEntity } from '../entities/invitacionEvento.entity';
 import { UsuarioEntity } from '../../auth/entities/usuario.entity';
+import { getJwtSecret } from '../../auth/jwt-secret.util';
 import { SolicitudesService } from './solicitudes.service';
 import { ModificarLogisticaDto } from '../dto/modificarLogistica.dto';
 import { ActualizarInfoGeneralDto } from '../dto/actualizarInfoGeneral.dto';
@@ -1178,7 +1179,7 @@ export class OrganizadorService {
         },
         {
           expiresIn: '48h',
-          secret: process.env.JWT_PASS || 'clave_secreta',
+          secret: getJwtSecret(),
         },
       );
 
@@ -1446,7 +1447,7 @@ export class OrganizadorService {
             },
             {
               expiresIn: '48h',
-              secret: process.env.JWT_PASS || 'clave_secreta',
+              secret: getJwtSecret(),
             },
           );
           const enlaceRegistro = `${frontendBaseUrl}/registro?token=${encodeURIComponent(token)}`;
@@ -1879,7 +1880,7 @@ export class OrganizadorService {
     };
     const token = this.jwtService.sign(payload, {
       expiresIn: '48h',
-      secret: process.env.JWT_PASS || 'clave_secreta',
+      secret: getJwtSecret(),
     });
 
     registrarInvitacionPendiente(correo, idEvento, 'INVITACION_LOGISTICA');
