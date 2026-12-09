@@ -14,7 +14,9 @@ import { User, UserCheck, Clock } from "lucide-react";
 
 export function ListaVerificaciones() {
   const navigate = useNavigate();
-  const [solicitudes, setSolicitudes] = useState<SolicitudVerificacionItem[]>([]);
+  const [solicitudes, setSolicitudes] = useState<SolicitudVerificacionItem[]>(
+    [],
+  );
   const [busqueda, setBusqueda] = useState("");
   const [filtroPerfil, setFiltroPerfil] = useState("");
   const [paginaActual, setPaginaActual] = useState(1);
@@ -44,7 +46,9 @@ export function ListaVerificaciones() {
       });
 
       if (!res.ok) {
-        throw new Error("No se pudieron cargar las solicitudes de verificación.");
+        throw new Error(
+          "No se pudieron cargar las solicitudes de verificación.",
+        );
       }
 
       const data = await res.json();
@@ -66,9 +70,11 @@ export function ListaVerificaciones() {
 
   const perfilesDisponibles = useMemo(
     () =>
-      [...new Set(solicitudes.map((item) => item.perfilSolicita).filter(Boolean))].sort((a, b) =>
-        a.localeCompare(b, "es"),
-      ),
+      [
+        ...new Set(
+          solicitudes.map((item) => item.perfilSolicita).filter(Boolean),
+        ),
+      ].sort((a, b) => a.localeCompare(b, "es")),
     [solicitudes],
   );
 
@@ -110,7 +116,8 @@ export function ListaVerificaciones() {
           </span>
         </div>
       ),
-      className: "px-6 py-4 text-left font-merriweather text-base font-medium text-gray-900",
+      className:
+        "px-6 py-4 text-left font-merriweather text-base font-medium text-gray-900",
     },
     {
       id: "rol",
@@ -120,7 +127,8 @@ export function ListaVerificaciones() {
           {item.perfilSolicita}
         </span>
       ),
-      className: "px-6 py-4 text-center font-merriweather text-base font-medium text-gray-900",
+      className:
+        "px-6 py-4 text-center font-merriweather text-base font-medium text-gray-900",
     },
     {
       id: "solicitud",
@@ -129,11 +137,14 @@ export function ListaVerificaciones() {
         <Button
           text="Ver solicitud"
           type="button"
-          onClick={() => navigate(`/subdireccion/verificaciones/${item.idVerificacion}`)}
+          onClick={() =>
+            navigate(`/subdireccion/verificaciones/${item.idVerificacion}`)
+          }
           className="bg-[#5F1B36] hover:bg-eventos-action-hover text-white px-5 py-2 rounded-lg text-sm shadow-sm transition-colors cursor-pointer"
         />
       ),
-      className: "px-6 py-4 text-center font-merriweather text-base font-medium text-gray-900",
+      className:
+        "px-6 py-4 text-center font-merriweather text-base font-medium text-gray-900",
     },
   ];
 
@@ -145,7 +156,10 @@ export function ListaVerificaciones() {
             <PageHeader
               title="Solicitudes de verificación"
               description="Revisa y evalúa las solicitudes pendientes de acreditación de identidad"
-              back={{ to: "/subdireccion/menu-principal", label: "Volver al menú" }}
+              back={{
+                to: "/subdireccion/menu-principal",
+                label: "Volver al menú principal",
+              }}
             />
           </div>
 

@@ -115,9 +115,9 @@ function obtenerValoresLogistica(
     propuesta?.idModalidadAcceso ?? subevento.idModalidadAcceso;
   const cupoInicial = permiteCupoConfigurable(modalidadInicial)
     ? (propuesta?.cupoMaximo ??
-        subevento.cupoMaximo ??
-        subevento.recinto?.aforo ??
-        null)
+      subevento.cupoMaximo ??
+      subevento.recinto?.aforo ??
+      null)
     : modalidadInicial === ModalidadAcceso.QR_MAPA
       ? (subevento.recinto?.aforo ?? 242)
       : null;
@@ -823,6 +823,10 @@ export function EditarEvento() {
       hayErroresGenerales ||
       (camposLogisticosModificados && hayErroresLogistica)
     ) {
+      setError(
+        "Por favor, completa o corrige los campos obligatorios resaltados para continuar.",
+      );
+      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
 
@@ -844,6 +848,7 @@ export function EditarEvento() {
             ? "Espera a que termine la consulta de disponibilidad del espacio."
             : `No se pudo comprobar la disponibilidad del espacio: ${errorAgenda}`,
         );
+        window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
       if (!confirmarMotivoLogistica && !esSubdireccion) {
@@ -863,6 +868,7 @@ export function EditarEvento() {
         }
         if (esModificacionUrgente && !motivoUrgente.trim()) {
           setError("Escribe el motivo de urgencia para continuar.");
+          window.scrollTo({ top: 0, behavior: "smooth" });
           return;
         }
         if (
@@ -872,6 +878,7 @@ export function EditarEvento() {
           setError(
             "Reduce el motivo de modificación o el de urgencia para que ambos no excedan 500 caracteres en total.",
           );
+          window.scrollTo({ top: 0, behavior: "smooth" });
           return;
         }
       }
@@ -1138,6 +1145,7 @@ export function EditarEvento() {
       } else {
         setError(detalleError);
       }
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
       setGuardando(false);
     }

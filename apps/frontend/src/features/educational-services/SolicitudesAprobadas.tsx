@@ -279,8 +279,6 @@ function ordenarSolicitudes(
       return b.idEvento - a.idEvento;
     }
 
-    const cmpUrgencia = Number(b.esUrgente) - Number(a.esUrgente);
-    if (cmpUrgencia !== 0) return cmpUrgencia;
     const cmpFecha = compararTimestamps(tsA, tsB, "desc");
     if (cmpFecha !== 0) return cmpFecha;
     return b.idEvento - a.idEvento;
@@ -558,6 +556,10 @@ export function SolicitudesAprobadas() {
             <PageHeader
               title="Solicitudes aprobadas"
               description="Consulta y administra las solicitudes aprobadas"
+              back={{
+                to: "/subdireccion/menu-principal",
+                label: "Volver al menú principal",
+              }}
             />
           </div>
           <div className="w-full min-w-0 space-y-3 xl:max-w-5xl">
