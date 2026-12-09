@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { Menu, X } from "lucide-react";
+import logoNavBar from "../../assets/icons/logoNavBar.png";
 import {
   getAuthPathWithReturnUrl,
   getEventReturnPath,
@@ -35,13 +36,15 @@ export function MainLayout() {
           }}
         >
           <div className="flex items-center justify-between gap-3">
-            <Link
-              to="/cartelera"
-              onClick={() => setMobileMenuOpen(false)}
-              className={`shrink-0 rounded-md text-eventos-brand font-bold tracking-wide text-eventos-on-primary hover:opacity-90 ${keyboardFocus}`}
-            >
-              Event-Os
-            </Link>
+            <div className="inline-flex shrink-0 select-none items-center gap-2 sm:gap-2.5 text-eventos-brand font-bold tracking-wide text-eventos-on-primary">
+              <img
+                src={logoNavBar}
+                alt=""
+                aria-hidden="true"
+                className="h-9 w-9 sm:h-10 sm:w-10 xl:h-11 xl:w-11 shrink-0 object-contain drop-shadow-xs"
+              />
+              <span>Event-Os</span>
+            </div>
 
             <div className="hidden sm:flex items-center gap-1 sm:gap-3">
               <NavLink
