@@ -3,6 +3,7 @@ import { Link, NavLink } from "react-router";
 import { CircleUserRound, Menu, X } from "lucide-react";
 import { apiRequest } from "../../../lib/apiClient";
 import logoNavBar from "../../../assets/icons/logoNavBar.png";
+import { ThemeControl } from "../../atoms/ThemeControl";
 
 interface NavbarProps {
   userRole: "asistente" | "subdireccion" | "admin";
@@ -176,6 +177,7 @@ export function Navbar({ userRole, userId }: NavbarProps) {
           </div>
 
           <div className="flex items-center gap-2 border-l border-eventos-navbar-divider pl-3 xl:gap-4">
+            <ThemeControl />
             <Link
               to="/perfil"
               aria-label="Perfil de usuario"
@@ -208,6 +210,7 @@ export function Navbar({ userRole, userId }: NavbarProps) {
         className={`${mobileMenuOpen ? "block" : "hidden"} mt-3 border-t border-eventos-navbar-divider pt-3 lg:hidden`}
       >
         <div className="flex flex-col gap-1">
+          <ThemeControl mobile />
           {navLinks.map((link) => (
             <NavLink
               key={`${link.to}-${link.label}`}

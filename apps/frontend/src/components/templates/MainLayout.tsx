@@ -2,6 +2,7 @@ import { useId, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { Menu, X } from "lucide-react";
 import logoNavBar from "../../assets/icons/logoNavBar.png";
+import { ThemeControl } from "../atoms/ThemeControl";
 import {
   getAuthPathWithReturnUrl,
   getEventReturnPath,
@@ -47,6 +48,7 @@ export function MainLayout() {
             </div>
 
             <div className="hidden sm:flex items-center gap-1 sm:gap-3">
+              <ThemeControl />
               <NavLink
                 to="/cartelera"
                 className={({ isActive }) =>
@@ -97,6 +99,7 @@ export function MainLayout() {
             className={`${mobileMenuOpen ? "block" : "hidden"} mt-3 border-t border-eventos-navbar-divider pt-3 sm:hidden`}
           >
             <div className="flex flex-col gap-1">
+              <ThemeControl mobile />
               <NavLink
                 to="/cartelera"
                 onClick={() => setMobileMenuOpen(false)}

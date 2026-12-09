@@ -129,7 +129,7 @@ export function ReservationSuccessDialog({
 
         {requiresQr && qr && (
           <div className="mx-auto max-w-44 space-y-2 text-center">
-            <img className="mx-auto w-full rounded-md border border-eventos-panel-border" src={qr.startsWith("data:image/") ? qr : `data:image/png;base64,${qr}`} alt={`Código QR del boleto ${ticketId ?? "reservado"}`} />
+            <img className="eventos-qr-surface mx-auto w-full rounded-md border border-eventos-panel-border" src={qr.startsWith("data:image/") ? qr : `data:image/png;base64,${qr}`} alt={`Código QR del boleto ${ticketId ?? "reservado"}`} />
             <p className="text-xs text-eventos-muted-text">Muestra este código QR al personal de logística en la entrada.</p>
           </div>
         )}

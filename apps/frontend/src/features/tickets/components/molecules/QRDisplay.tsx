@@ -23,7 +23,7 @@ export function QRDisplay({
       aria-label="Código QR del boleto"
       className="flex flex-col items-center gap-3"
     >
-      <div className="flex h-64 w-64 items-center justify-center rounded-lg border border-secondary bg-white p-4">
+      <div className={`flex h-64 w-64 items-center justify-center rounded-lg border border-secondary bg-white p-4 ${showQr ? "eventos-qr-surface" : ""}`}>
         {showQr ? (
           <img
             src={imageUrl!}
