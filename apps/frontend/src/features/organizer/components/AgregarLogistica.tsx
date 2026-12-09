@@ -248,7 +248,17 @@ export function AgregarLogistica() {
     );
 
     if (cardsConCorreo.length === 0) {
-      navigate(rutaRegreso);
+      setPersonalList((prev) =>
+        prev.map((item) =>
+          item.correo.trim() === ""
+            ? {
+                ...item,
+                error:
+                  "Por favor, completa todos los campos obligatorios resaltados para continuar.",
+              }
+            : item,
+        ),
+      );
       return;
     }
 

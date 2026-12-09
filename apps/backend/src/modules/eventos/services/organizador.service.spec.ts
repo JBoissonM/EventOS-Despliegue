@@ -15,6 +15,7 @@ import {
   TipoCuentaUsuario,
 } from '@eventos/shared';
 import { OrganizadorService } from './organizador.service';
+import { getJwtSecret } from '../../auth/jwt-secret.util';
 
 function crearOrganizadorServiceTest(overrides?: {
   evento?: Record<string, any>;
@@ -33,6 +34,7 @@ function crearOrganizadorServiceTest(overrides?: {
   const correosEnviados: Array<{ tipo: string; payload: any }> = [];
   const ponentesGuardados: any[] = [];
   const invitacionesGuardadas: any[] = [];
+  const jwtSignCalls: Array<{ payload: any; options: any }> = [];
   let transaccionConfirmada = false;
   let transaccionRevertida = false;
 
@@ -188,7 +190,12 @@ function crearOrganizadorServiceTest(overrides?: {
     {} as any,
     { resolvePublicUrl: (k: string) => k } as any,
     dataSourceMock as any,
-    { sign: () => 'jwt-token' } as any,
+    {
+      sign: (payload: any, options: any) => {
+        jwtSignCalls.push({ payload, options });
+        return 'jwt-token';
+      },
+    } as any,
     mailServiceMock as any,
   );
 
@@ -198,6 +205,7 @@ function crearOrganizadorServiceTest(overrides?: {
     correosEnviados,
     ponentesGuardados,
     invitacionesGuardadas,
+    jwtSignCalls,
     getTransaccionEstado: () => ({
       transaccionConfirmada,
       transaccionRevertida,
@@ -646,5 +654,25 @@ describe('OrganizadorService - Flujos diferidos, revocación y alcances', () => 
     expect(res.omitidos.map((o) => o.correo)).toEqual(['dos@ipn.mx']);
     expect(res.cupoRestante).toBe(0);
     expect(invitacionesGuardadas).toHaveLength(1);
+  });
+
+  it('agregarPersonalLogistica para correo no registrado firma el token con getJwtSecret() compatible con AuthService', async () => {
+    const { service, jwtSignCalls, correosEnviados } =
+      crearOrganizadorServiceTest({
+        usuario: null,
+      });
+
+    const res = await service.agregarPersonalLogistica(
+      10,
+      1,
+      { correo: 'nuevo.staff@gmail.com', soloVerificar: false },
+      TipoCuentaUsuario.INTERNO,
+    );
+
+    expect(res.invitacionEnviada).toBe(true);
+    expect(jwtSignCalls).toHaveLength(1);
+    expect(jwtSignCalls[0].payload.tipo).toBe('INVITACION_LOGISTICA');
+    expect(jwtSignCalls[0].options.secret).toBe(getJwtSecret());
+    expect(correosEnviados).toHaveLength(1);
   });
 });
