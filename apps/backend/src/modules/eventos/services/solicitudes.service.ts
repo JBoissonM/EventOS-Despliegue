@@ -745,7 +745,6 @@ export class SolicitudesService {
       order:
         where.idEstadoEvento === EstadoEvento.ACEPTADO
           ? {
-              esUrgente: 'DESC',
               fechaAprobacion: { direction: 'DESC', nulls: 'LAST' },
               idEvento: 'DESC',
             }

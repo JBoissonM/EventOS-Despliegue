@@ -475,7 +475,7 @@ describe('SolicitudesService - fechaAprobacion y orden de aprobadas', () => {
     expect(eventosCreados[1].fechaAprobacion).toBeUndefined();
   });
 
-  it('ordena solicitudes aprobadas por esUrgente DESC, fechaAprobacion DESC (NULLS LAST) e idEvento DESC', async () => {
+  it('ordena solicitudes aprobadas por fechaAprobacion DESC (NULLS LAST) e idEvento DESC', async () => {
     const opcionesFind: any[] = [];
 
     const service = new SolicitudesService(
@@ -505,7 +505,6 @@ describe('SolicitudesService - fechaAprobacion y orden de aprobadas', () => {
     await service.listarSolicitudesPorEstado('Pendiente');
 
     expect(opcionesFind[0].order).toEqual({
-      esUrgente: 'DESC',
       fechaAprobacion: { direction: 'DESC', nulls: 'LAST' },
       idEvento: 'DESC',
     });
