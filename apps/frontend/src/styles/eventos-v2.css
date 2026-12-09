@@ -1,0 +1,71 @@
+.eventos-command-wrapper{flex-shrink:0;margin-inline-start:auto;display:flex;align-items:center;position:relative}
+.eventos-command-trigger{display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-width:44px;min-height:44px;padding:0 .65rem;color:#fff;border:1px solid #ffffff40;border-radius:.75rem;background:#ffffff12;cursor:pointer;transition:background-color .18s}
+.eventos-command-trigger:hover{background:#ffffff26}
+.eventos-command-trigger kbd{display:none;color:#fff;font:600 .7rem/1 system-ui,sans-serif;white-space:nowrap}
+@media(min-width:1536px){.eventos-command-trigger kbd{display:inline}}
+.eventos-command-dialog,.eventos-qr-dialog{box-sizing:border-box;width:min(calc(100% - 2rem),580px);max-width:100%;max-height:calc(100dvh - 2rem);margin:auto;padding:0;background:var(--color-eventos-surface);color:var(--color-eventos-ink);border:1px solid var(--color-eventos-panel-border);border-radius:20px;box-shadow:0 28px 90px #0005;overflow:auto;font-family:var(--font-merriweather)}
+.eventos-command-dialog::backdrop,.eventos-qr-dialog::backdrop{background:#080b12bd;backdrop-filter:blur(5px)}
+.eventos-command-dialog[open],.eventos-qr-dialog[open]{animation:eventos-dialog-in .2s ease-out}
+.eventos-command-inner{display:flex;flex-direction:column;min-width:0}
+.eventos-command-search{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--color-eventos-divider);color:var(--color-eventos-body-text)}
+.eventos-command-search input{flex:1;min-width:0;min-height:44px;padding:8px 0;background:transparent;border:0;color:var(--color-eventos-ink);font:inherit;outline-offset:3px}
+.eventos-command-results{max-height:min(400px,52dvh);overflow:auto;display:grid;gap:4px;padding:10px}
+.eventos-command-result{display:grid;grid-template-columns:20px minmax(0,1fr) 20px;align-items:center;gap:13px;width:100%;min-height:57px;padding:10px 12px;text-align:left;border-radius:12px;color:var(--color-eventos-ink);background:transparent;cursor:pointer}
+.eventos-command-result:hover,.eventos-command-result:focus-visible{background:var(--color-eventos-panel-surface)}
+.eventos-command-result strong{display:block;overflow-wrap:anywhere;font-size:.9rem;font-weight:600}
+.eventos-command-result small,.eventos-command-footer,.eventos-command-empty{color:var(--color-eventos-body-text);font-size:.76rem}
+.eventos-command-footer{border-top:1px solid var(--color-eventos-divider);padding:12px 18px}
+.eventos-command-empty{padding:14px}
+.eventos-icon-button{display:inline-flex;min-width:44px;min-height:44px;justify-content:center;align-items:center;border-radius:10px;background:transparent;color:inherit;cursor:pointer;flex-shrink:0}
+.eventos-icon-button:hover{background:var(--color-eventos-panel-surface)}
+.eventos-showcase{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:clamp(1rem,3vw,2.75rem);margin:0 0 2rem;min-height:350px;padding:clamp(1.5rem,4vw,3.5rem);overflow:hidden;border-radius:24px;color:#fff;background:radial-gradient(ellipse at 100% 0%,#a45c7e66,transparent 55%),radial-gradient(ellipse at 0% 100%,#1d727766,transparent 65%),linear-gradient(125deg,#191924,#54213a 60%,#2a243b);box-shadow:0 22px 55px #29152d20}
+.eventos-showcase::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.15;background-image:linear-gradient(#ffffff1a 1px,transparent 1px),linear-gradient(90deg,#ffffff1a 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(90deg,transparent,#000)}
+.eventos-showcase-copy{display:flex;min-width:0;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px}
+.eventos-showcase-kicker{display:inline-flex;align-items:center;gap:8px;color:#f2c0d7;letter-spacing:.16em;font-weight:600;text-transform:uppercase;font-size:.7rem}
+.eventos-showcase-badge{display:flex;align-items:center}
+.eventos-showcase h2{color:#fff;font-size:clamp(1.8rem,3.2vw,3.25rem);font-weight:750;letter-spacing:-.045em;line-height:1.12;overflow-wrap:anywhere;margin:0 0 12px}
+.eventos-showcase-date{display:flex;align-items:center;gap:8px;color:#f4ddea;font-size:.9rem;font-weight:600}
+.eventos-showcase-date svg{flex-shrink:0}
+.eventos-showcase-description{color:#f0e6f0;line-height:1.6;font-size:.9rem;margin-top:10px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+.eventos-showcase-cta{display:inline-flex;gap:12px;align-items:center;justify-content:center;min-height:46px;border-radius:12px;padding:10px 20px;margin-top:6px;color:#5f1b36;background:#fff;font-weight:700;font-size:.9rem;transition:background-color .2s}
+.eventos-showcase-cta:hover{background:#f8dce8}
+.eventos-showcase-controls{display:flex;gap:12px;align-items:center;font-size:.8rem;color:#f0e6f0}
+.eventos-showcase-controls button{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid #ffffff55;border-radius:50%;background:#ffffff13;color:#fff;cursor:pointer}
+.eventos-showcase-controls button:hover{background:#ffffff29}
+.eventos-showcase-art{min-width:0;display:grid;align-items:center;align-content:center}
+.eventos-showcase-art img,.eventos-showcase-fallback{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:15px;background:#171722;border:1px solid #ffffff35;box-shadow:0 18px 45px #0c071c55}
+.eventos-showcase-fallback{display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;color:#f2c9dc;background:radial-gradient(circle at 70% 30%,#7b3958,#202c40);font-weight:700;font-size:1.2rem}
+.eventos-showcase-fallback small{font-size:.85rem;font-weight:400}
+.eventos-catalog-card{border-radius:18px;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.eventos-catalog-card>div:first-child{border-radius:12px}
+.eventos-catalog-card img{transition:transform .45s ease}
+@media(hover:hover) and (pointer:fine){.eventos-catalog-card:hover{transform:translateY(-4px);box-shadow:0 18px 35px #3d203820;border-color:#ad6080}.eventos-catalog-card:hover img{transform:scale(1.035)}}
+.eventos-catalog-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px;color:var(--color-eventos-body-text);font-size:.85rem}
+.eventos-catalog-summary h2{font-size:clamp(1.2rem,2vw,1.6rem);font-weight:700;color:var(--color-eventos-ink)}
+.eventos-wallet{--wallet-bg:var(--color-eventos-surface);position:relative;isolation:isolate;border-radius:24px;overflow:hidden;box-shadow:0 18px 50px #2a1e351b;border-color:var(--color-eventos-panel-border);border-top:8px solid var(--color-eventos-primary);align-items:stretch}
+.eventos-wallet-info{min-width:0}
+.eventos-wallet-info h2{letter-spacing:-.035em;font-size:clamp(1.4rem,2.3vw,2.1rem);line-height:1.2}
+.eventos-wallet-info dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.eventos-wallet-info dl>div{margin:0;min-width:0;overflow-wrap:anywhere;background:var(--color-eventos-panel-surface);padding:12px 14px;border-radius:12px;border:1px solid var(--color-eventos-divider)}
+.eventos-wallet-info dl>div:nth-child(3){grid-column:1/-1}
+.eventos-wallet-info dt{font-size:.73rem;text-transform:uppercase;letter-spacing:.065em;color:var(--color-eventos-body-text);margin-bottom:4px}
+.eventos-wallet-info dd{font-weight:600;color:var(--color-eventos-ink)}
+.eventos-wallet-stub{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:18px 0 0;border-top:2px dashed var(--color-eventos-panel-border);align-items:center}
+.eventos-wallet-stub>section{width:100%;min-width:0}
+.eventos-wallet-stub [class~="w-64"]{max-width:100%;width:min(100%,256px);height:auto;aspect-ratio:1}
+@media(min-width:768px){.eventos-wallet-stub{padding:0 0 0 24px;border-top:0;border-left:2px dashed var(--color-eventos-panel-border)}}
+.eventos-qr-zoom,.eventos-ticket-schedule button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:11px;border:1px solid var(--color-eventos-panel-border);padding:10px 15px;background:var(--color-eventos-surface);color:var(--color-eventos-ink);font-size:.85rem;font-weight:600;cursor:pointer}
+.eventos-qr-zoom:hover,.eventos-ticket-schedule button:hover{background:var(--color-eventos-panel-surface)}
+.eventos-qr-dialog-body{padding:20px;display:grid;gap:16px;text-align:center}
+.eventos-qr-dialog-body>div{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}
+.eventos-qr-dialog-body img{display:block;width:min(100%,420px);height:auto;aspect-ratio:1;object-fit:contain;background:#fff;padding:12px;border-radius:10px;justify-self:center}
+.eventos-qr-dialog-body p{color:var(--color-eventos-body-text);font-size:.85rem}
+.eventos-ticket-schedule{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:var(--color-eventos-panel-surface);color:var(--color-eventos-ink);border:1px solid var(--color-eventos-panel-border);padding:14px;border-radius:14px}
+.eventos-ticket-schedule>div{display:flex;align-items:center;gap:12px;min-width:0}
+.eventos-ticket-schedule small{display:block;color:var(--color-eventos-body-text);font-size:.72rem}
+.eventos-ticket-schedule strong{font-size:1rem}
+.eventos-command-trigger:focus-visible,.eventos-showcase button:focus-visible,.eventos-showcase a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.eventos-command-dialog :is(button,input):focus-visible,.eventos-qr-dialog button:focus-visible,.eventos-qr-zoom:focus-visible,.eventos-ticket-schedule button:focus-visible{outline:2px solid var(--eventos-accent,var(--color-eventos-primary));outline-offset:2px}
+@keyframes eventos-dialog-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@media(max-width:767px){.eventos-showcase{grid-template-columns:minmax(0,1fr);padding:24px;gap:22px;min-height:0;border-radius:18px}.eventos-showcase-art{grid-row:1}.eventos-showcase h2{font-size:clamp(1.55rem,6vw,2.2rem)}.eventos-showcase-description{-webkit-line-clamp:2}.eventos-showcase-cta{width:100%}.eventos-wallet-info dl{grid-template-columns:minmax(0,1fr)}.eventos-wallet-info dl>div:nth-child(3){grid-column:auto}.eventos-ticket-schedule button{width:100%}.eventos-command-trigger{padding:0 .5rem}}
+@media(prefers-reduced-motion:reduce){.eventos-command-dialog[open],.eventos-qr-dialog[open]{animation:none}.eventos-catalog-card,.eventos-catalog-card img,.eventos-command-trigger,.eventos-showcase-cta{transition:none}.eventos-catalog-card:hover,.eventos-catalog-card:hover img{transform:none}}

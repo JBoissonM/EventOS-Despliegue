@@ -4,6 +4,7 @@ import { CircleUserRound, Menu, X } from "lucide-react";
 import { apiRequest } from "../../../lib/apiClient";
 import logoNavBar from "../../../assets/icons/logoNavBar.png";
 import { ThemeControl } from "../../atoms/ThemeControl";
+import { CommandPalette } from "../../molecules/CommandPalette";
 
 interface NavbarProps {
   userRole: "asistente" | "subdireccion" | "admin";
@@ -161,6 +162,7 @@ export function Navbar({ userRole, userId }: NavbarProps) {
           <span>Event-Os</span>
         </div>
 
+        <CommandPalette links={[...navLinks, { label: "Mi perfil", to: "/perfil" }]} />
         <div className="hidden items-center gap-2 lg:flex xl:gap-4 2xl:gap-6">
           <div className="flex items-center gap-1 xl:gap-2">
             {navLinks.map((link) => (

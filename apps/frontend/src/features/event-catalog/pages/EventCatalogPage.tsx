@@ -8,6 +8,7 @@ import {
 } from "react-router";
 import { esFechaCalendarioValida } from "../../../components/atoms/DateInput/DateInput";
 import { CatalogEventCard } from "../components/CatalogEventCard";
+import { CatalogShowcase } from "../components/CatalogShowcase";
 import { useEventCatalog } from "../hooks/useEventCatalog";
 import { PageHeader } from "../../../components/organisms/PageHeader/PageHeader";
 import {
@@ -656,9 +657,18 @@ function EventCatalogContent() {
 
       {status === "success" && !invalidDateRange && filteredEvents.length > 0 && (
         <>
-          <p className="sr-only" role="status" aria-live="polite">
-            {filteredEvents.length} eventos encontrados
-          </p>
+          {!hasFilters && currentPage === 1 && (
+            <CatalogShowcase
+              key={filteredEvents.slice(0, 5).map((event) => event.idEvento).join("-")}
+              events={filteredEvents.slice(0, 5)}
+              catalogReturnTo={catalogUrl}
+              onOpenDetails={saveCatalogScroll}
+            />
+          )}
+          <div className="eventos-catalog-summary">
+            <h2>{hasFilters ? "Resultados de búsqueda" : "Explora los eventos"}</h2>
+            <span role="status" aria-live="polite">{filteredEvents.length} {filteredEvents.length === 1 ? "evento" : "eventos"}</span>
+          </div>
           <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
             {filteredEvents
               .slice(

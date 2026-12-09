@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { Menu, X } from "lucide-react";
 import logoNavBar from "../../assets/icons/logoNavBar.png";
 import { ThemeControl } from "../atoms/ThemeControl";
+import { CommandPalette } from "../molecules/CommandPalette";
 import {
   getAuthPathWithReturnUrl,
   getEventReturnPath,
@@ -47,6 +48,11 @@ export function MainLayout() {
               <span>Event-Os</span>
             </div>
 
+            <CommandPalette links={[
+              { label: "Cartelera de eventos", to: "/cartelera" },
+              ...(!enLogin ? [{ label: "Iniciar sesión", to: loginLink, onSelect: () => savePendingReturnPath(returnPath) }] : []),
+              ...(!enRegistro ? [{ label: "Registrarse", to: registroLink, onSelect: () => savePendingReturnPath(returnPath) }] : []),
+            ]} />
             <div className="hidden sm:flex items-center gap-1 sm:gap-3">
               <ThemeControl />
               <NavLink
