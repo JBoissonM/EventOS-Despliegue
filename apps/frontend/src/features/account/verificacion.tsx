@@ -31,7 +31,7 @@ export function Verificacion() {
       <div className="space-y-6 font-merriweather text-gray-800 w-full p-0">
         <PageHeader
           title="Verificación de identidad"
-          description="Tu verificación se actualiza cada 3 meses y es necesaria para reservar boletos o solicitar eventos. Selecciona tu tipo de perfil y adjunta tu comprobante en formato PDF, JPG, JPEG o PNG (máx. 5 MB) para acreditar tu cuenta."
+          description="Tu verificación se actualiza cada 3 meses y es necesaria para reservar boletos o solicitar eventos. Selecciona tu tipo de perfil y adjunta tu comprobante en formato PDF (máx. 5 MB) para acreditar tu cuenta."
           back={{ to: "/perfil", label: "Volver al perfil" }}
         />
 
@@ -162,10 +162,10 @@ export function Verificacion() {
                   Documentación
                 </h2>
                 <p className="text-[16px] text-gray-600 font-merriweather">
-                  {tipoPerfil === "Estudiante" && "Sube tu número de boleta y tu credencial vigente del IPN en formato PDF, JPG, JPEG o PNG. Asegúrate de que los datos sean legibles."}
-                  {tipoPerfil === "Externo" && "Adjunta una identificación oficial vigente (INE, pasaporte o cédula profesional) en formato PDF, JPG, JPEG o PNG para validar tu identidad."}
-                  {tipoPerfil === "Empresa" && "Indica el nombre de la empresa o dependencia que representas y adjunta el acta constitutiva o comprobante en PDF, JPG, JPEG o PNG."}
-                  {tipoPerfil === "Profesor" && "Sube tu número de empleado y tu credencial vigente del IPN en formato PDF, JPG, JPEG o PNG. Asegúrate de que los datos sean legibles."}
+                  {tipoPerfil === "Estudiante" && "Sube tu número de boleta y tu credencial vigente del IPN en formato PDF. Asegúrate de que los datos sean legibles."}
+                  {tipoPerfil === "Externo" && "Adjunta una identificación oficial vigente (INE, pasaporte o cédula profesional) en formato PDF para validar tu identidad."}
+                  {tipoPerfil === "Empresa" && "Indica el nombre de la empresa o dependencia que representas y adjunta el acta constitutiva o comprobante en formato PDF."}
+                  {tipoPerfil === "Profesor" && "Sube tu número de empleado y tu credencial vigente del IPN en formato PDF. Asegúrate de que los datos sean legibles."}
                 </p>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
@@ -191,18 +191,18 @@ export function Verificacion() {
                     <FormField
                       label={
                         tipoPerfil === "Empresa"
-                          ? "Acta constitutiva o comprobante (PDF, JPG, PNG)"
+                          ? "Acta constitutiva o comprobante (PDF)"
                           : tipoPerfil === "Externo"
-                          ? "Credencial o identificación vigente (PDF, JPG, PNG)"
-                          : "Credencial Institucional (PDF, JPG, PNG)"
+                          ? "Credencial o identificación vigente (PDF)"
+                          : "Credencial Institucional (PDF)"
                       }
                       htmlFor="archivo"
-                      mensajeAyuda="Formatos permitidos: .pdf, .jpg, .jpeg, .png (máx. 5 MB)."
+                      mensajeAyuda="Formato permitido: .pdf (máx. 5 MB)."
                     >
                       <InputFile
                         id="archivo"
-                        accept=".pdf,.jpg,.jpeg,.png"
-                        placeholder="Sube tu archivo (PDF, JPG, JPEG o PNG)"
+                        accept=".pdf"
+                        placeholder="Sube tu archivo (PDF)"
                         onChange={handleFileChange}
                       />
                     </FormField>

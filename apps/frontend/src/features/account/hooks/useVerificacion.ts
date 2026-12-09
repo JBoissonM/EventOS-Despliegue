@@ -62,12 +62,11 @@ export function useVerificacion() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
     if (file) {
-      const extensionValida = /\.(pdf|jpe?g|png)$/i.test(file.name);
+      const extensionValida = /\.pdf$/i.test(file.name);
       const tipoValido =
-        file.type === "" ||
-        ["application/pdf", "image/jpeg", "image/png"].includes(file.type);
-      if (!extensionValida && !tipoValido) {
-        setError("Formato no admitido. Sube un archivo PDF, JPG, JPEG o PNG.");
+        file.type === "" || file.type === "application/pdf";
+      if (!extensionValida || !tipoValido) {
+        setError("Formato no admitido. Sube únicamente un archivo en formato PDF.");
         setFormData((prev) => ({ ...prev, archivo: null }));
         return;
       }
@@ -90,7 +89,7 @@ export function useVerificacion() {
     setError("");
 
     if (!formData.archivo) {
-      setError("Por favor adjunta tu documento probatorio (PDF, JPG, JPEG o PNG).");
+      setError("Por favor adjunta tu documento probatorio en formato PDF.");
       return;
     }
 
