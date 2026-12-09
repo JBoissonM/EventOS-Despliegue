@@ -135,6 +135,18 @@ async function runDisabledVenueEventsSuite(): Promise<void> {
     const approvedSubId = Number(subRow.rows[0].idSubEvento);
     console.log(`  ✓ Eventos creados: aprobado=${approvedId} (sub=${approvedSubId}), pendiente=${pendingId}`);
 
+    // 1.5. Asistente reserva boleto ANTES de inhabilitar el recinto para comprobar cancelación automática de boletos
+    const preReserveRes = await fetch(`${API_URL}/reservations`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${userToken}`,
+      },
+      body: JSON.stringify({ idSubEvento: approvedSubId }),
+    });
+    assert.equal(preReserveRes.ok, true, `Reserva previa falló: ${preReserveRes.status} ${await preReserveRes.text()}`);
+    console.log("  ✓ Boleto reservado previo a inhabilitar el recinto");
+
     // 2. Administrador deshabilita el recinto (INHABILITADO = 2)
     console.log("Paso 2: Admin deshabilita Sala 14 (idEstadoRecinto = 2)...");
     const disableRes = await fetch(`${API_URL}/espacios/${targetRecintoId}/estado`, {
@@ -145,16 +157,24 @@ async function runDisabledVenueEventsSuite(): Promise<void> {
       },
       body: JSON.stringify({ idEstadoRecinto: 2 }), // EstadoRecinto.INHABILITADO
     });
-    assert.equal(disableRes.ok, true, `Deshabilitar recinto falló: ${disableRes.status} ${await disableRes.text()}`);
-    console.log("  ✓ Recinto deshabilitado (estado=2)");
+    const disableTxt = await disableRes.text();
+    assert.equal(disableRes.ok, true, `Deshabilitar recinto falló: ${disableRes.status} ${disableTxt}`);
+    const disableBody = JSON.parse(disableTxt);
+    assert.equal(
+      Number(disableBody.eventosCancelados) >= 2,
+      true,
+      `Se esperaban al menos 2 eventos cancelados, se obtuvo: ${disableTxt}`,
+    );
+    console.log(`  ✓ Recinto deshabilitado (estado=2, eventosCancelados=${disableBody.eventosCancelados})`);
 
-    // 3. Verificar qué pasa con el evento APROBADO en Cartelera y Detalles
-    console.log("Paso 3: Verificando visibilidad en Cartelera y Detalles del evento aprobado...");
+    // 3. Verificar que el evento cancelado ya NO aparece en la Cartelera pública
+    console.log("Paso 3: Verificando que el evento cancelado desaparece de la Cartelera...");
     const carteleraRes = await fetch(`${API_URL}/eventos`);
     assert.equal(carteleraRes.ok, true);
     const cartelera: any[] = await carteleraRes.json();
     const visibleInCartelera = cartelera.some((e) => Number(e.idEvento) === approvedId);
     console.log(`  - ¿Sigue visible en Cartelera (GET /eventos)? -> ${visibleInCartelera}`);
+    assert.equal(visibleInCartelera, false, "El evento cancelado por recinto inhabilitado no debe aparecer en cartelera");
 
     const detalleRes = await fetch(`${API_URL}/eventos/${approvedId}`);
     console.log(`  - GET /eventos/${approvedId} status -> ${detalleRes.status}`);
@@ -226,12 +246,36 @@ async function runDisabledVenueEventsSuite(): Promise<void> {
     const uiBody = await driver.findElement(By.css("body")).getText();
     console.log(`  - Pantalla UI05 (/eventos/${approvedId}):\n${uiBody.slice(0, 400)}`);
 
-    // Verificar estado en BD de ambos eventos tras deshabilitar recinto
+    // Verificar estado en BD de ambos eventos y del boleto tras deshabilitar recinto
     const dbEvents = await db.query(
       `SELECT "idEvento", nombre, "idEstadoEvento" FROM evento WHERE "idEvento" = ANY($1::int[])`,
       [createdEventIds],
     );
     console.log("  - Estado final en BD:", dbEvents.rows);
+    for (const row of dbEvents.rows) {
+      assert.equal(
+        Number(row.idEstadoEvento),
+        4,
+        `El evento ${row.idEvento} debió quedar en EstadoEvento.CANCELADO (4)`,
+      );
+    }
+
+    const dbBoletos = await db.query(
+      `SELECT b."idBoleto", b."idEstadoBoleto"
+       FROM "boleto" b
+       INNER JOIN "asistenteEvento" ae ON ae."idBoleto" = b."idBoleto"
+       WHERE ae."idSubEvento" = $1`,
+      [approvedSubId],
+    );
+    assert.equal(dbBoletos.rows.length > 0, true, "Debía existir el boleto previo reservado");
+    for (const b of dbBoletos.rows) {
+      assert.equal(
+        Number(b.idEstadoBoleto),
+        3,
+        `El boleto ${b.idBoleto} debió quedar en EstadoBoleto.CANCELADO (3)`,
+      );
+    }
+    console.log("  ✓ Todos los eventos y boletos afectados quedaron CANCELADOS en BD");
     console.log("\nDISABLED VENUE IMPACT SUITE COMPLETED!");
   } finally {
     try {

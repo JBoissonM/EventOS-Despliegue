@@ -3,14 +3,19 @@ import {
     ConflictException,
     Injectable,
     NotFoundException,
+    Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
+import { Repository, DataSource, EntityManager } from 'typeorm';
 import { RecintoEntity } from '../entities/recinto.entity';
 import { SubEventoEntity } from '../../eventos/entities/subevento.entity';
+import { EventoEntity } from '../../eventos/entities/evento.entity';
+import { BitacoraEventoEntity } from '../../eventos/entities/bitacoraEvento.entity';
 import { EstadoEquipoEntity } from '../entities/estadoEquipo.entity';
+import { MailService } from '../../reservas/services/mail.service';
 import {
   esLaboratorioRecinto,
+  EstadoBoleto,
   EstadoEvento,
   EstadoRecinto,
   EstadoSubEvento,
@@ -19,6 +24,20 @@ import {
   validarCupoMaximo,
   validarModalidadEnRecinto,
 } from '@eventos/shared';
+
+interface EventoCanceladoNotificacion {
+  idEvento: number;
+  nombreEvento: string;
+  organizador: {
+    correo: string;
+    nombreCompleto: string;
+  } | null;
+  asistentes: Array<{
+    idUsuario: number;
+    correo: string;
+    nombreCompleto: string;
+  }>;
+}
 
 @Injectable()
 export class RecintoService {
@@ -30,6 +49,8 @@ export class RecintoService {
         @InjectRepository(EstadoEquipoEntity)
         private readonly estadoEquipoRepository: Repository<EstadoEquipoEntity>,
         private readonly dataSource: DataSource,
+        @Optional()
+        private readonly mailService?: MailService,
     ) {}
 
     private esLaboratorio(idRecinto: number): boolean {
@@ -83,14 +104,186 @@ export class RecintoService {
         return ordenarRecintosLogicamente(recintos);
     }
 
+    private async cancelarEventosActivosPorRecinto(
+        manager: EntityManager,
+        recinto: RecintoEntity,
+        idUsuarioActor?: number,
+    ): Promise<EventoCanceladoNotificacion[]> {
+        const eventosAfectados: Array<{
+            idEvento: number;
+            nombre: string;
+            idOrganizador: number;
+        }> = await manager.query(
+            `SELECT DISTINCT e."idEvento", e."nombre", e."idOrganizador"
+             FROM "evento" e
+             INNER JOIN "subEvento" se ON se."idEvento" = e."idEvento"
+             WHERE se."idRecinto" = $1
+               AND e."idEstadoEvento" IN ($2, $3)
+               AND se."estado" IN ($4, $5)`,
+            [
+                recinto.idRecinto,
+                EstadoEvento.ACEPTADO,
+                EstadoEvento.ENPROCESO,
+                EstadoSubEvento.ACEPTADO,
+                EstadoSubEvento.ENPROCESO,
+            ],
+        );
+
+        const cancelados: EventoCanceladoNotificacion[] = [];
+
+        for (const ev of eventosAfectados) {
+            const asistentesRows: Array<{
+                idUsuario: number;
+                correo: string;
+                nombre: string;
+                apellidoPa: string;
+            }> = await manager.query(
+                `SELECT DISTINCT u."idUsuario", u."correo", u."nombre", u."apellidoPa"
+                 FROM "asistenteEvento" ae
+                 INNER JOIN "subEvento" se ON ae."idSubEvento" = se."idSubEvento"
+                 INNER JOIN "boleto" b ON ae."idBoleto" = b."idBoleto"
+                 INNER JOIN "usuario" u ON ae."idUsuario" = u."idUsuario"
+                 WHERE se."idEvento" = $1
+                   AND b."idEstadoBoleto" = $2`,
+                [ev.idEvento, EstadoBoleto.VALIDO],
+            );
+
+            const organizadorRows: Array<{
+                correo: string;
+                nombre: string;
+                apellidoPa: string;
+            }> = await manager.query(
+                `SELECT u."correo", u."nombre", u."apellidoPa"
+                 FROM "usuario" u
+                 WHERE u."idUsuario" = $1
+                 LIMIT 1`,
+                [ev.idOrganizador],
+            );
+
+            await manager.query(
+                `DELETE FROM "retencionAsiento"
+                 WHERE "idSubEvento" IN (
+                   SELECT "idSubEvento" FROM "subEvento" WHERE "idEvento" = $1
+                 )`,
+                [ev.idEvento],
+            );
+
+            await manager.update(
+                EventoEntity,
+                { idEvento: ev.idEvento },
+                { idEstadoEvento: EstadoEvento.CANCELADO },
+            );
+
+            await manager.update(
+                SubEventoEntity,
+                { idEvento: ev.idEvento },
+                { estado: EstadoSubEvento.CANCELADO },
+            );
+
+            await manager.query(
+                `UPDATE "boleto"
+                 SET "idEstadoBoleto" = $1
+                 WHERE "idBoleto" IN (
+                   SELECT ae."idBoleto"
+                   FROM "asistenteEvento" ae
+                   INNER JOIN "subEvento" se ON ae."idSubEvento" = se."idSubEvento"
+                   WHERE se."idEvento" = $2 AND ae."idBoleto" IS NOT NULL
+                 )`,
+                [EstadoBoleto.CANCELADO, ev.idEvento],
+            );
+
+            const subeventos = await manager.findBy(SubEventoEntity, {
+                idEvento: ev.idEvento,
+            });
+            for (const sub of subeventos) {
+                await manager.save(BitacoraEventoEntity, {
+                    idEvento: ev.idEvento,
+                    idSubEvento: sub.idSubEvento,
+                    idUsuarioActor: idUsuarioActor ?? ev.idOrganizador,
+                    idEstadoEvento: EstadoEvento.CANCELADO,
+                });
+            }
+
+            const org = organizadorRows[0];
+            cancelados.push({
+                idEvento: ev.idEvento,
+                nombreEvento: ev.nombre,
+                organizador: org
+                    ? {
+                        correo: org.correo,
+                        nombreCompleto: [org.nombre, org.apellidoPa]
+                            .filter(Boolean)
+                            .join(' ')
+                            .trim(),
+                    }
+                    : null,
+                asistentes: asistentesRows.map((a) => ({
+                    idUsuario: a.idUsuario,
+                    correo: a.correo,
+                    nombreCompleto: [a.nombre, a.apellidoPa]
+                        .filter(Boolean)
+                        .join(' ')
+                        .trim(),
+                })),
+            });
+        }
+
+        return cancelados;
+    }
+
+    private async notificarCancelacionesPorRecinto(
+        nombreRecinto: string,
+        motivo: string,
+        eventosCancelados: EventoCanceladoNotificacion[],
+    ): Promise<void> {
+        if (!this.mailService || eventosCancelados.length === 0) return;
+
+        const envios: Promise<void>[] = [];
+
+        for (const evento of eventosCancelados) {
+            if (evento.organizador?.correo) {
+                envios.push(
+                    this.mailService.enviarNotificacionCancelacionPorRecintoInhabilitado({
+                        destinatario: evento.organizador.correo,
+                        nombreDestinatario: evento.organizador.nombreCompleto || 'Organizador',
+                        destinatarioRol: 'organizador',
+                        nombreEvento: evento.nombreEvento,
+                        nombreRecinto,
+                        motivo,
+                    }),
+                );
+            }
+
+            for (const asistente of evento.asistentes) {
+                if (!asistente.correo) continue;
+                envios.push(
+                    this.mailService.enviarNotificacionCancelacionPorRecintoInhabilitado({
+                        destinatario: asistente.correo,
+                        nombreDestinatario: asistente.nombreCompleto || 'Usuario',
+                        destinatarioRol: 'asistente',
+                        nombreEvento: evento.nombreEvento,
+                        nombreRecinto,
+                        motivo,
+                    }),
+                );
+            }
+        }
+
+        await Promise.allSettled(envios);
+    }
+
     // Cambiamos el estado del espacio
-    async cambiarEstadoEspacio(idRecinto: number, idEstadoRecinto: EstadoRecinto) {
-        const recinto = await this.recintoRepository.findOneBy({ idRecinto });
-        if (!recinto) {
+    async cambiarEstadoEspacio(
+        idRecinto: number,
+        idEstadoRecinto: EstadoRecinto,
+        idUsuarioActor?: number,
+    ) {
+        const recintoActual = await this.recintoRepository.findOneBy({ idRecinto });
+        if (!recintoActual) {
             throw new NotFoundException(`Recinto con ID ${idRecinto} no encontrado.`);
         }
 
-        const aforoActual = await this.obtenerAforoReal(recinto);
+        const aforoActual = await this.obtenerAforoReal(recintoActual);
 
         if (idEstadoRecinto === EstadoRecinto.HABILITADO) {
             if (this.esLaboratorio(idRecinto) && aforoActual <= 0) {
@@ -100,12 +293,40 @@ export class RecintoService {
             }
         }
 
-        recinto.idEstadoRecinto = idEstadoRecinto;
-        await this.recintoRepository.save(recinto);
+        let eventosCancelados: EventoCanceladoNotificacion[] = [];
+
+        const recinto = await this.dataSource.transaction(async (manager) => {
+            recintoActual.idEstadoRecinto = idEstadoRecinto;
+            const saved = await manager.save(RecintoEntity, recintoActual);
+
+            if (idEstadoRecinto !== EstadoRecinto.HABILITADO) {
+                eventosCancelados = await this.cancelarEventosActivosPorRecinto(
+                    manager,
+                    saved,
+                    idUsuarioActor,
+                );
+            }
+
+            return saved;
+        });
+
+        if (eventosCancelados.length > 0) {
+            const estadoTexto =
+                idEstadoRecinto === EstadoRecinto.MANTENIMIENTO
+                    ? 'puesto en mantenimiento'
+                    : 'inhabilitado';
+            const motivo = `El recinto "${recinto.nombre}" asignado al evento fue ${estadoTexto} por la administración.`;
+            void this.notificarCancelacionesPorRecinto(
+                recinto.nombre,
+                motivo,
+                eventosCancelados,
+            );
+        }
 
         return {
             mensaje: 'Operación realizada con éxito. Recinto actualizado.',
             recinto,
+            eventosCancelados: eventosCancelados.length,
         };
     }
 
@@ -127,8 +348,15 @@ export class RecintoService {
     }
 
     // Cambiamos el estado de un equipo y recalculamos el aforo del laboratorio desde estadoEquipo
-    async cambiarEstadoEquipo(idEquipo: number, estado: boolean) {
-        return await this.dataSource.transaction(async (manager) => {
+    async cambiarEstadoEquipo(
+        idEquipo: number,
+        estado: boolean,
+        idUsuarioActor?: number,
+    ) {
+        let eventosCancelados: EventoCanceladoNotificacion[] = [];
+        let nombreRecintoInhabilitado = '';
+
+        const resultado = await this.dataSource.transaction(async (manager) => {
             const equipo = await manager.findOneBy(EstadoEquipoEntity, {
                 idEstadoEquipo: idEquipo,
             });
@@ -161,13 +389,34 @@ export class RecintoService {
 
             await manager.save(recinto);
 
+            if (equiposHabilitados === 0) {
+                nombreRecintoInhabilitado = recinto.nombre;
+                eventosCancelados = await this.cancelarEventosActivosPorRecinto(
+                    manager,
+                    recinto,
+                    idUsuarioActor,
+                );
+            }
+
             return {
                 mensaje: 'Operación exitosa, estado del equipo actualizado',
                 equipo,
                 aforo: recinto.aforo,
                 idEstadoRecinto: recinto.idEstadoRecinto,
+                eventosCancelados: eventosCancelados.length,
             };
         });
+
+        if (eventosCancelados.length > 0 && nombreRecintoInhabilitado) {
+            const motivo = `El recinto "${nombreRecintoInhabilitado}" fue inhabilitado automáticamente al quedarse sin equipos funcionales disponibles.`;
+            void this.notificarCancelacionesPorRecinto(
+                nombreRecintoInhabilitado,
+                motivo,
+                eventosCancelados,
+            );
+        }
+
+        return resultado;
     }
 
     async buscarRecinto(idRecinto: number) {

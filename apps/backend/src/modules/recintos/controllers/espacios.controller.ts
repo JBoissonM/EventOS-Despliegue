@@ -6,6 +6,7 @@ import {
     ParseIntPipe,
     Patch,
     Query,
+    Req,
     UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -47,8 +48,13 @@ export class EspaciosController {
     async cambiarEstadoEspacio(
         @Param('id', ParseIntPipe) id: number,
         @Body() dto: CambiarEstadoRecintoDto,
+        @Req() req: { user?: { idUsuario?: number } },
     ) {
-        return await this.recintoService.cambiarEstadoEspacio(id, dto.idEstadoRecinto);
+        return await this.recintoService.cambiarEstadoEspacio(
+            id,
+            dto.idEstadoRecinto,
+            req.user?.idUsuario,
+        );
     }
 
     // Listar equipos de cómputo de un laboratorio
@@ -67,8 +73,13 @@ export class EspaciosController {
     async cambiarEstadoEquipo(
         @Param('idEquipo', ParseIntPipe) idEquipo: number,
         @Body() dto: CambiarEstadoEquipoDto,
+        @Req() req: { user?: { idUsuario?: number } },
     ) {
-        return await this.recintoService.cambiarEstadoEquipo(idEquipo, dto.estado);
+        return await this.recintoService.cambiarEstadoEquipo(
+            idEquipo,
+            dto.estado,
+            req.user?.idUsuario,
+        );
     }
 
     // Consulta la agenda y horarios disponibles de un espacio en una fecha

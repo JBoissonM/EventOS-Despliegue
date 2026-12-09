@@ -846,6 +846,85 @@ export class MailService {
     }
   }
 
+  /** Envía aviso al organizador o a los asistentes cuando un evento se cancela por inhabilitación de su recinto. */
+  async enviarNotificacionCancelacionPorRecintoInhabilitado(datos: {
+    destinatario: string;
+    nombreDestinatario: string;
+    destinatarioRol: 'asistente' | 'organizador';
+    nombreEvento: string;
+    nombreRecinto: string;
+    motivo: string;
+  }): Promise<void> {
+    const nombreDestinatario = this.escaparHtml(datos.nombreDestinatario || 'Usuario');
+    const nombreEvento = this.escaparHtml(datos.nombreEvento);
+    const nombreRecinto = this.escaparHtml(datos.nombreRecinto);
+    const motivoHtml = this.escaparHtml(datos.motivo).replace(/\r?\n/g, '<br>');
+
+    const esOrganizador = datos.destinatarioRol === 'organizador';
+    const titulo = esOrganizador
+      ? 'Tu Evento fue Cancelado por Recinto Inhabilitado - EventOS'
+      : 'Evento Cancelado por Espacio Inhabilitado - EventOS';
+    const subject = esOrganizador
+      ? `Tu evento fue cancelado por recinto inhabilitado: ${datos.nombreEvento} - EventOS`
+      : `Evento cancelado por espacio inhabilitado: ${datos.nombreEvento} - EventOS`;
+
+    const mensajePrincipal = esOrganizador
+      ? `Te informamos que tu evento <strong>${nombreEvento}</strong> fue cancelado automáticamente porque el recinto asignado (<strong>${nombreRecinto}</strong>) ha sido inhabilitado. Los boletos emitidos fueron cancelados y los asistentes registrados ya fueron notificados por correo electrónico.`
+      : `Te informamos que el evento <strong>${nombreEvento}</strong> fue cancelado porque el espacio asignado (<strong>${nombreRecinto}</strong>) ha sido inhabilitado. Tu boleto asociado a este evento quedó cancelado automáticamente.`;
+
+    const bloqueReprogramacion = esOrganizador
+      ? `
+          <div style="margin-top: 16px; padding: 12px 14px; background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; font-size: 14px; color: #78350f; line-height: 1.5;">
+            <strong>¿Deseas reprogramar tu evento?</strong><br>
+            Puedes volver a solicitar tu evento eligiendo otro espacio, fecha y horario disponibles desde la sección <strong>"Solicitar evento"</strong> en EventOS.
+          </div>`
+      : '';
+
+    const textoPie = esOrganizador
+      ? 'Puedes consultar el estado actualizado de tus eventos en la sección "Mis Eventos" dentro de EventOS.'
+      : 'Puedes consultar el estado de tus reservaciones en la sección "Mis Boletos" o explorar otros eventos disponibles en la cartelera de EventOS.';
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+        <div style="background-color: #6b1d2f; color: #ffffff; padding: 20px; text-align: center;">
+          <h2 style="margin: 0;">${titulo}</h2>
+        </div>
+
+        <div style="padding: 24px; color: #334155;">
+          <p>Hola <strong>${nombreDestinatario}</strong>,</p>
+          <p>${mensajePrincipal}</p>
+
+          <div style="margin-top: 20px; padding: 12px 14px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; color: #334155; line-height: 1.5;">
+            <strong>Motivo de cancelación:</strong><br>
+            ${motivoHtml}
+          </div>
+          ${bloqueReprogramacion}
+
+          <p style="font-size: 12px; color: #64748b; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 12px;">
+            ${textoPie}
+          </p>
+        </div>
+      </div>
+    `;
+
+    try {
+      await this.transporter.sendMail({
+        from: process.env.SMTP_FROM || process.env.SMTP_USER,
+        to: datos.destinatario,
+        subject,
+        html,
+      });
+      this.logger.log(
+        `Aviso de cancelación por recinto inhabilitado (${datos.destinatarioRol}) enviado a ${datos.destinatario}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Fallo al enviar aviso de cancelación por recinto inhabilitado a ${datos.destinatario}`,
+        error,
+      );
+    }
+  }
+
   async enviarCorreoVerificacionAprobada(datos: {
     destinatario: string;
     nombreUsuario: string;
