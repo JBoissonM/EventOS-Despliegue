@@ -51,4 +51,7 @@ export class UsuarioEntity implements Usuario {
 
   @Column({ name: 'jtiSesionActiva', type: 'varchar', length: 100, nullable: true })
   jtiSesionActiva: string | null;
+
+  @Column({ name: 'motivoRechazoVerificacion', type: 'text', nullable: true })
+  motivoRechazoVerificacion: string | null;
 }

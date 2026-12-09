@@ -12,6 +12,8 @@ export function useVerificacion() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [solicitudPendiente, setSolicitudPendiente] = useState(false);
+  const [solicitudRechazada, setSolicitudRechazada] = useState(false);
+  const [motivoRechazo, setMotivoRechazo] = useState<string | null>(null);
   const [yaVerificado, setYaVerificado] = useState(false);
   const [comprobandoEstado, setComprobandoEstado] = useState(true);
 
@@ -34,6 +36,12 @@ export function useVerificacion() {
             setYaVerificado(true);
           } else if (data.solicitudPendiente === true || data.estadoSolicitud === "Pendiente") {
             setSolicitudPendiente(true);
+          } else if (
+            data.estadoSolicitud === "Rechazado" ||
+            Boolean(data.motivoRechazoVerificacion)
+          ) {
+            setSolicitudRechazada(true);
+            setMotivoRechazo(data.motivoRechazoVerificacion || null);
           }
         }
       } catch {
@@ -137,12 +145,19 @@ export function useVerificacion() {
     navigate("/perfil");
   };
 
+  const handleVolverAVerificar = () => {
+    setSolicitudRechazada(false);
+    setError("");
+  };
+
   return {
     tipoPerfil,
     formData,
     loading,
     error,
     solicitudPendiente,
+    solicitudRechazada,
+    motivoRechazo,
     yaVerificado,
     comprobandoEstado,
     handleTipoPerfilChange,
@@ -150,5 +165,6 @@ export function useVerificacion() {
     handleInfoAdicionalChange,
     handleSubmit,
     handleVolverAlPerfil,
+    handleVolverAVerificar,
   };
 }

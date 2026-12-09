@@ -850,12 +850,14 @@ export interface PerfilUsuarioResponse {
   nombreCompleto: string;
   correo: string;
   tipoCuenta: TipoCuentaUsuario;
+  esJefeAcademia?: boolean;
   cuenta: EstadoVerificacion;
   tipoUsuario: string;
   fechaUltimaVerificacion: Date | string | null;
   verificacionVigente: boolean;
   solicitudPendiente?: boolean;
-  estadoSolicitud?: 'Sin solicitud' | 'Pendiente' | 'Verificado';
+  estadoSolicitud?: 'Sin solicitud' | 'Pendiente' | 'Verificado' | 'Rechazado';
+  motivoRechazoVerificacion?: string | null;
 }
 
 // Solicitud de verificación para evaluación de Subdirección

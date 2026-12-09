@@ -12,7 +12,8 @@ export interface PerfilData {
   fechaUltimaVerificacion: string | null;
   verificacionVigente: boolean;
   solicitudPendiente?: boolean;
-  estadoSolicitud?: "Sin solicitud" | "Pendiente" | "Verificado";
+  estadoSolicitud?: "Sin solicitud" | "Pendiente" | "Verificado" | "Rechazado";
+  motivoRechazoVerificacion?: string | null;
 }
 
 export function usePerfil() {
@@ -99,6 +100,8 @@ export function usePerfil() {
 
   const esVerificado = perfil?.cuenta === "Verificado" || perfil?.verificacionVigente === true;
   const solicitudPendiente = perfil?.solicitudPendiente === true || perfil?.estadoSolicitud === "Pendiente";
+  const solicitudRechazada = !esVerificado && !solicitudPendiente && (perfil?.estadoSolicitud === "Rechazado" || Boolean(perfil?.motivoRechazoVerificacion));
+  const motivoRechazo = perfil?.motivoRechazoVerificacion ?? null;
 
   const obtenerRolYDinamicas = () => {
     const tipoCuenta = (perfil?.tipoCuenta || "").toLowerCase().trim();
@@ -150,6 +153,8 @@ export function usePerfil() {
     error,
     esVerificado,
     solicitudPendiente,
+    solicitudRechazada,
+    motivoRechazo,
     datosDinamicos,
     esPersonalDirectivoOAdmin,
     handleCerrarSesion,

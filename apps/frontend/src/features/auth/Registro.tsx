@@ -290,10 +290,11 @@ export function Registro() {
             </p>
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-3.5 text-xs text-amber-900 space-y-1.5">
               <p className="leading-relaxed">
-                Abre el correo que te enviamos y presiona el botón{" "}
-                <strong>"Verificar mi correo y activar cuenta"</strong>. Una vez
-                confirmado, tu cuenta quedará dada de alta y podrás iniciar
-                sesión.
+                <strong>Paso 1:</strong> Abre el correo que te enviamos y presiona{" "}
+                <strong>"Verificar mi correo y activar cuenta"</strong>.
+              </p>
+              <p className="leading-relaxed">
+                <strong>Paso 2:</strong> Solo después de confirmar tu correo podrás iniciar sesión en Event-Os.
               </p>
               <p className="text-amber-900 font-semibold pt-1.5 border-t border-amber-200/70">
                 Importante: Revisa también tu carpeta de Spam o correo no deseado si no encuentras el mensaje en tu bandeja de entrada. El enlace expira en 15 minutos.
@@ -301,7 +302,7 @@ export function Registro() {
             </div>
             <div className="flex justify-center pt-2">
               <Button
-                text="Entendido, ir al inicio de sesión"
+                text="Cerrar e ir al inicio de sesión"
                 type="button"
                 onClick={handleCerrarModalExito}
                 className="font-merriweather text-sm px-6 py-2.5 rounded-md transition-colors shadow"

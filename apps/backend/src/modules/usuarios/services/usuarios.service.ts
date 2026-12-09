@@ -86,8 +86,11 @@ export class UsuariosService {
 
     let verificacionVigente = false;
     let solicitudPendiente = false;
-    let estadoSolicitud: 'Sin solicitud' | 'Pendiente' | 'Verificado' =
-      'Sin solicitud';
+    let estadoSolicitud:
+      | 'Sin solicitud'
+      | 'Pendiente'
+      | 'Verificado'
+      | 'Rechazado' = 'Sin solicitud';
     let fechaVerificacion: Date | null = null;
     let cuentaEstado = usuario.esVerificado;
 
@@ -122,6 +125,14 @@ export class UsuariosService {
     }
 
     if (
+      !ultimaVerificacion &&
+      usuario.esVerificado !== EstadoVerificacion.VERIFICADO &&
+      usuario.motivoRechazoVerificacion
+    ) {
+      estadoSolicitud = 'Rechazado';
+    }
+
+    if (
       usuario.esJefeAcademia &&
       usuario.esVerificado === EstadoVerificacion.VERIFICADO &&
       !verificacionVigente
@@ -142,6 +153,7 @@ export class UsuariosService {
       verificacionVigente,
       solicitudPendiente,
       estadoSolicitud,
+      motivoRechazoVerificacion: usuario.motivoRechazoVerificacion ?? null,
     };
   }
 
@@ -288,6 +300,7 @@ export class UsuariosService {
 
         // Se mantiene en NO_VERIFICADO hasta que Subdirección apruebe la solicitud
         usuarioLock.esVerificado = EstadoVerificacion.NO_VERIFICADO;
+        usuarioLock.motivoRechazoVerificacion = null;
         await manager.save(usuarioLock);
 
         return {
@@ -477,6 +490,7 @@ export class UsuariosService {
     }
 
     usuario.esVerificado = EstadoVerificacion.VERIFICADO;
+    usuario.motivoRechazoVerificacion = null;
     await this.usuarioRepository.save(usuario);
 
     const nombreUsuario = this.formatearNombreCompleto(usuario);
@@ -573,6 +587,7 @@ export class UsuariosService {
 
     if (usuario) {
       usuario.esVerificado = EstadoVerificacion.NO_VERIFICADO;
+      usuario.motivoRechazoVerificacion = motivoFinal;
       await this.usuarioRepository.save(usuario);
     }
 

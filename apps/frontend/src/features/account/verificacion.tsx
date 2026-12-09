@@ -14,6 +14,8 @@ export function Verificacion() {
     loading,
     error,
     solicitudPendiente,
+    solicitudRechazada,
+    motivoRechazo,
     yaVerificado,
     comprobandoEstado,
     handleTipoPerfilChange,
@@ -21,6 +23,7 @@ export function Verificacion() {
     handleInfoAdicionalChange,
     handleSubmit,
     handleVolverAlPerfil,
+    handleVolverAVerificar,
   } = useVerificacion();
 
   return (
@@ -90,6 +93,42 @@ export function Verificacion() {
               />
             </div>
           </div>
+        ) : solicitudRechazada ? (
+          <div className="bg-white rounded-lg border border-red-200 shadow-sm p-8 max-w-4xl mx-auto space-y-4">
+            <div className="bg-red-50 border border-red-200 p-5 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="space-y-2">
+                <p className="font-semibold text-red-900 text-base">
+                  Solicitud de verificación rechazada previamente
+                </p>
+                <p className="text-sm text-red-800">
+                  Tu solicitud anterior fue rechazada por Subdirección. Revisa el motivo y vuelve a enviar tu documentación corregida.
+                </p>
+                <div className="mt-2 rounded-md border border-red-200 bg-white p-3 text-sm text-gray-800">
+                  <span className="font-semibold text-red-900">Motivo del rechazo: </span>
+                  <span>{motivoRechazo || "No se especificó un motivo."}</span>
+                </div>
+              </div>
+              <span className="text-xs px-3 py-1.5 rounded-full font-semibold bg-red-200 text-red-900 shrink-0">
+                Rechazada
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Button
+                text="Volver a verificar"
+                type="button"
+                variant="primary"
+                onClick={handleVolverAVerificar}
+                className="px-6 py-2.5 rounded-md text-sm shadow transition-colors"
+              />
+              <Button
+                text="Volver al perfil"
+                type="button"
+                variant="outline"
+                onClick={handleVolverAlPerfil}
+                className="px-6 py-2.5 rounded-md text-sm shadow transition-colors"
+              />
+            </div>
+          </div>
         ) : (
           <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6 sm:p-8 max-w-4xl mx-auto">
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -100,7 +139,7 @@ export function Verificacion() {
                 <FormField
                   label="Tipo de perfil"
                   htmlFor="tipoPerfil"
-                  mensajeAyuda="Elige el perfil con el que deseas acreditarte para mostrar los requisitos correspondientes."
+                  mensajeAyuda="Elige el perfil con el que deseas acreditarte (Estudiante, Externo, Empresa o Profesor) para mostrar los requisitos correspondientes."
                 >
                   <Select
                     id="tipoPerfil"
