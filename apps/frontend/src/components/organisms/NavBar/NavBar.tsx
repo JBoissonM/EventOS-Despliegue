@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, NavLink } from "react-router";
 import { CircleUserRound, Menu, X } from "lucide-react";
 import { apiRequest } from "../../../lib/apiClient";
+import logoNavBar from "../../../assets/icons/logoNavBar.png";
 
 interface NavbarProps {
   userRole: "asistente" | "subdireccion" | "admin";
@@ -149,13 +150,15 @@ export function Navbar({ userRole, userId }: NavbarProps) {
       }}
     >
       <div className="flex items-center justify-between gap-3">
-        <Link
-          to={navLinks[0]?.to ?? "/cartelera"}
-          onClick={() => setMobileMenuOpen(false)}
-          className={`shrink-0 rounded-md text-eventos-brand font-bold tracking-wide text-eventos-on-primary hover:opacity-90 ${keyboardFocus}`}
-        >
-          Event-Os
-        </Link>
+        <div className="inline-flex shrink-0 select-none items-center gap-2 sm:gap-2.5 text-eventos-brand font-bold tracking-wide text-eventos-on-primary">
+          <img
+            src={logoNavBar}
+            alt=""
+            aria-hidden="true"
+            className="h-9 w-9 sm:h-10 sm:w-10 xl:h-11 xl:w-11 shrink-0 object-contain drop-shadow-xs"
+          />
+          <span>Event-Os</span>
+        </div>
 
         <div className="hidden items-center gap-2 lg:flex xl:gap-4 2xl:gap-6">
           <div className="flex items-center gap-1 xl:gap-2">
