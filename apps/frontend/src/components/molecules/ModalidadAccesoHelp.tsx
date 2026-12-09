@@ -13,6 +13,7 @@ interface ModalidadAccesoHelpProps {
   className?: string;
   embedded?: boolean;
   emptyText?: string;
+  hideTitle?: boolean;
 }
 
 function obtenerNotaRecinto(idRecinto?: number): string | null {
@@ -35,6 +36,7 @@ export function ModalidadAccesoHelp({
   className = "",
   embedded = false,
   emptyText,
+  hideTitle = false,
 }: ModalidadAccesoHelpProps) {
   const descripcion =
     idModalidadAcceso !== undefined
@@ -72,7 +74,11 @@ export function ModalidadAccesoHelp({
       <div className="space-y-1">
         {etiqueta && descripcion && (
           <p>
-            <strong className="text-eventos-ink">{etiqueta}:</strong>{" "}
+            {!hideTitle && (
+              <>
+                <strong className="text-eventos-ink">{etiqueta}:</strong>{" "}
+              </>
+            )}
             {descripcion}
           </p>
         )}

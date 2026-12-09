@@ -516,13 +516,13 @@ export const ETIQUETAS_MODALIDAD: Record<ModalidadAcceso, string> = {
 
 export const DESCRIPCIONES_MODALIDAD: Record<ModalidadAcceso, string> = {
   [ModalidadAcceso.ACCESO_LIBRE]:
-    'Entrada abierta hasta completar el aforo del recinto. No requiere registro previo ni código QR.',
+    'Entrada libre sin registro previo ni código QR. El acceso es conforme vayan llegando los asistentes hasta llenar el espacio.',
   [ModalidadAcceso.REGISTRO_SIMPLE]:
-    'El asistente aparta su lugar en línea contra el aforo del recinto, sin generar código QR ni requerir escáner en puerta.',
+    'Apartas tu lugar en línea para asegurar cupo. No genera boleto ni código QR; el día del evento solo preséntate en la entrada.',
   [ModalidadAcceso.QR_GENERAL]:
-    'El asistente realiza registro previo y recibe un boleto digital con código QR sin asiento numerado.',
+    'Te registras en línea y recibes un boleto digital con código QR para entrar. No tiene asiento numerado; te sientas donde gustes al llegar.',
   [ModalidadAcceso.QR_MAPA]:
-    'El asistente elige una butaca específica en el mapa del Auditorio y recibe su boleto digital con código QR.',
+    'Eliges tu asiento exacto en el mapa del Auditorio y recibes un boleto digital con código QR para mostrar en la entrada.',
 };
 
 export function permiteCupoConfigurable(

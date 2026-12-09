@@ -3,6 +3,7 @@ import {
   TOOLTIP_ALCANCE_EVENTO,
   TOOLTIP_BANNER_EVENTO,
 } from "../../molecules/EventoTooltipsContent";
+import { BANNER_HELP_TEXT } from "../../../lib/bannerValidation";
 import { FormField } from "../../molecules/FormField";
 import { FormHeader } from "../../molecules/FormHeader";
 import { Select } from "../../atoms/Select/Select";
@@ -100,12 +101,9 @@ export function SeccionDatosEvento({
             htmlFor="campoPoster"
             required
             tooltip={TOOLTIP_BANNER_EVENTO}
+            mensajeAyuda={BANNER_HELP_TEXT}
             errorMessage={touched.rutaPoster ? errors.rutaPoster : undefined}
           >
-            <p className="text-xs text-gray-600 font-merriweather">
-              Formatos permitidos: JPG, JPEG o PNG · Proporción 16:9 ·
-              Resolución mínima: 1280 x 720 px.
-            </p>
             <InputFile
               key={posterResetKey}
               id="campoPoster"

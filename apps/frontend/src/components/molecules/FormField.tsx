@@ -67,7 +67,7 @@ export function FormField({
       {!readOnly && (
         <span
           aria-live="polite"
-          className={`font-merriweather mt-1 block min-h-5 text-[13px] leading-5 sm:text-sm ${
+          className={`font-merriweather mt-1 block min-h-5 whitespace-pre-line text-[13px] leading-5 sm:text-sm ${
             errorMessage ? "text-eventos-error" : "text-black"
           }`}
         >
