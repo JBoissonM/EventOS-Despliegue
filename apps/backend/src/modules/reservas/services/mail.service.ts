@@ -1040,6 +1040,72 @@ export class MailService {
     }
   }
 
+  /** Envía notificación formal al usuario cuando su cuenta es deshabilitada o reactivada por la administración. */
+  async enviarNotificacionCambioEstatusCuenta(datos: {
+    destinatario: string;
+    nombreDestinatario: string;
+    habilitada: boolean;
+  }): Promise<void> {
+    const nombre = this.escaparHtml(datos.nombreDestinatario || 'Usuario');
+    const correo = this.escaparHtml(datos.destinatario);
+
+    const subject = datos.habilitada
+      ? 'Notificación de reactivación de cuenta - EventOS'
+      : 'Notificación de deshabilitación de cuenta - EventOS';
+
+    const titulo = datos.habilitada
+      ? 'Cuenta Reactivada - EventOS'
+      : 'Cuenta Deshabilitada - EventOS';
+
+    const mensajePrincipal = datos.habilitada
+      ? `Le informamos que su cuenta asociada al correo <strong>${correo}</strong> en la plataforma <strong>EventOS</strong> ha sido <strong>reactivada</strong> por la administración del sistema. A partir de este momento puede iniciar sesión y utilizar los servicios de la plataforma con normalidad.`
+      : `Le informamos que su cuenta asociada al correo <strong>${correo}</strong> en la plataforma <strong>EventOS</strong> ha sido <strong>deshabilitada</strong> por la administración del sistema. Por motivos de seguridad, cualquier sesión activa ha sido finalizada y el acceso a la plataforma permanece suspendido.`;
+
+    const bloqueContacto = datos.habilitada
+      ? `<div style="margin-top: 16px; padding: 12px 14px; background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; font-size: 14px; color: #166534; line-height: 1.5;">
+            Su acceso ha quedado restablecido. Le recomendamos verificar que sus datos y vigencia de cuenta se encuentren actualizados al ingresar.
+          </div>`
+      : `<div style="margin-top: 16px; padding: 12px 14px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; color: #334155; line-height: 1.5;">
+            Si considera que se trata de un error o requiere aclaración sobre el estado de su cuenta, le solicitamos comunicarse con la <strong>Administración de EventOS</strong> o con la <strong>Subdirección de Servicios Educativos de la ESCOM</strong>.
+          </div>`;
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+        <div style="background-color: #6b1d2f; color: #ffffff; padding: 20px; text-align: center;">
+          <h2 style="margin: 0;">${titulo}</h2>
+        </div>
+
+        <div style="padding: 24px; color: #334155; line-height: 1.6;">
+          <p>Estimado(a) <strong>${nombre}</strong>,</p>
+          <p>${mensajePrincipal}</p>
+          ${bloqueContacto}
+          <p style="font-size: 12px; color: #64748b; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 12px;">
+            Atentamente,<br>
+            <strong>Administración de EventOS · ESCOM - IPN</strong><br>
+            Este es un correo informativo generado automáticamente; por favor no responda a este mensaje.
+          </p>
+        </div>
+      </div>
+    `;
+
+    try {
+      await this.transporter.sendMail({
+        from: process.env.SMTP_FROM || process.env.SMTP_USER,
+        to: datos.destinatario,
+        subject,
+        html,
+      });
+      this.logger.log(
+        `Notificación de cambio de estatus (${datos.habilitada ? 'habilitada' : 'deshabilitada'}) enviada a ${datos.destinatario}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Fallo al enviar notificación de cambio de estatus de cuenta a ${datos.destinatario}`,
+        error,
+      );
+    }
+  }
+
   async enviarCorreoVerificacionAprobada(datos: {
     destinatario: string;
     nombreUsuario: string;
