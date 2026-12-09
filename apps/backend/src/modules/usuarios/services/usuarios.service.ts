@@ -804,6 +804,7 @@ export class UsuariosService {
       }
     }
 
+    const estatusAnterior = Boolean(usuario.estatus);
     usuario.estatus = estatusObjetivo;
 
     // Si se deshabilita la cuenta, revocar inmediatamente cualquier sesión activa
@@ -818,6 +819,14 @@ export class UsuariosService {
     }
 
     await this.usuarioRepository.save(usuario);
+
+    if (estatusAnterior !== estatusObjetivo && usuario.correo) {
+      void this.mailService.enviarNotificacionCambioEstatusCuenta({
+        destinatario: usuario.correo,
+        nombreDestinatario: this.formatearNombreCompleto(usuario) || 'Usuario',
+        habilitada: estatusObjetivo,
+      });
+    }
 
     return {
       mensaje: usuario.estatus
