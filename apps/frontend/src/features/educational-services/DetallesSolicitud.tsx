@@ -296,16 +296,20 @@ function convertirSolicitud(valor: unknown): DatosPrellenados {
 
 const MOTIVOS_RECHAZO_SOLICITUD = [
   {
-    value: "Falta de disponibilidad del recinto en la fecha u horario solicitado",
-    label: "Falta de disponibilidad del recinto en la fecha u horario solicitado",
+    value:
+      "Falta de disponibilidad del recinto en la fecha u horario solicitado",
+    label:
+      "Falta de disponibilidad del recinto en la fecha u horario solicitado",
   },
   {
     value: "Información o justificación del evento incompleta o poco clara",
     label: "Información o justificación del evento incompleta o poco clara",
   },
   {
-    value: "El evento no se alinea con los lineamientos académicos o institucionales",
-    label: "El evento no se alinea con los lineamientos académicos o institucionales",
+    value:
+      "El evento no se alinea con los lineamientos académicos o institucionales",
+    label:
+      "El evento no se alinea con los lineamientos académicos o institucionales",
   },
   {
     value: "Aforo o modalidad de acceso incompatible con el recinto solicitado",
@@ -439,7 +443,7 @@ export function DetallesSolicitud() {
     motivoRechazo === "Otro motivo" ? detalleRechazo.trim() : motivoRechazo;
 
   const esMotivoRechazoValido =
-    motivoRechazoFinal.length > 0 && motivoRechazoFinal.length <= 500;
+    motivoRechazoFinal.length > 10 && motivoRechazoFinal.length <= 500;
 
   const handleConfirmarRechazo = async () => {
     if (!id || !esMotivoRechazoValido) return;
@@ -920,7 +924,11 @@ export function DetallesSolicitud() {
           }}
         >
           <div className="space-y-4">
-            <FormField label="Motivo de rechazo" htmlFor="selectMotivoRechazo" required>
+            <FormField
+              label="Motivo de rechazo"
+              htmlFor="selectMotivoRechazo"
+              required
+            >
               <Select
                 id="selectMotivoRechazo"
                 placeholder="Selecciona un motivo..."

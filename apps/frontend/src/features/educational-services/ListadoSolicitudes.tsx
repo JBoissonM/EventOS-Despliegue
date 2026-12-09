@@ -250,7 +250,14 @@ export function ListadoSolicitudes() {
 
   useEffect(() => {
     setPaginaActual(1);
-  }, [busqueda, filtroPrioridad, filtroTipo, filtroFecha, rangeStart, rangeEnd]);
+  }, [
+    busqueda,
+    filtroPrioridad,
+    filtroTipo,
+    filtroFecha,
+    rangeStart,
+    rangeEnd,
+  ]);
 
   const hasFilters =
     busqueda.trim() !== "" ||
@@ -461,121 +468,125 @@ export function ListadoSolicitudes() {
   return (
     <PageContainer>
       <section className="space-y-5">
-      <div
-        className={
-          filtroFecha === "personalizado"
-            ? "mb-4 flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between"
-            : "mb-6 flex flex-col gap-6 lg:mb-8 xl:flex-row xl:items-start xl:justify-between"
-        }
-      >
-        <div className="min-w-0 xl:max-w-sm xl:shrink-0">
-          <PageHeader
-            title="Solicitudes pendientes"
-            description="Consulta y administra las solicitudes pendientes"
-          />
-        </div>
+        <div
+          className={
+            filtroFecha === "personalizado"
+              ? "mb-4 flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between"
+              : "mb-6 flex flex-col gap-6 lg:mb-8 xl:flex-row xl:items-start xl:justify-between"
+          }
+        >
+          <div className="min-w-0 xl:max-w-sm xl:shrink-0">
+            <PageHeader
+              title="Solicitudes pendientes"
+              description="Consulta y administra las solicitudes pendientes"
+              back={{
+                to: "/subdireccion/menu-principal",
+                label: "Volver al menú principal",
+              }}
+            />
+          </div>
 
-        <div className="w-full min-w-0 space-y-3 xl:max-w-5xl">
-          <SearchField
-            value={busqueda}
-            onChange={setBusqueda}
-            placeholder="Buscar por nombre del evento o por solicitante"
-          />
+          <div className="w-full min-w-0 space-y-3 xl:max-w-5xl">
+            <SearchField
+              value={busqueda}
+              onChange={setBusqueda}
+              placeholder="Buscar por nombre del evento o por solicitante"
+            />
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="min-w-0">
-              <FilterDropdown
-                label="Prioridad"
-                allLabel="Todas las prioridades"
-                value={filtroPrioridad}
-                options={prioridadOptions}
-                onChange={setFiltroPrioridad}
-              />
-            </div>
-            <div className="min-w-0">
-              <FilterDropdown
-                label="Tipo"
-                allLabel="Todos los tipos"
-                value={filtroTipo}
-                options={tipoOptions}
-                onChange={setFiltroTipo}
-              />
-            </div>
-            <div className="min-w-0">
-              <FilterDropdown
-                label="Fecha"
-                allLabel="Todas las fechas"
-                allValue="todas"
-                value={filtroFecha}
-                options={dateOptions}
-                onChange={(value) => setFiltroFecha(value as DateFilter)}
-              />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="min-w-0">
+                <FilterDropdown
+                  label="Prioridad"
+                  allLabel="Todas las prioridades"
+                  value={filtroPrioridad}
+                  options={prioridadOptions}
+                  onChange={setFiltroPrioridad}
+                />
+              </div>
+              <div className="min-w-0">
+                <FilterDropdown
+                  label="Tipo"
+                  allLabel="Todos los tipos"
+                  value={filtroTipo}
+                  options={tipoOptions}
+                  onChange={setFiltroTipo}
+                />
+              </div>
+              <div className="min-w-0">
+                <FilterDropdown
+                  label="Fecha"
+                  allLabel="Todas las fechas"
+                  allValue="todas"
+                  value={filtroFecha}
+                  options={dateOptions}
+                  onChange={(value) => setFiltroFecha(value as DateFilter)}
+                />
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      {filtroFecha === "personalizado" && (
-        <DateRangeFields
-          startDate={rangeStart}
-          endDate={rangeEnd}
-          onStartDateChange={setRangeStart}
-          onEndDateChange={setRangeEnd}
-          className="mb-3"
-        />
-      )}
-      {hasFilters && (
-        <div className="flex justify-end">
-          <ClearFiltersButton onClick={resetFilters} />
-        </div>
-      )}
-      {cargando && <p role="status">Cargando solicitudes...</p>}
-      {error && <p role="alert">{error}</p>}
-      {!cargando && !error && solicitudes.length === 0 && (
-        <div className="flex flex-col items-center justify-center gap-4 rounded-lg px-6 py-10 text-center">
-          <CalendarX2 size={36} className="text-eventos-muted-text" />
-          <p className="text-lg font-semibold text-eventos-ink">
-            Sin solicitudes pendientes
-          </p>
-        </div>
-      )}
-      {!cargando &&
-        !error &&
-        solicitudes.length > 0 &&
-        solicitudesFiltradas.length === 0 && (
+        {filtroFecha === "personalizado" && (
+          <DateRangeFields
+            startDate={rangeStart}
+            endDate={rangeEnd}
+            onStartDateChange={setRangeStart}
+            onEndDateChange={setRangeEnd}
+            className="mb-3"
+          />
+        )}
+        {hasFilters && (
+          <div className="flex justify-end">
+            <ClearFiltersButton onClick={resetFilters} />
+          </div>
+        )}
+        {cargando && <p role="status">Cargando solicitudes...</p>}
+        {error && <p role="alert">{error}</p>}
+        {!cargando && !error && solicitudes.length === 0 && (
           <div className="flex flex-col items-center justify-center gap-4 rounded-lg px-6 py-10 text-center">
             <CalendarX2 size={36} className="text-eventos-muted-text" />
             <p className="text-lg font-semibold text-eventos-ink">
-              No encontramos solicitudes con esos filtros
+              Sin solicitudes pendientes
             </p>
           </div>
         )}
+        {!cargando &&
+          !error &&
+          solicitudes.length > 0 &&
+          solicitudesFiltradas.length === 0 && (
+            <div className="flex flex-col items-center justify-center gap-4 rounded-lg px-6 py-10 text-center">
+              <CalendarX2 size={36} className="text-eventos-muted-text" />
+              <p className="text-lg font-semibold text-eventos-ink">
+                No encontramos solicitudes con esos filtros
+              </p>
+            </div>
+          )}
 
-      {!cargando && !error && solicitudesFiltradas.length > 0 && (
-        <>
-          <div
-            id="contenedorTabla"
-            className="mx-auto w-full max-w-7xl overflow-x-auto shadow-md p-5 border border-gray-200 bg-white rounded-md"
-          >
-            <Table
-              columnas={columnas}
-              filas={solicitudesFiltradas.slice(
-                (paginaActual - 1) * TAMANO_PAGINA,
-                paginaActual * TAMANO_PAGINA,
-              )}
-              obtenerClave={(solicitud) => solicitud.idEvento}
-              className="table-auto w-full text-left [&_tbody_tr]:py-4 [&_thead_tr]:h-[80px]"
+        {!cargando && !error && solicitudesFiltradas.length > 0 && (
+          <>
+            <div
+              id="contenedorTabla"
+              className="mx-auto w-full max-w-7xl overflow-x-auto shadow-md p-5 border border-gray-200 bg-white rounded-md"
+            >
+              <Table
+                columnas={columnas}
+                filas={solicitudesFiltradas.slice(
+                  (paginaActual - 1) * TAMANO_PAGINA,
+                  paginaActual * TAMANO_PAGINA,
+                )}
+                obtenerClave={(solicitud) => solicitud.idEvento}
+                className="table-auto w-full text-left [&_tbody_tr]:py-4 [&_thead_tr]:h-[80px]"
+              />
+            </div>
+            <Pagination
+              currentPage={paginaActual}
+              totalItems={solicitudesFiltradas.length}
+              pageSize={TAMANO_PAGINA}
+              onPageChange={setPaginaActual}
+              itemLabel="solicitudes"
             />
-          </div>
-          <Pagination
-            currentPage={paginaActual}
-            totalItems={solicitudesFiltradas.length}
-            pageSize={TAMANO_PAGINA}
-            onPageChange={setPaginaActual}
-            itemLabel="solicitudes"
-          />
-        </>
-      )}
+          </>
+        )}
       </section>
     </PageContainer>
   );
