@@ -103,7 +103,7 @@ export function ActivityInformationCard({
         </Badge> */}
         <details
           id="contenedorBoxTutorial"
-          className="rounded-lg border border-secondary bg-white px-4 py-2.5 text-sm"
+          className="rounded-lg bg-white px-4 py-2.5 text-sm border border-gray-200 shadow-sm"
         >
           <summary className="cursor-pointer font-semibold text-eventos-primary select-none">
             {ETIQUETAS_MODALIDAD[activity.idModalidadAcceso]}
@@ -158,7 +158,10 @@ export function ActivityInformationCard({
         )}
         {/* Solo para acceso libre: no tiene cuadro de reservación donde mostrar el motivo */}
         {error && !isLoading && venueDisabled && !requiresReservation && (
-          <p role="status" className="text-sm font-semibold text-eventos-error-strong">
+          <p
+            role="status"
+            className="text-sm font-semibold text-eventos-error-strong"
+          >
             {error}
           </p>
         )}

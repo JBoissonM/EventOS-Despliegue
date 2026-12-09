@@ -1581,6 +1581,7 @@ export function EditarEventoConSubeventos() {
           ? `La información general se guardó, pero no se pudo enviar la modificación de actividades: ${detalle}`
           : detalle,
       );
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
       setGuardando(false);
     }
@@ -1610,11 +1611,16 @@ export function EditarEventoConSubeventos() {
 
     if (hayErroresGenerales || hayErroresActividades) {
       setIntentoGuardar(true);
+      setError(
+        "Por favor, completa o corrige los campos obligatorios resaltados para continuar.",
+      );
+      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
 
     if (actividades.length === 0) {
       setError("El evento debe conservar al menos una actividad.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
 
