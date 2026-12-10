@@ -79,7 +79,7 @@ export function DigitalTicketView({
     : "El código QR de este boleto no está habilitado para el ingreso.";
 
   return (
-    <section className="mx-auto max-w-6xl space-y-8">
+    <section className="eventos-digital-motion mx-auto max-w-6xl space-y-8">
       <header className="space-y-4">
         <PageBackLink
           to={backTo}
@@ -175,7 +175,7 @@ export function DigitalTicketView({
       </div>
 
       {requiresQr && isActive && qrImageUrl && (onPreviewPdf || onDownloadPdf) && (
-      <div className="flex flex-wrap gap-3">
+      <div className="eventos-digital-motion-actions flex flex-wrap gap-3">
         {requiresQr && isActive && qrImageUrl && onPreviewPdf && (
           <Button
             text="Vista previa PDF"

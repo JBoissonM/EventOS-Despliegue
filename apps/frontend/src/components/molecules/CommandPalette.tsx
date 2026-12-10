@@ -48,8 +48,8 @@ export function CommandPalette({ links }: { links: readonly CommandLink[] }) {
 
   const commands: CommandItem[] = [
     ...links.map((link) => ({ label: link.label, group: "Navegación", action: () => { link.onSelect?.(); navigate(link.to); } })),
-    ...(["light", "dark", "system"] as const).map((theme) => ({
-      label: `Tema ${theme === "light" ? "claro" : theme === "dark" ? "oscuro" : "del sistema"}`,
+    ...(["light", "dark", "system", "aurora", "ocean"] as const).map((theme) => ({
+      label: `Tema ${theme === "light" ? "claro" : theme === "dark" ? "oscuro" : theme === "aurora" ? "Aurora" : theme === "ocean" ? "Océano" : "del sistema"}`,
       group: "Apariencia",
       action: () => setThemePreference(theme),
     })),

@@ -51,7 +51,7 @@ export function TicketCard({
                              onCancel,
                            }: TicketCardProps) {
   return (
-    <article className="flex h-full min-w-0 flex-col gap-4 rounded-xl border border-eventos-panel-border bg-eventos-surface p-4 shadow-sm">
+    <article className="eventos-ticket-motion-card flex h-full min-w-0 flex-col gap-4 rounded-xl border border-eventos-panel-border bg-eventos-surface p-4 shadow-sm">
       <div className="flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden rounded-md bg-eventos-panel-surface">
         {posterUrl ? (
           <img

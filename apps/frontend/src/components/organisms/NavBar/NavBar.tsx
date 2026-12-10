@@ -209,6 +209,7 @@ export function Navbar({ userRole, userId }: NavbarProps) {
 
       <div
         id={mobileMenuId}
+        data-eventos-motion-menu=""
         className={`${mobileMenuOpen ? "block" : "hidden"} mt-3 border-t border-eventos-navbar-divider pt-3 lg:hidden`}
       >
         <div className="flex flex-col gap-1">

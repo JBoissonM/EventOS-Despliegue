@@ -102,6 +102,7 @@ export function MainLayout() {
 
           <div
             id={mobileMenuId}
+            data-eventos-motion-menu=""
             className={`${mobileMenuOpen ? "block" : "hidden"} mt-3 border-t border-eventos-navbar-divider pt-3 sm:hidden`}
           >
             <div className="flex flex-col gap-1">
@@ -144,7 +145,7 @@ export function MainLayout() {
         </nav>
       </header>
 
-      <main className="px-4 py-8 sm:px-7">
+      <main data-eventos-motion-page="" className="px-4 py-8 sm:px-7">
         <Outlet />
       </main>
     </>

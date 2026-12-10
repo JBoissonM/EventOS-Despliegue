@@ -12,6 +12,7 @@ import { Pagination } from "../../components/molecules/Pagination";
 import { usePagination } from "../../hooks/usePagination";
 import { PageContainer } from "../../components/templates/PageContainer";
 import { PageHeader } from "../../components/organisms/PageHeader/PageHeader";
+import { AccessSeatAnalytics } from "../analytics/EventAnalytics";
 
 interface Asistente {
   idBoleto?: number;
@@ -148,6 +149,10 @@ export function ControlAcceso() {
             />
           )}
         </div>
+
+        {data?.requiereEscaneoQR === true && data.listaReservados && (
+          <AccessSeatAnalytics records={data.listaReservados} />
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start pt-2">
           <div className="p-8 flex flex-col items-center text-center space-y-6">

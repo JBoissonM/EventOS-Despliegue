@@ -4,7 +4,7 @@ import { Button } from "../../../../components/atoms/Button/Button";
 import { ConfirmationDialog } from "../../../../components/organisms/ConfirmationDialog/ConfirmationDialog";
 import { ReservationCountdown } from "../molecules/ReservationCountdown";
 import { ReservationSummary } from "../molecules/ReservationSummary";
-import { SeatMap } from "./SeatMap";
+import { SeatMapExperience } from "./SeatMapExperience";
 import type { SeatMapItem } from "./SeatMap";
 import { ReservationSuccessDialog } from "./ReservationSuccessDialog";
 import { ReservationAvailabilityIndicator } from "../molecules/ReservationAvailabilityIndicator";
@@ -151,7 +151,7 @@ export function ReservationPanel({
       >
         {!isReserved && (
           <div className="min-w-0">
-            <SeatMap
+            <SeatMapExperience
               seats={seats}
               selectedSeatId={hold?.idAsiento ?? null}
               onSelect={handleSeatSelection}

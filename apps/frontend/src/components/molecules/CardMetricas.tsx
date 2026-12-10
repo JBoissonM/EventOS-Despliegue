@@ -25,7 +25,7 @@ export function CardMetricas({
     return (
       <Link
         to={to}
-        className={`group flex w-full flex-col justify-between gap-4 rounded-xl border border-eventos-panel-border bg-white p-5 shadow-sm transition-all hover:border-eventos-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary sm:p-6 ${className}`}
+        className={`eventos-motion-card group flex w-full flex-col justify-between gap-4 rounded-xl border border-eventos-panel-border bg-white p-5 shadow-sm transition-all hover:border-eventos-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eventos-primary sm:p-6 ${className}`}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
@@ -62,7 +62,7 @@ export function CardMetricas({
   return (
     <div
       id="contenedorCard"
-      className={`mx-auto w-full max-w-7xl grid grid-cols-1 gap-5 justify-items-center border border-gray-200 w-[15rem] sm:w-fit p-5 bg-white shadow-sm rounded-md ${className}`}
+      className={`eventos-motion-card mx-auto w-full max-w-7xl grid grid-cols-1 gap-5 justify-items-center border border-gray-200 w-[15rem] sm:w-fit p-5 bg-white shadow-sm rounded-md ${className}`}
     >
       <span className="font-merriweather font-medium text-base md:text-2xl text-center">
         {titulo}

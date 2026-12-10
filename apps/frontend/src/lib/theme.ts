@@ -1,4 +1,6 @@
-export type ThemePreference = "light" | "dark" | "system";
+import "../styles/aurora.css";
+
+export type ThemePreference = "light" | "dark" | "system" | "aurora" | "ocean";
 
 const key = "eventos:theme";
 const eventName = "eventos:theme-change";
@@ -9,13 +11,16 @@ let initialized = false;
 function readPreference(): ThemePreference {
   try {
     const stored = window.localStorage.getItem(key);
-    if (stored === "light" || stored === "dark" || stored === "system") return stored;
+    if (stored === "light" || stored === "dark" || stored === "system" || stored === "aurora" || stored === "ocean") return stored;
   } catch {}
   return "system";
 }
 
 function applyTheme() {
-  const resolved = preference === "system" ? (media.matches ? "dark" : "light") : preference;
+  const palette = preference === "aurora" || preference === "ocean" ? preference : null;
+  const resolved = preference === "system" ? (media.matches ? "dark" : "light") : preference === "light" ? "light" : "dark";
+  if (palette) document.documentElement.dataset.palette = palette;
+  else delete document.documentElement.dataset.palette;
   document.documentElement.dataset.theme = resolved;
   document.documentElement.style.colorScheme = resolved;
   window.dispatchEvent(new Event(eventName));

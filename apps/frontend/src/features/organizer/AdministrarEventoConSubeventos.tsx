@@ -24,6 +24,7 @@ import { PageHeader } from "../../components/organisms/PageHeader/PageHeader";
 import { InfoTooltip } from "../../components/atoms/InfoTooltip/InfoTooltip";
 import { TOOLTIP_PERSONAL_LOGISTICA } from "../../components/molecules/EventoTooltipsContent";
 import { EnlaceInvitacionSubevento } from "./components/EnlaceInvitacionSubevento";
+import { EventAnalytics } from "../analytics/EventAnalytics";
 
 interface EventoSubeventosVista {
   idEvento: number;
@@ -389,6 +390,9 @@ export function AdministracionEventoConSubeventos() {
 
       {datosEvento && (
         <>
+          {!cargando && !error && (
+            <EventAnalytics activities={datosEvento.subEventos} />
+          )}
           {datosEvento.idEstadoEvento === EstadoEvento.RECHAZADO && (
             <div
               role="alert"
