@@ -32,7 +32,7 @@ export function PageState({
   return (
     <div
       role={variant === "error" ? "alert" : "status"}
-      className={`flex flex-col items-center justify-center gap-4 rounded-lg px-6 py-10 text-center ${
+      className={`eventos-motion-state flex flex-col items-center justify-center gap-4 rounded-lg px-6 py-10 text-center ${
         variant === "loading"
           ? "min-h-72"
           : "min-h-64 border border-eventos-divider"

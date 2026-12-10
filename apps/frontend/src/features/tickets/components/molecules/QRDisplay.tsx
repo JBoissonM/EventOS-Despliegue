@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { TicketQrZoom } from "./TicketQrZoom";
 
 export interface QRDisplayProps {
   imageUrl?: string | null;
@@ -37,6 +38,7 @@ export function QRDisplay({
           </p>
         )}
       </div>
+      {showQr && imageUrl && <TicketQrZoom key={imageUrl} imageUrl={imageUrl} />}
     </section>
   );
 }

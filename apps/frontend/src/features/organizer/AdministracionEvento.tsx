@@ -30,6 +30,7 @@ import { ModalidadAccesoHelp } from "../../components/molecules/ModalidadAccesoH
 import { PageHeader } from "../../components/organisms/PageHeader/PageHeader";
 import { TOOLTIP_PERSONAL_LOGISTICA } from "../../components/molecules/EventoTooltipsContent";
 import { EnlaceInvitacionSubevento } from "./components/EnlaceInvitacionSubevento";
+import { EventAnalytics } from "../analytics/EventAnalytics";
 
 type TablaPonente = {
   id: number;
@@ -535,6 +536,9 @@ export function AdministracionEvento() {
 
       {datosEvento && (
         <>
+          {!cargando && !error && subevento && (
+            <EventAnalytics activities={[subevento]} />
+          )}
           {datosEvento.idEstadoEvento === EstadoEvento.RECHAZADO && (
             <div
               role="alert"

@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router";
+import { RouteMotion } from "../components/motion/RouteMotion";
 import { MainLayout } from "../components/templates/MainLayout";
 import { NotFoundPage } from "../features/errors/NotFoundPage";
 import { LoginForm } from "../features/auth/LoginForm";
@@ -51,6 +52,7 @@ import { AgregarLogistica } from "../features/organizer/components/AgregarLogist
 export function AppRouter() {
   return (
     <BrowserRouter>
+      <RouteMotion />
       <Routes>
         <Route path="/" element={<Navigate to="/cartelera" replace />} />
         <Route element={<MainLayout />}>

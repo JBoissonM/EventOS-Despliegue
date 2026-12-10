@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { HomeHero, HomeSkeleton, HomeDock, updateHomeSpotlight } from "./HomeExperience";
 import { CatalogEventCard } from "../event-catalog/components/CatalogEventCard";
 import { useEventCatalog } from "../event-catalog/hooks/useEventCatalog";
 import { TicketCard } from "../tickets/components/molecules/TicketCard";
@@ -262,7 +263,8 @@ export function MenuAsistente() {
 
   return (
     <PageContainer>
-      <div className="space-y-10 text-eventos-body-text">
+      <div className="eventos-home-premium space-y-10 text-eventos-body-text" onPointerMove={updateHomeSpotlight}>
+        <HomeHero next={agendaItems[0]} agendaStatus={agenda.status} />
         {estadoCuenta === "pendiente" && (
           <div
             role="region"
@@ -335,7 +337,7 @@ export function MenuAsistente() {
           </div>
         )}
 
-        <section>
+        <section className="eh-section">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <h2 className="flex items-center gap-2 text-eventos-heading font-bold text-eventos-ink">
               Eventos Próximos
@@ -348,12 +350,7 @@ export function MenuAsistente() {
           </div>
 
           {status === "loading" && (
-            <p
-              role="status"
-              className="py-8 text-center text-eventos-muted-text"
-            >
-              Cargando eventos próximos...
-            </p>
+            <HomeSkeleton label="Cargando eventos próximos..." />
           )}
 
           {status === "error" && (
@@ -404,7 +401,7 @@ export function MenuAsistente() {
           )}
 
           {status === "success" && eventosProximos.length > 0 && (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="eh-grid grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {eventosProximos.map((evento) => (
                 <CatalogEventCard
                   key={evento.idEvento}
@@ -433,7 +430,7 @@ export function MenuAsistente() {
           )}
         </section>
 
-        <section className="space-y-5 pt-4">
+        <section id="eh-mi-agenda" className="eh-section space-y-5 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <h2 className="flex items-center gap-2 text-eventos-heading font-bold text-eventos-ink">
               Mi Agenda
@@ -464,12 +461,7 @@ export function MenuAsistente() {
           )}
 
           {agenda.status === "loading" && (
-            <p
-              role="status"
-              className="py-8 text-center text-eventos-muted-text"
-            >
-              Cargando tu agenda...
-            </p>
+            <HomeSkeleton label="Cargando tu agenda..." />
           )}
 
           {agenda.status === "error" && (
@@ -490,7 +482,7 @@ export function MenuAsistente() {
           )}
 
           {agenda.status === "success" && agendaItems.length > 0 && (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="eh-grid grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {agendaItems.map((ticket) => (
                 <TicketCard
                   key={ticket.id}
@@ -539,6 +531,8 @@ export function MenuAsistente() {
             </div>
           )}
         </section>
+
+        <HomeDock />
 
         <ConfirmationDialog
           isOpen={Boolean(selectedTicket)}

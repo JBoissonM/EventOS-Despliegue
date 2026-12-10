@@ -4,7 +4,7 @@ import { getThemePreference, setThemePreference, subscribeTheme, type ThemePrefe
 
 export function ThemeControl({ mobile = false }: { mobile?: boolean }) {
   const preference = useSyncExternalStore(subscribeTheme, getThemePreference);
-  const Icon = preference === "dark" ? Moon : preference === "light" ? Sun : Monitor;
+  const Icon = preference !== "light" && preference !== "system" ? Moon : preference === "light" ? Sun : Monitor;
 
   return (
     <label className={`eventos-theme-control ${mobile ? "eventos-theme-control-mobile" : ""}`}>
@@ -18,6 +18,8 @@ export function ThemeControl({ mobile = false }: { mobile?: boolean }) {
         <option value="light">Claro</option>
         <option value="dark">Oscuro</option>
         <option value="system">Sistema</option>
+        <option value="aurora">Aurora</option>
+        <option value="ocean">Océano</option>
       </select>
     </label>
   );

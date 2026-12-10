@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { DigitalTicketView } from "../components/organisms/DigitalTicketView";
+import { TicketSchedule } from "../components/molecules/TicketSchedule";
 import { TicketPdfPreviewDialog } from "../components/molecules/TicketPdfPreviewDialog";
 import { ticketsService } from "../services/tickets.service";
 import type { TicketDetailResponse } from "../services/tickets.service";
@@ -188,6 +189,18 @@ function DigitalTicketContent({ idBoleto }: { idBoleto?: string }) {
         isLoadingPreview={isLoadingPreview}
         isDownloadingPdf={isDownloadingPdf}
       />
+      {status === "active" && (
+        <div className="mx-auto max-w-6xl">
+          <TicketSchedule data={{
+            id: detail.idBoleto,
+            title: detail.subEvento.nombre || detail.evento.nombre,
+            venue: detail.recinto.nombre,
+            date: detail.subEvento.fecha,
+            start: detail.subEvento.horaInicio,
+            end: detail.subEvento.horaFin,
+          }} />
+        </div>
+      )}
       {pdfError && (
         <p role="alert" className="text-center text-sm text-eventos-error">{pdfError}</p>
       )}

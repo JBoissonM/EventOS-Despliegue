@@ -1,0 +1,168 @@
+:root {
+  --eventos-motion-fast: 150ms;
+  --eventos-motion-normal: 230ms;
+  --eventos-motion-enter: 340ms;
+  --eventos-motion-ease: cubic-bezier(.22, 1, .36, 1);
+  --eventos-motion-interaction: cubic-bezier(.2, .7, .3, 1);
+}
+
+@keyframes eventos-motion-reveal {
+  from { opacity: .72; }
+  to { opacity: 1; }
+}
+
+@keyframes eventos-motion-rise {
+  from { opacity: .72; translate: 0 8px; }
+  to { opacity: 1; translate: none; }
+}
+
+@keyframes eventos-motion-dialog {
+  from { opacity: .55; scale: .985; }
+  to { opacity: 1; scale: 1; }
+}
+
+@keyframes eventos-motion-backdrop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root:not([data-eventos-motion-paused]) body {
+    transition: background-color var(--eventos-motion-normal) ease, color var(--eventos-motion-normal) ease;
+  }
+
+  :root:not([data-eventos-motion-paused]) :where(button, a[href], input, select, textarea):not(:where(.eventos-3d *, button[aria-label^="Asiento "])) {
+    transition-property: background-color, color, border-color, box-shadow, outline-color, opacity, scale;
+    transition-duration: var(--eventos-motion-fast);
+    transition-timing-function: var(--eventos-motion-interaction);
+  }
+
+  :root:not([data-eventos-motion-paused]) :where(.eventos-motion-button, .eventos-command-trigger, .eventos-icon-button, .eventos-showcase-controls button, .eventos-qr-zoom, .eventos-ticket-schedule button):active:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+    scale: .975;
+  }
+
+  :root:not([data-eventos-motion-paused]) :where(nav a, nav button) {
+    transition-duration: var(--eventos-motion-fast);
+  }
+
+  :root:not([data-eventos-motion-paused]) [data-eventos-motion-menu]:not(.hidden) {
+    animation: eventos-motion-rise var(--eventos-motion-normal) var(--eventos-motion-ease);
+  }
+
+  :root:not([data-eventos-motion-paused]) main :where(article[class~="rounded-lg"], article[class~="rounded-xl"], .eventos-motion-card) {
+    animation: eventos-motion-reveal var(--eventos-motion-enter) var(--eventos-motion-ease) backwards;
+    transition-property: border-color, background-color, color, box-shadow, transform;
+    transition-duration: var(--eventos-motion-normal);
+    transition-timing-function: var(--eventos-motion-ease);
+  }
+
+  :root:not([data-eventos-motion-paused]) main :where(.eventos-catalog-card, .eventos-showcase, .eventos-motion-slide) {
+    animation: eventos-motion-rise var(--eventos-motion-enter) var(--eventos-motion-ease) backwards;
+  }
+
+  :root:not([data-eventos-motion-paused]) main :where(article[class~="rounded-lg"], article[class~="rounded-xl"], .eventos-motion-card):nth-child(2) { animation-delay: 35ms; }
+  :root:not([data-eventos-motion-paused]) main :where(article[class~="rounded-lg"], article[class~="rounded-xl"], .eventos-motion-card):nth-child(3) { animation-delay: 70ms; }
+  :root:not([data-eventos-motion-paused]) main :where(article[class~="rounded-lg"], article[class~="rounded-xl"], .eventos-motion-card):nth-child(4) { animation-delay: 105ms; }
+  :root:not([data-eventos-motion-paused]) main :where(article[class~="rounded-lg"], article[class~="rounded-xl"], .eventos-motion-card):nth-child(n+5) { animation-delay: 120ms; }
+
+  :root:not([data-eventos-motion-paused]) main :where(.eventos-wallet-info, .eventos-motion-state) {
+    animation: eventos-motion-reveal var(--eventos-motion-normal) var(--eventos-motion-ease);
+  }
+
+  :root:not([data-eventos-motion-paused]) dialog[open]:not(.eventos-qr-dialog):not(:has(.eventos-qr-surface)) {
+    animation: eventos-motion-dialog var(--eventos-motion-normal) var(--eventos-motion-ease);
+  }
+
+  :root:not([data-eventos-motion-paused]) dialog[open]::backdrop {
+    animation: eventos-motion-backdrop var(--eventos-motion-normal) ease-out;
+  }
+
+  :root:not([data-eventos-motion-paused]) [role="dialog"][aria-modal="true"]:not(dialog) {
+    animation: eventos-motion-reveal var(--eventos-motion-normal) var(--eventos-motion-ease);
+  }
+
+  :root:not([data-eventos-motion-paused]) main :where(tbody tr) {
+    transition: background-color var(--eventos-motion-fast) ease, color var(--eventos-motion-fast) ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :root:not([data-eventos-motion-paused]) main :where(.eventos-motion-card):hover {
+      box-shadow: 0 8px 24px rgb(30 24 42 / 12%);
+    }
+    :root[data-theme="dark"]:not([data-eventos-motion-paused]) main :where(.eventos-motion-card):hover {
+      box-shadow: 0 8px 24px rgb(0 0 0 / 24%);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root :where(button, a[href], input, select, textarea, tbody tr):not(:where(.eventos-3d *, button[aria-label^="Asiento "])) {
+    transition: none !important;
+  }
+  :root dialog[open], :root dialog[open]::backdrop, :root [role="dialog"][aria-modal="true"] {
+    animation: none !important;
+  }
+  :root :where(.animate-spin, .animate-pulse, .eventos-motion-card, .eventos-motion-state, .eventos-motion-slide, .eventos-wallet-info, .eventos-showcase, .eventos-catalog-card, [data-eventos-motion-menu]) {
+    animation: none !important;
+  }
+  :root :where(.eventos-motion-button, .eventos-command-trigger, .eventos-icon-button, .eventos-showcase-controls button, .eventos-qr-zoom, .eventos-ticket-schedule button, .eventos-motion-card) {
+    transition: none !important;
+    scale: none !important;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root:not([data-eventos-motion-paused]) .eventos-tickets-motion > div:first-child,
+  :root:not([data-eventos-motion-paused]) .eventos-tickets-motion-reveal,
+  :root:not([data-eventos-motion-paused]) .eventos-digital-motion > header,
+  :root:not([data-eventos-motion-paused]) .eventos-digital-motion-actions,
+  :root:not([data-eventos-motion-paused]) .eventos-ticket-schedule {
+    animation: eventos-motion-rise var(--eventos-motion-enter) var(--eventos-motion-ease) backwards;
+  }
+
+  :root:not([data-eventos-motion-paused]) .eventos-tickets-motion-filters :is(input, select) {
+    transition-property: background-color, color, border-color, box-shadow, outline-color;
+    transition-duration: var(--eventos-motion-normal);
+    transition-timing-function: var(--eventos-motion-ease);
+  }
+
+  :root:not([data-eventos-motion-paused]) .eventos-tickets-motion-filters :is(input, select):focus-visible {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--eventos-accent, var(--color-eventos-primary)) 18%, transparent);
+  }
+
+  :root:not([data-eventos-motion-paused]) main .eventos-tickets-motion-grid > .eventos-ticket-motion-card {
+    animation-name: eventos-motion-rise;
+    animation-duration: var(--eventos-motion-enter);
+    transition-property: translate, box-shadow, border-color, background-color;
+    transition-duration: var(--eventos-motion-normal);
+    transition-timing-function: var(--eventos-motion-ease);
+  }
+
+  :root:not([data-eventos-motion-paused]) .eventos-ticket-motion-card img {
+    transition: scale 420ms var(--eventos-motion-ease);
+  }
+
+  :root:not([data-eventos-motion-paused]) .eventos-digital-motion .eventos-wallet-info {
+    animation: none;
+  }
+
+  :root:not([data-eventos-motion-paused]) .eventos-digital-motion .eventos-wallet-info > :not(dl),
+  :root:not([data-eventos-motion-paused]) .eventos-digital-motion .eventos-wallet-info dl > div {
+    animation: eventos-motion-rise var(--eventos-motion-enter) var(--eventos-motion-ease) backwards;
+  }
+
+  :root:not([data-eventos-motion-paused]) .eventos-digital-motion .eventos-wallet-info dl > div:nth-child(2) { animation-delay: 35ms; }
+  :root:not([data-eventos-motion-paused]) .eventos-digital-motion .eventos-wallet-info dl > div:nth-child(3) { animation-delay: 70ms; }
+  :root:not([data-eventos-motion-paused]) .eventos-digital-motion .eventos-wallet-info dl > div:nth-child(n+4) { animation-delay: 105ms; }
+
+  @media (hover: hover) and (pointer: fine) {
+    :root:not([data-eventos-motion-paused]) main .eventos-tickets-motion-grid > .eventos-ticket-motion-card:hover {
+      translate: 0 -4px;
+      box-shadow: 0 10px 26px rgb(0 0 0 / 14%);
+      border-color: var(--eventos-accent, var(--color-eventos-primary));
+    }
+    :root:not([data-eventos-motion-paused]) .eventos-ticket-motion-card:hover img {
+      scale: 1.025;
+    }
+  }
+}

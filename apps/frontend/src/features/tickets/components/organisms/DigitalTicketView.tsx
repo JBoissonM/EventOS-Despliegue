@@ -79,7 +79,7 @@ export function DigitalTicketView({
     : "El código QR de este boleto no está habilitado para el ingreso.";
 
   return (
-    <section className="mx-auto max-w-6xl space-y-8">
+    <section className="eventos-digital-motion mx-auto max-w-6xl space-y-8">
       <header className="space-y-4">
         <PageBackLink
           to={backTo}
@@ -91,8 +91,8 @@ export function DigitalTicketView({
         </h1>
       </header>
 
-      <div className="grid min-w-0 grid-cols-1 items-center gap-6 rounded-xl border border-eventos-divider bg-eventos-surface p-4 sm:p-6 md:grid-cols-2 md:gap-10 md:p-10">
-        <div className="min-w-0 space-y-6">
+      <div className="eventos-wallet grid min-w-0 grid-cols-1 items-center gap-6 rounded-xl border border-eventos-divider bg-eventos-surface p-4 sm:p-6 md:grid-cols-2 md:gap-10 md:p-10">
+        <div className="eventos-wallet-info min-w-0 space-y-6">
           <div className="space-y-2">
             <h2 className="break-words font-merriweather text-2xl font-bold text-secondary">
               {eventName}
@@ -155,7 +155,7 @@ export function DigitalTicketView({
         </div>
 
         {requiresQr ? (
-          <div className="min-w-0 space-y-3">
+          <div className="eventos-wallet-stub min-w-0 space-y-3">
             <QRDisplay
               imageUrl={qrImageUrl}
               isUsable={isActive}
@@ -175,7 +175,7 @@ export function DigitalTicketView({
       </div>
 
       {requiresQr && isActive && qrImageUrl && (onPreviewPdf || onDownloadPdf) && (
-      <div className="flex flex-wrap gap-3">
+      <div className="eventos-digital-motion-actions flex flex-wrap gap-3">
         {requiresQr && isActive && qrImageUrl && onPreviewPdf && (
           <Button
             text="Vista previa PDF"

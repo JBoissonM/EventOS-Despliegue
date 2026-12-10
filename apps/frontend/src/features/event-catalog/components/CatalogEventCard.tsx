@@ -46,7 +46,7 @@ export function CatalogEventCard({
   ];
 
   return (
-    <article className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-eventos-panel-border bg-eventos-surface p-4 shadow-sm transition-shadow hover:shadow-md focus-within:ring-2 focus-within:ring-eventos-primary focus-within:ring-offset-2">
+    <article className="eventos-catalog-card relative flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-eventos-panel-border bg-eventos-surface p-4 shadow-sm transition-shadow hover:shadow-md focus-within:ring-2 focus-within:ring-eventos-primary focus-within:ring-offset-2">
       <div className="mb-4 flex aspect-video items-center justify-center overflow-hidden rounded-md bg-eventos-panel-surface">
         {imageAvailable ? (
           <img

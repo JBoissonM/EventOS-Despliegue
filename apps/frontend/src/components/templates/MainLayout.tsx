@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { Menu, X } from "lucide-react";
 import logoNavBar from "../../assets/icons/logoNavBar.png";
 import { ThemeControl } from "../atoms/ThemeControl";
+import { CommandPalette } from "../molecules/CommandPalette";
 import {
   getAuthPathWithReturnUrl,
   getEventReturnPath,
@@ -47,6 +48,11 @@ export function MainLayout() {
               <span>Event-Os</span>
             </div>
 
+            <CommandPalette links={[
+              { label: "Cartelera de eventos", to: "/cartelera" },
+              ...(!enLogin ? [{ label: "Iniciar sesión", to: loginLink, onSelect: () => savePendingReturnPath(returnPath) }] : []),
+              ...(!enRegistro ? [{ label: "Registrarse", to: registroLink, onSelect: () => savePendingReturnPath(returnPath) }] : []),
+            ]} />
             <div className="hidden sm:flex items-center gap-1 sm:gap-3">
               <ThemeControl />
               <NavLink
@@ -96,6 +102,7 @@ export function MainLayout() {
 
           <div
             id={mobileMenuId}
+            data-eventos-motion-menu=""
             className={`${mobileMenuOpen ? "block" : "hidden"} mt-3 border-t border-eventos-navbar-divider pt-3 sm:hidden`}
           >
             <div className="flex flex-col gap-1">
@@ -138,7 +145,7 @@ export function MainLayout() {
         </nav>
       </header>
 
-      <main className="px-4 py-8 sm:px-7">
+      <main data-eventos-motion-page="" className="px-4 py-8 sm:px-7">
         <Outlet />
       </main>
     </>

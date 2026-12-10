@@ -22,7 +22,7 @@ export function EspacioCard({ espacio, onToggleEstado, onGestionarEquipos }: Esp
   const estadoTexto = estaHabilitado ? "Habilitado" : "Inhabilitado";
 
   return (
-    <div className="bg-white rounded-md border border-gray-300 shadow-sm p-6 flex flex-col justify-between">
+    <div className="eventos-motion-card bg-white rounded-md border border-gray-300 shadow-sm p-6 flex flex-col justify-between">
       <div>
         <div className="flex justify-center mb-6 text-gray-900">
           {espacio.nombre.toLowerCase().includes("auditorio") && (

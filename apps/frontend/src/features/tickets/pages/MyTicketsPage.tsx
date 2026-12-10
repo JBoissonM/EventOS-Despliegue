@@ -175,7 +175,7 @@ export function MyTicketsPage({ tickets, onCancelTicket, onViewQr }: MyTicketsPa
 
   return (
     <PageContainer>
-      <div className="space-y-7">
+      <div className="eventos-tickets-motion space-y-7">
         <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
           <div className="shrink-0">
             <PageHeader
@@ -188,7 +188,7 @@ export function MyTicketsPage({ tickets, onCancelTicket, onViewQr }: MyTicketsPa
             />
           </div>
 
-          <div className="w-full space-y-3 xl:max-w-5xl">
+          <div className="eventos-tickets-motion-filters w-full space-y-3 xl:max-w-5xl">
             <SearchField
               value={search}
               onChange={setSearch}
@@ -236,7 +236,7 @@ export function MyTicketsPage({ tickets, onCancelTicket, onViewQr }: MyTicketsPa
                   endDate={rangeEnd}
                   onStartDateChange={setRangeStart}
                   onEndDateChange={setRangeEnd}
-                  className="md:col-span-3"
+                  className="eventos-tickets-motion-reveal md:col-span-3"
                 />
               )}
             </div>
@@ -244,7 +244,7 @@ export function MyTicketsPage({ tickets, onCancelTicket, onViewQr }: MyTicketsPa
         </div>
 
         {hasFilters && (
-          <div className="flex justify-end">
+          <div className="eventos-tickets-motion-reveal flex justify-end">
             <ClearFiltersButton onClick={clearFilters} />
           </div>
         )}
@@ -265,7 +265,7 @@ export function MyTicketsPage({ tickets, onCancelTicket, onViewQr }: MyTicketsPa
         )}
 
         {filteredTickets.length > 0 ? (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <div className="eventos-tickets-motion-grid grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
             {filteredTickets.map((ticket) => {
               const canViewQr = ticket.supportsQr !== false;
               return (

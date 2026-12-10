@@ -47,7 +47,7 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading}
       className={`
-        cursor-pointer
+        eventos-motion-button cursor-pointer
         inline-flex items-center justify-center gap-2
         rounded-lg font-merriweather font-semibold
         transition-colors

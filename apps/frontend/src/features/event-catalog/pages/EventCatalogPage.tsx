@@ -8,6 +8,8 @@ import {
 } from "react-router";
 import { esFechaCalendarioValida } from "../../../components/atoms/DateInput/DateInput";
 import { CatalogEventCard } from "../components/CatalogEventCard";
+import { CatalogShowcase } from "../components/CatalogShowcase";
+import { CatalogExplorer } from "../components/CatalogExplorer";
 import { useEventCatalog } from "../hooks/useEventCatalog";
 import { PageHeader } from "../../../components/organisms/PageHeader/PageHeader";
 import {
@@ -222,6 +224,8 @@ function EventCatalogContent() {
   const period = searchParams.get("periodo");
   const dateFilter: DateFilter = isDateFilter(period) ? period : "todas";
   const venue = searchParams.get("espacio") ?? "";
+  const rawView = searchParams.get("vista");
+  const catalogView = rawView === "agenda" || rawView === "mapa" ? rawView : "tarjetas";
 
   const rangeStart =
     dateFilter === "personalizado"
@@ -656,31 +660,58 @@ function EventCatalogContent() {
 
       {status === "success" && !invalidDateRange && filteredEvents.length > 0 && (
         <>
-          <p className="sr-only" role="status" aria-live="polite">
-            {filteredEvents.length} eventos encontrados
-          </p>
-          <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredEvents
-              .slice(
-                (Math.min(currentPage, Math.max(1, Math.ceil(filteredEvents.length / PAGE_SIZE))) - 1) * PAGE_SIZE,
-                Math.min(currentPage, Math.max(1, Math.ceil(filteredEvents.length / PAGE_SIZE))) * PAGE_SIZE,
-              )
-              .map((event) => (
-                <CatalogEventCard
-                  key={event.idEvento}
-                  event={event}
+          <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Vista de cartelera">
+            {([ ["tarjetas", "Cartelera"], ["agenda", "Agenda"], ["mapa", "Mapa de espacios"] ] as const).map(([value, label]) => (
+              <button type="button" key={value} aria-pressed={catalogView === value}
+                className={`min-h-11 rounded-lg border px-4 py-2 text-sm font-semibold ${catalogView === value ? "border-eventos-primary bg-eventos-primary text-eventos-on-primary" : "border-eventos-panel-border bg-eventos-surface text-eventos-ink"}`}
+                onClick={() => {
+                  const next = new URLSearchParams(searchParams);
+                  if (value === "tarjetas") next.delete("vista"); else next.set("vista", value);
+                  next.delete("pagina");
+                  setSearchParams(next, { replace: true, preventScrollReset: true });
+                }}>{label}</button>
+            ))}
+          </div>
+          {catalogView !== "tarjetas" ? (
+            <CatalogExplorer events={filteredEvents} mode={catalogView} returnTo={catalogUrl} onOpen={saveCatalogScroll} />
+          ) : (
+            <>
+              {!hasFilters && currentPage === 1 && (
+                <CatalogShowcase
+                  key={filteredEvents.slice(0, 5).map((event) => event.idEvento).join("-")}
+                  events={filteredEvents.slice(0, 5)}
                   catalogReturnTo={catalogUrl}
                   onOpenDetails={saveCatalogScroll}
                 />
-              ))}
-          </div>
-          <Pagination
-            currentPage={currentPage}
-            totalItems={filteredEvents.length}
-            pageSize={PAGE_SIZE}
-            onPageChange={setCatalogPage}
-            itemLabel="eventos"
-          />
+              )}
+              <div className="eventos-catalog-summary">
+                <h2>{hasFilters ? "Resultados de búsqueda" : "Explora los eventos"}</h2>
+                <span role="status" aria-live="polite">{filteredEvents.length} {filteredEvents.length === 1 ? "evento" : "eventos"}</span>
+              </div>
+              <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredEvents
+                  .slice(
+                    (Math.min(currentPage, Math.max(1, Math.ceil(filteredEvents.length / PAGE_SIZE))) - 1) * PAGE_SIZE,
+                    Math.min(currentPage, Math.max(1, Math.ceil(filteredEvents.length / PAGE_SIZE))) * PAGE_SIZE,
+                  )
+                  .map((event) => (
+                    <CatalogEventCard
+                      key={event.idEvento}
+                      event={event}
+                      catalogReturnTo={catalogUrl}
+                      onOpenDetails={saveCatalogScroll}
+                    />
+                  ))}
+              </div>
+              <Pagination
+                currentPage={currentPage}
+                totalItems={filteredEvents.length}
+                pageSize={PAGE_SIZE}
+                onPageChange={setCatalogPage}
+                itemLabel="eventos"
+              />
+            </>
+          )}
         </>
       )}
     </PageContainer>
